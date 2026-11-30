@@ -707,7 +707,7 @@ class P {
             for (const ch of txt.replace(/جـ/g,'\u0001').replace(/[\u0640\u064B-\u065F\u0670]/g,'')){ if (ch===' ') c.push({t:'space'}); else if (MATHLETTER[ch]) c.push({t:'txt',s:String.fromCharCode(0xE000+MATHLETTER[ch]),k:'word'}); else c.push({t:'txt',s:ch,k:'word'}); }
             return {t:'row',c}; }
           if (t==='plain'){ // نص{…}: written as ordinary text; $…$ inside it (and a letter with ـ like جـ) is drawn as math
-            const txt=this.raw().replace(/(^|[\s(،,.:؛])([\u0621-\u064A]ـ)(?=$|[\s)،,.:؛])/g, '$1$$$2$$');
+            const txt=this.raw().replace(/(^|[\s(،,.:؛])((?![لبكفو])[\u0621-\u064A]ـ)(?=$|[\s)،,.:؛])/g, '$1$$$2$$'); // لـ بـ كـ فـ وـ stay words
             if (!/\$[^$]+\$/.test(txt)) return {t:'txt',s:txt,k:'word',plain:true};
             const c=[]; txt.split('$').forEach((seg,k)=>{ if (!seg) return;
               if (k%2===0) c.push({t:'txt',s:seg,k:'word',plain:true});
