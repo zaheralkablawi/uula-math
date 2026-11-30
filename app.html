@@ -2774,9 +2774,24 @@ custom.addEventListener('input',()=>{ if(!customSel) setColor(custom.value); });
 custom.addEventListener('change',()=>{ if(customSel){ const r=customSel; customSel=null; colorPart(custom.value, r); } });
 
 // settings
+// the group { … } that holds position a: [open, close] or null
+function groupAround(t, a){ let d=0, o=-1;
+  for (let i=a-1;i>=0;i--){ if (t[i-1]==='\\') continue; if (t[i]==='}') d++; else if (t[i]==='{'){ if (d===0){ o=i; break; } d--; } }
+  if (o<0) return null; d=0; for (let i=o+1;i<t.length;i++){ if (t[i-1]==='\\') continue; if (t[i]==='{') d++; else if (t[i]==='}'){ if (d===0) return [o,i]; d--; } } return null; }
+const balancedBr = t => { let d=0; for (let i=0;i<t.length;i++){ if (t[i-1]==='\\') continue; if (t[i]==='{') d++; else if (t[i]==='}' && --d<0) return false; } return d===0; };
+// every line of the writing in cmd{val}{…} (bold for the whole writing, kept in the code, so the global setting stays normal)
+const logicalRows = t => { const rows=[]; let d=0, cur='';  // lines, but a {…} running over several lines stays one row
+  for (let i=0;i<t.length;i++){ const c=t[i]; if (t[i-1]!=='\\'){ if (c==='{') d++; else if (c==='}') d=Math.max(0,d-1); }
+    if (c==='\n' && d===0){ rows.push(cur); cur=''; } else cur+=c; } rows.push(cur); return rows; };
+function wrapLines(cmd, val, text){ return logicalRows(text).map(l => l.trim() && !joinRows(l).includes('\n') ? cmd+'{'+val+'}{'+l+'}' : l).join('\n'); } // a set written over several lines is left as it is
+function unwrapLines(cmd, text){ const re=new RegExp('^\\s*'+cmd+'\\{[^{}]*\\}\\{([\\s\\S]*)\\}\\s*$'); return logicalRows(text).map(l => { const m=re.exec(l); return m && balancedBr(m[1]) ? m[1] : l; }).join('\n'); }
 function wrapSel(cmd, val, r){
-  const [a,b]=r, part=src.value.slice(a,b), txt=cmd+'{'+val+'}{'+part+'}';
-  src.focus(); src.setRangeText(txt, a, b, 'end'); src.setSelectionRange(a+txt.length, a+txt.length); snap(true); schedule(); flash('طُبّق على الجزء المحدد فقط.');
+  const [a,b]=r, part=src.value.slice(a,b); let txt=cmd+'{'+val+'}{'+part+'}';
+  const g=groupAround(src.value, a); // inside نص{…} commands are written as they are: close the text, format the part, open it again
+  if (g && b<=g[1] && /نص$/.test(src.value.slice(0,g[0]))) txt='}'+cmd+'{'+val+'}{نص{'+part+'}}نص{';
+  src.focus(); src.setRangeText(txt, a, b, 'end'); let end=a+txt.length;
+  const cl=src.value.replace(/نص\{\}/g, m => ''); if (cl!==src.value){ const cut=(src.value.slice(0,end).match(/نص\{\}/g)||[]).length*5; src.value=cl; end-=cut; }
+  src.setSelectionRange(end, end); snap(true); schedule(); flash('طُبّق على الجزء المحدد فقط.');
 }
 const fmtSel={};
 for (const id of ['size','weight']){ const el=$(id);
@@ -2788,7 +2803,11 @@ $('size').addEventListener('change', e => { const v=+e.target.value; const r=fmt
   if (v>=10 && v<=60){ st.pt=v; save('aeq-pt',v); schedule(); } });
 $('weight').addEventListener('change', e => { const r=fmtSel.weight||selRange(); fmtSel.weight=null;
   if (r){ const v=e.target.value; e.target.value=String(st.weight); ensureFont(v).then(()=>wrapSel('سماكة', v, r)); return; }
-  st.weight=e.target.value; save('aeq-weight',st.weight); ensureFont().then(update); });
+  const v=e.target.value, t=src.value; e.target.value=String(st.weight);
+  if (t.trim()){ // no selection: the whole writing, in the code; the setting itself stays normal
+    const base=unwrapLines('سماكة', t), nv = v===String(st.weight) ? base : wrapLines('سماكة', v, base);
+    ensureFont(v).then(()=>{ src.focus(); src.setRangeText(nv, 0, t.length, 'end'); snap(true); schedule(); flash(v===String(st.weight) ? 'رجعت السماكة عادية.' : 'طُبّق على الكتابة الحالية.'); }); return; }
+  st.weight=v; e.target.value=v; save('aeq-weight',st.weight); ensureFont().then(update); });
 function setLsp(v){ v=String(+v||1); st.lsp=+v; save('aeq-lsp', v); const e=$('lsp'); if (e){ if (![...e.options].some(o=>o.value===v)){ const o=document.createElement('option'); o.value=v; o.textContent='↕ '+v; e.appendChild(o); } e.value=v; } update(); }
 function setAlign(v){ st.align=v; save('aeq-align3', v); document.querySelectorAll('#align button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===v))); update(); }
 const ALNAME={right:'يمين',left:'يسار',center:'وسط',eq:'يساوي'};
@@ -4006,8 +4025,10 @@ if (window.Office) Office.onReady(info => {
       if (m.color) setColor(m.color);
       if (m.align) setAlign(m.align); if (m.ls) setLsp(m.ls);
       if (m.pt) setSize(+m.pt, !!m.m);
-      if (m.weight){ st.weight = String(m.weight); $('weight').value = st.weight; }
-      src.focus(); src.setRangeText(String(m.c || ''), 0, src.value.length, 'end'); snap(true);
+      let mc = String(m.c || '');
+      if (m.weight && String(m.weight) !== '400'){ // an older picture drawn all bold: the bold goes into its code, the setting stays normal
+        mc = wrapLines('سماكة', String(m.weight), mc); }
+      src.focus(); src.setRangeText(mc, 0, src.value.length, 'end'); snap(true);
       ensureFont().then(update);
       editTarget = { id: pic.id, slide: pic.slide };
       $('insertDoc').classList.add('replacing'); $('insertDoc').dataset.tip = 'تعديل';
