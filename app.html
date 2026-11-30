@@ -706,7 +706,13 @@ class P {
             const txt=this.raw(); const c=[];
             for (const ch of txt.replace(/جـ/g,'\u0001').replace(/[\u0640\u064B-\u065F\u0670]/g,'')){ if (ch===' ') c.push({t:'space'}); else if (MATHLETTER[ch]) c.push({t:'txt',s:String.fromCharCode(0xE000+MATHLETTER[ch]),k:'word'}); else c.push({t:'txt',s:ch,k:'word'}); }
             return {t:'row',c}; }
-          if (t==='plain'){ const txt=this.raw(); return {t:'txt',s:txt,k:'word',plain:true}; } // نص{…}: written as ordinary text
+          if (t==='plain'){ // نص{…}: written as ordinary text; $…$ inside it (and a letter with ـ like جـ) is drawn as math
+            const txt=this.raw().replace(/(^|[\s(،,.:؛])([\u0621-\u064A]ـ)(?=$|[\s)،,.:؛])/g, '$1$$$2$$');
+            if (!/\$[^$]+\$/.test(txt)) return {t:'txt',s:txt,k:'word',plain:true};
+            const c=[]; txt.split('$').forEach((seg,k)=>{ if (!seg) return;
+              if (k%2===0) c.push({t:'txt',s:seg,k:'word',plain:true});
+              else { let ns=null; try { ns=parse(seg)[0]; } catch(e){} if (ns && ns.length) c.push(...ns); else c.push({t:'txt',s:seg,k:'word',plain:true}); } });
+            return {t:'row',c}; }
           if (t==='color'){ const name=this.raw().trim(); return {t:'color',color:colorOf(name)||name,c:this.group()}; }
           if (t==='size'){ const v=parseFloat(toLatinDigits(this.raw().trim())); return {t:'size',pt:v>0?v:null,c:this.group()}; }
           if (t==='wt'){ const v=parseFloat(toLatinDigits(this.raw().trim())); return {t:'wt',w:v>0?v:null,c:this.group()}; }
@@ -2211,6 +2217,11 @@ $('mathBtn').addEventListener('click', () => {
 });
 $('redoBtn').addEventListener('click', () => { redo(); src.focus(); });
 src.addEventListener('input', e => { const typing = e.inputType==='insertText' || e.inputType==='deleteContentBackward' || e.inputType==='deleteContentForward'; snap(!typing); });
+src.addEventListener('keydown', e => { // $ with a selection: $…$ (inside نص{…} the part is drawn as math)
+  const g$ = e.key==='$' && src.selectionEnd>src.selectionStart ? groupAround(src.value, src.selectionStart) : null;
+  if (g$ && !e.metaKey && !e.ctrlKey && src.selectionEnd<=g$[1] && /نص$/.test(src.value.slice(0,g$[0]))){ e.preventDefault(); const a=src.selectionStart, b=src.selectionEnd;
+    src.setRangeText('$'+src.value.slice(a,b)+'$', a, b, 'end'); snap(true); schedule(); }
+});
 src.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey; if (!mod) return;
   const k = e.code==='KeyZ' ? 'z' : e.code==='KeyY' ? 'y' : e.key.toLowerCase(); // by key position too, so it works with the Arabic keyboard
