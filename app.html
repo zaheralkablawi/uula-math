@@ -3144,7 +3144,7 @@ async function officeInsert0(data, type, place, fallback, meta, done){
       if (fallback){ flash('أُدرجت PNG بدل SVG.', false); return fallback(); }
       flash('تعذّر الإدراج: ' + (r.error && r.error.message || ''), false); return done(false); }
     let ok = true;
-    if (ppt) ok = await placeNew({ w, h, place, outside, oldId: place ? (outside ? place.refId : place.id) : keepId, meta, noScale: matchedPt, before, ink: place && place.old ? inkBox() : null });
+    if (ppt) ok = await placeNew({ w, h, place, outside, oldId: place ? (outside ? place.refId : place.id) : keepId, meta, noScale: matchedPt, before, ink: place && (place.old || place.text) ? inkBox() : null });
     if (place && !outside){ const gone = await deleteOld(place.id); for (const x of (place.extra || [])) await deleteOld(x); if (place.old) await deleteMarkers(place);
       flash(gone ? (place.old ? 'وُضعت المعادلة مكان القديمة وحُذف الكائن القديم.' : 'وُضعت المعادلة مكان القديمة وحُذفت القديمة.') : 'وُضعت المعادلة مكانها، لكن تعذّر حذف القديمة فنُقلت خارج الشريحة.', gone); }
     else if (outside) flash(ok && ok.side ? 'أُدرجت المعادلة خارج الشريحة على ' + (ok.side==='left' ? 'اليسار' : 'اليمين') + '.' : 'أُدرجت المعادلة.', true);
@@ -3220,6 +3220,8 @@ async function placeNew(o){
     }
     else if (o.place && o.place.old){ const k = o.ink || {l:0,t:0,r:1,b:1}; // an old MathType object: the writing's right edge on its right edge, the writing's middle on its middle
       sh.left = o.place.left + o.place.width - W*k.r; sh.top = o.place.top + o.place.height/2 - H*(k.t + k.b)/2; }
+    else if (o.place && o.place.text && o.ink){ const k = o.ink; // a text box: the writing's right edge where its text ended, the writing's middle on the box's middle
+      sh.left = o.place.left + o.place.width - (o.place.rIn || 0) - W*k.r; sh.top = o.place.top + o.place.height/2 - H*(k.t + k.b)/2; }
     else if (o.place){ sh.left = o.place.left + o.place.width - W; sh.top = o.place.top; } // same right edge and top as the old one
     else { sh.left = (slideW - W)/2; sh.top = (slideH - H)/2; }
     await ctx.sync();
@@ -3563,6 +3565,8 @@ async function placeOf(id){
       const sl = ctx.presentation.getSelectedSlides(); sl.load('items/id'); await ctx.sync();
       const sh = sl.items[0].shapes.getItem(id); sh.load('id,name,type,left,top,width,height'); await ctx.sync();
       const place = { id: sh.id, left: sh.left, top: sh.top, width: sh.width, height: sh.height, name: sh.name, old: isOldEq(sh) };
+      if (!place.old && !/image|picture/i.test(String(sh.type||''))){ try { // a text box: where its text really sits (inside the box's margins)
+        const tf = sh.textFrame; tf.load('rightMargin,hasText'); await ctx.sync(); if (tf.hasText){ place.text = true; place.rIn = +tf.rightMargin || 0; } } catch(e){ place.text = true; place.rIn = 7.2; } }
       if (ctx.presentation.setSelectedShapes) ctx.presentation.setSelectedShapes([]); // the old one is deleted after the new one is in
       await ctx.sync(); lastPic = null;
       return place;
