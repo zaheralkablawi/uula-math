@@ -3221,6 +3221,7 @@ const OMML = (() => {
           if (isD(c)){ let k = i; while (k < t.length && (isD(t[k]) || (/[.,٫]/.test(t[k]) && isD(t[k+1])))) k++; out.push({s:t.slice(i,k), pos, num:true}); i = k; continue; }
           if (c === 'ـ'){ out.push({s:'−', pos}); i++; continue; } // a tatweel standing alone is used as a minus
           if (isAr(c) && isAr(t[i+1])){ let k = i; while (k < t.length && isAr(t[k])) k++; const w = t.slice(i,k), bare = w.replace(/[\u064B-\u065F\u0670\u0640]/g,'');
+            if (w.length === 2 && w[1] === 'ـ' && !/[لبكفو]/.test(w[0])){ out.push({s:w, pos}); i = k; continue; } // جـ هـ حـ: a symbol, not a word
             if (MW.has(bare)){ out.push({s:w, pos}); i = k; continue; } // نق ، جا … stay math words
             if (bare.length >= 3 || n.getElementsByTagNameNS(M,'nor').length){ // a word (and the words right after it: one phrase) stays as written
               let e = k; for (;;){ let q = e; while (t[q] === ' ') q++; if (q === e || !isAr(t[q]) || !isAr(t[q+1])) break; let r = q; while (r < t.length && isAr(t[r])) r++; e = r; }
@@ -3296,7 +3297,7 @@ const OMML = (() => {
         let tok;
         if (isD(c)){ let k=i; while (k<t.length && (isD(t[k]) || (/[.,٫]/.test(t[k]) && isD(t[k+1])))) k++; tok=t.slice(i,k); i=k; }
         else if (c === 'ـ'){ tok = '−'; i++; }
-        else if (isAr(c) && isAr(t[i+1])){ let k=i; while (k<t.length && isAr(t[k])) k++; tok='نص{'+t.slice(i,k)+'}'; i=k; }
+        else if (isAr(c) && isAr(t[i+1])){ let k=i; while (k<t.length && isAr(t[k])) k++; const w=t.slice(i,k); tok = (w.length===2 && w[1]==='ـ' && !/[لبكفو]/.test(w[0])) ? w : 'نص{'+w+'}'; i=k; } // جـ: a symbol
         else { tok = c==='-'?'−':c; i++; }
         toks.push({tok, pos, gap: i - tok.length > 0 && /\s/.test(t[i - (tok==='−'&&c==='ـ'?1:tok.length) - 1] || '') });
       }
