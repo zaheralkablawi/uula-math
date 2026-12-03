@@ -995,8 +995,8 @@ function rowBox(list, sz){
   }
   let afterQ=false;
   for (let n of list){
-    if (afterQ){ if (n.t==='space') continue; // after the red Q: always 0.5 cm, then the first word
-      kids.push({w:CM_PX*.5,a:0,d:0,draw(){}}); acc+=CM_PX*.5; afterQ=false;
+    if (afterQ){ if (n.t==='space') continue; // after the red Q: always 0.2 cm, then the first word
+      kids.push({w:CM_PX*.2,a:0,d:0,draw(){}}); acc+=CM_PX*.2; afterQ=false;
       if (n.t==='txt' && n.plain && /^\s/.test(n.s)) n={...n, s:n.s.replace(/^\s+/,'')};
       else if (n.t==='row' && n.c && n.c[0] && n.c[0].t==='txt' && n.c[0].plain) n={...n, c:[{...n.c[0], s:n.c[0].s.replace(/^\s+/,'')}, ...n.c.slice(1)]}; }
     if (n.t==='qmark') afterQ=true;
