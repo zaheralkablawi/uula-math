@@ -285,7 +285,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
           <select id="lsp" data-tip="تباعد الأسطر" aria-label="تباعد الأسطر"><option value="0.8">↕ 0.8</option><option value="1" selected>↕ 1</option><option value="1.15">↕ 1.15</option><option value="1.5">↕ 1.5</option><option value="2">↕ 2</option><option value="2.5">↕ 2.5</option><option value="3">↕ 3</option></select>
         </div>
         <div class="field">
-          <select id="lf" data-tip="خط الحروف" aria-label="خط الحروف"><option value="naskh" selected>نسخ</option><option value="uula">علا</option><option value="maz">رموز</option></select>
+          <select id="lf" data-tip="نوع الخط: حدّد ثم اختر" aria-label="نوع الخط"><option value="" selected>تلقائي</option><option value="نسخ">نسخ</option><option value="علا">علا</option><option value="رموز">رموز</option></select>
         </div>
         <div class="field">
           <div class="seg" id="align" data-tip="المحاذاة" aria-label="المحاذاة" role="group" aria-label="المحاذاة"><button type="button" data-v="right" title="يمين" aria-label="يمين"><svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><path d="M2 2H16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M7 7H16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 12H16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><button type="button" data-v="center" title="وسط" aria-label="وسط"><svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><path d="M2 2H16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M5 7H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3.5 12H14.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><button type="button" data-v="left" title="يسار" aria-label="يسار"><svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><path d="M2 2H16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2 7H11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2 12H14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><button type="button" data-v="eq" title="على علامة =" aria-label="على علامة ="><svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><path d="M4 4.5H14M4 9.5H14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
@@ -466,13 +466,13 @@ const REL = new Set(['=','≠','<','>','≤','≥','≅','≈','≡','∈','∉'
 const MAZ = {m1:0xE000, m2:0xE200};
 // a letter used as a symbol: drawn in Naskh (the booklet font), except the hooked math alef
 const LG_KEEP = new Set(['أ','ا','إ','آ']);
-function LG(ch){ const c=MATHLETTER[ch]; if (c==null) return ch; if (LG_KEEP.has(ch) || (typeof st!=='undefined' && st.lf==='maz')) return String.fromCharCode(0xE000+c); return ch==='\u0001' ? 'جـ' : ch==='ه' ? 'هـ' : ch; }
+function LG(ch){ const c=MATHLETTER[ch]; if (c==null) return ch; if (LG_KEEP.has(ch)) return String.fromCharCode(0xE000+c); return ch==='\u0001' ? 'جـ' : ch==='ه' ? 'هـ' : ch; }
 [[MAZ.m1,[0x76,0x77,0x78,0x79,0x7A,0x7B,0x7C,0x7D,0x7E,0x80,0x81,0x82,0x83,0x84,0x85,0x86,0x87,0x88,0x89,0x8A,0x8B,0x8C,0x8D,0x8E,0x8F,0x90,0x91,0x92,0x93,0x94,0x95,0x96,0x97,0x98,0x99,0x9A,0x9B,0x9C,0xB6,0xB9,0xBB,0xBC,0xBD]],
  [MAZ.m2,[0x75,0x76,0x89,0x8A,0x8D,0x8E,0x93,0x94,0x95,0x97,0x98,0x9A,0x9B,0x9C]]].forEach(([b,l])=>l.forEach(c=>REL.add(String.fromCharCode(b+c))));
 const MIRROR = {'<':'>','>':'<','≤':'≥','≥':'≤','∈':'∋','∋':'∈','∉':'∌','⊂':'⊃','⊃':'⊂','⊆':'⊇','⊇':'⊆','⊄':'⊅','⊅':'⊄','(':')',')':'(','[':']',']':'[','«':'»','»':'«'};
 const CMD_RENAME = [["شبكةموجبةخالية", "شبكة.موجبة.خالية"], ["شبكةموجبةفارغة", "شبكة.موجبة.فارغة"], ["خطأعدادفارغ", "خط.أعداد.فارغ"], ["توافيقأقواس", "توافيق.أقواس"], ["جدولداخلي", "جدول.داخلي"], ["جدولعنوان", "جدول.عنوان"], ["دائرةملونة", "دائرة.ملونة"], ["شبكةمرقمة", "شبكة.مرقمة"], ["شبكةموجبة", "شبكة.موجبة"], ["شبكةخالية", "شبكة.خالية"], ["جدولقيم", "جدول.قيم"], ["خطأعداد", "خط.أعداد"], ["شطبتحت", "شطب.تحت"]]; // old one-word names -> dotted names (old names still work)
 const renameCmds = s => typeof s==='string' ? CMD_RENAME.reduce((t,[a,b])=>t.split(a).join(b), s) : s;
-const CMDS = [['مسافة','space'],['حاصرة.فوق','brt'],['حاصرة.تحت','brb'],['حاصرة.يمين','brr'],['حاصرة.يسار','brl'],['حاصرة','brt'],['سهم.يمين','xarrr'],['سهم','xarr'],['ضرب.رأسي','vmul'],['محاور.موجبة.خالية','axespx'],['محاور.موجبة','axesp'],['محاور.خالية','axesx'],['محاور','axes'],['ترتيب','arr'],['فوق','over'],['تسطير','under'],['مربع','box'],['مصفوفة','mat'],['جدولداخلي','tbli'],['جدولعنوان','tblh'],['جدولقيم','tblv'],['جدول','tbl'],['دائرةملونة','circf'],['دائرة','circ'],['شبكةمرقمة','planen'],['شبكةموجبةخالية','planepx'],['شبكةخالية','planex'],['شبكةموجبةفارغة','planep0'],['شبكةموجبة','planep'],['خطأعدادفارغ','nline0'],['خطأعداد','nline'],['شبكة','plane'],['محدد','det'],['نظام','sys'],['قواعد','cases'],['قسمة','ldiv'],['عمودي','vert'],['شطب','strike'],['شطبتحت','strikeb'],['لون','color'],['رمز','mathify'],['نص','plain'],['حجم','size'],['سماكة','wt'],['زاوية','angle'],['نها','lim'],['مجموع','sum'],['تكامل','int'],['توافيقأقواس','binom'],['توافيق','comb'],['تباديل','perm'],['مثلث','triu'],['مستقيم','line'],['قوس','arc'],['متجه','vec'],['جذر','root'],['كسر','frac'],['مطلق','abs'],['خط','bar'],['\\sqrt','root'],['\\frac','frac'],['\\overline','bar'],['\\abs','abs']];
+const CMDS = [['بخط','lfont'],['مسافة','space'],['حاصرة.فوق','brt'],['حاصرة.تحت','brb'],['حاصرة.يمين','brr'],['حاصرة.يسار','brl'],['حاصرة','brt'],['سهم.يمين','xarrr'],['سهم','xarr'],['ضرب.رأسي','vmul'],['محاور.موجبة.خالية','axespx'],['محاور.موجبة','axesp'],['محاور.خالية','axesx'],['محاور','axes'],['ترتيب','arr'],['فوق','over'],['تسطير','under'],['مربع','box'],['مصفوفة','mat'],['جدولداخلي','tbli'],['جدولعنوان','tblh'],['جدولقيم','tblv'],['جدول','tbl'],['دائرةملونة','circf'],['دائرة','circ'],['شبكةمرقمة','planen'],['شبكةموجبةخالية','planepx'],['شبكةخالية','planex'],['شبكةموجبةفارغة','planep0'],['شبكةموجبة','planep'],['خطأعدادفارغ','nline0'],['خطأعداد','nline'],['شبكة','plane'],['محدد','det'],['نظام','sys'],['قواعد','cases'],['قسمة','ldiv'],['عمودي','vert'],['شطب','strike'],['شطبتحت','strikeb'],['لون','color'],['رمز','mathify'],['نص','plain'],['حجم','size'],['سماكة','wt'],['زاوية','angle'],['نها','lim'],['مجموع','sum'],['تكامل','int'],['توافيقأقواس','binom'],['توافيق','comb'],['تباديل','perm'],['مثلث','triu'],['مستقيم','line'],['قوس','arc'],['متجه','vec'],['جذر','root'],['كسر','frac'],['مطلق','abs'],['خط','bar'],['\\sqrt','root'],['\\frac','frac'],['\\overline','bar'],['\\abs','abs']];
 for (const [a,b] of CMD_RENAME){ const t=CMDS.find(x=>x[0]===a)[1]; CMDS.unshift([b,t]); }
 CMDS.push(['ق','comb'],['ل','perm']); // short forms: ق{ن}{ر} = توافيق ، ل{ن}{ر} = تباديل (only when { follows right away)
 
@@ -723,6 +723,7 @@ class P {
             return {t:'row',c}; }
           if (t==='color'){ const name=this.raw().trim(); return {t:'color',color:colorOf(name)||name,c:this.group()}; }
           if (t==='size'){ const v=parseFloat(toLatinDigits(this.raw().trim())); return {t:'size',pt:v>0?v:null,c:this.group()}; }
+          if (t==='lfont'){ const v=this.raw().trim(); return {t:'lfont', f: v==='نسخ'?'naskh':v==='علا'?'uula':v==='رموز'?'maz':null, c:this.group()}; } // بخط{نسخ|علا|رموز}{…}
           if (t==='wt'){ const v=parseFloat(toLatinDigits(this.raw().trim())); return {t:'wt',w:v>0?v:null,c:this.group()}; }
           if (t==='ldiv'){ const i0=this.i, body=this.raw(); // new form: one group, a line each (quotient / dividend & divisor / -product / = line / remainder)
             if (this.peek()!=='{') return {t:'ldiv2', rows:body.split(/[;؛]/).map(x=>x.trim())};
@@ -801,7 +802,7 @@ class P {
       if (MATHWORD[bare]) return {t:'txt',s:String.fromCharCode(0xE000+MATHWORD[bare]),k:'word'}; // جا جتا ظا ... نق as one Mazeri sign
       { // up to three letters (a variable, a point, a segment name: س، أب، أبجـ) are drawn as separate Mazeri math letters
         const ls=[...bare];
-        if (ls.length===1 && MATHLETTER[bare]) return {t:'txt',s:(/ـ/.test(w) && !LG_KEEP.has(bare) && st.lf!=='maz' ? bare+'ـ' : LG(bare==='ج'&&/ـ/.test(w)?'\u0001':bare)),k:'word'}; // ج isolated, جـ initial form
+        if (ls.length===1 && MATHLETTER[bare]) return {t:'txt',s:(/ـ/.test(w) && !LG_KEEP.has(bare) ? bare+'ـ' : LG(bare==='ج'&&/ـ/.test(w)?'\u0001':bare)),k:'word'}; // ج isolated, جـ initial form
         if (false && ls.length>=2 && ls.length<=3 && !PLAINWORD.has(bare) && ls.every(ch=>MATHLETTER[ch])) // replaced by the رمز{…}/نص{…} button
           return {t:'row', c:ls.map(ch=>({t:'txt',s:LG(ch),k:'word'}))};
       }
@@ -886,6 +887,7 @@ const toLatinDigits = v => String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧�
 // short words that are NOT point/segment names: units and common words stay in the normal font
 const PLAINWORD = new Set(('سم مم كم دسم جم كجم مل لتر ثا دقيقة '+
   'نعم لا كلا من في عن على إلى الى أو او ثم إذا اذا لأن لان هل كل لكل مع ما لم لن قد هي هو هذا هذه ذلك تلك أي اي بين حيث ليس كان أن ان إن لو بل عدد').split(/\s+/).filter(Boolean));
+let CURLF=null; // font chosen with بخط{…}{…} for the part being laid out
 const fontStr = (sz) => `${curW()} ${sz}px "UULA Sans", "UULA Maz1", "UULA Maz2", sans-serif`;
 // the Mazeri math fonts have a single weight: thicken their glyphs so symbols, letters and digits follow the text weight
 const PUA_RE=/[\uE000-\uE2FF]/;
@@ -929,7 +931,10 @@ function txtBox(n, sz, ctx){
     return { w:W, a:A, d:D, draw(g,x,y){ g.font=fontStr(fs); g.direction='ltr'; g.textAlign='left'; g.textBaseline='alphabetic';
       let cx=x+lead; for (const p of parts){ g.fillText(p.ch, cx+p.l, y); cx+=p.w+p.gap; } } };
   }
-  const NK = st.lf!=='uula' && st.lf!=='maz' && n.k==='word' && !n.plain && /^[\u0621-\u064A]ـ?$/.test(s); // a letter symbol in Naskh (Amiri)
+  const isLet = n.k==='word' && !n.plain && /^[\u0621-\u064A]ـ?$/.test(s), isAWord = n.k==='word' && /[\u0621-\u064A]/.test(s);
+  const LF = CURLF || (isLet ? 'naskh' : 'uula'); // letters: Naskh, words: UULA, unless بخط{…}
+  if (isLet && LF==='maz'){ const b0=s.replace('ـ',''), c=MATHLETTER[s.length>1 && b0==='ج' ? '\u0001' : b0]; if (c!=null) s=String.fromCharCode(0xE000+c); }
+  const NK = isAWord && LF==='naskh';
   const FN = NK ? `${curW()} ${sz*1.02}px "UULA Naskh", "UULA Sans", sans-serif` : null;
   let m; if (NK){ mc.font=FN; mc.direction='rtl'; const mm=mc.measureText(s); mc.direction='ltr'; m={w:mm.width, a:mm.actualBoundingBoxAscent||sz*.7, d:mm.actualBoundingBoxDescent||0}; }
   else m = measure(s, sz, sym && !/[−×÷+=±]/.test(s) ? false : false);
@@ -1014,7 +1019,7 @@ function rowBox(list, sz){
     // unary minus/plus: no spacing
     if (n.t==='txt' && (n.s==='−'||n.s==='+'||n.s==='±') && prevOpLike) node={...n,k:'sym'};
     const kb=box(node, sz); kids.push(kb);
-    if (eqx===null && kb.eqx!=null && (n.t==='color'||n.t==='wt'||n.t==='size'||n.t==='row')) eqx=acc+kb.eqx; // '=' inside a colored/sized part
+    if (eqx===null && kb.eqx!=null && (n.t==='color'||n.t==='wt'||n.t==='lfont'||n.t==='size'||n.t==='row')) eqx=acc+kb.eqx; // '=' inside a colored/sized part
     acc+=kb.w;
     prevOpLike = (n.t==='txt' && (n.k==='bin'||n.k==='rel'||n.k==='comma'));
   }
@@ -1797,6 +1802,8 @@ function box0(n, sz){
     case 'strike': return strikeBox(n, sz);
     case 'color': return colorBox(n, sz);
     case 'size': return rowBox(n.c, n.pt ? sz*n.pt/(st.pt||14) : sz);
+    case 'lfont': { const prev=CURLF; CURLF=n.f||prev; const b=rowBox(n.c, sz); const f=CURLF; CURLF=prev;
+      return { w:b.w, a:b.a, d:b.d, eqx:b.eqx, draw(g,x,y){ const p=CURLF; CURLF=f; const gf=g.font; b.draw(g,x,y); CURLF=p; g.font=gf; } }; }
     case 'wt': { const prev=CURW; CURW=n.w||prev; const b=rowBox(n.c, sz); const w=CURW; CURW=prev;
       return { w:b.w, a:b.a, d:b.d, eqx:b.eqx, draw(g,x,y){ const p=CURW; CURW=w; const f=g.font; b.draw(g,x,y); CURW=p; g.font=f; } }; }
     case 'ldiv': return ldivBox(n, sz);
@@ -2823,7 +2830,7 @@ function wrapSel(cmd, val, r){
   src.setSelectionRange(end, end); snap(true); schedule(); flash('طُبّق على الجزء المحدد فقط.');
 }
 const fmtSel={};
-for (const id of ['size','weight']){ const el=$(id);
+for (const id of ['size','weight','lf']){ const el=$(id);
   el.addEventListener('mousedown',()=>{ fmtSel[id]=selRange(); });
   el.addEventListener('focus',()=>{ if(!fmtSel[id]) fmtSel[id]=selRange(); });
   el.addEventListener('blur',()=>setTimeout(()=>{ fmtSel[id]=null; },0)); }
@@ -2837,7 +2844,11 @@ $('weight').addEventListener('change', e => { const r=fmtSel.weight||selRange();
     const base=unwrapLines('سماكة', t), nv = v===String(st.weight) ? base : wrapLines('سماكة', v, base);
     ensureFont(v).then(()=>{ src.focus(); src.setRangeText(nv, 0, t.length, 'end'); snap(true); schedule(); flash(v===String(st.weight) ? 'رجعت السماكة عادية.' : 'طُبّق على الكتابة الحالية.'); }); return; }
   st.weight=v; e.target.value=v; save('aeq-weight',st.weight); ensureFont().then(update); });
-function setLf(v){ v=['naskh','uula','maz'].includes(v)?v:'naskh'; st.lf=v; save('aeq-lf', v); const e=$('lf'); if (e) e.value=v; ensureFont().then(update); }
+$('lf').addEventListener('change', e => { const r=fmtSel.lf||selRange(); fmtSel.lf=null; const v=e.target.value; e.target.value='';
+  if (r){ if (v) wrapSel('بخط', v, r); return; }
+  const t=src.value; if (!t.trim()) return; const base=unwrapLines('بخط', t), nv = v ? wrapLines('بخط', v, base) : base;
+  src.focus(); src.setRangeText(nv, 0, t.length, 'end'); snap(true); schedule(); flash(v ? 'طُبّق على الكتابة الحالية.' : 'رجع الخط تلقائيًا.'); });
+function setLf(v){ /* old pictures stored a global letter font: nothing to restore now (letters Naskh, words UULA by default) */ }
 function setLsp(v){ v=String(+v||1); st.lsp=+v; save('aeq-lsp', v); const e=$('lsp'); if (e){ if (![...e.options].some(o=>o.value===v)){ const o=document.createElement('option'); o.value=v; o.textContent='↕ '+v; e.appendChild(o); } e.value=v; } update(); }
 function setAlign(v){ st.align=v; save('aeq-align3', v); document.querySelectorAll('#align button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===v))); update(); }
 const ALNAME={right:'يمين',left:'يسار',center:'وسط',eq:'يساوي'};
@@ -2968,7 +2979,6 @@ document.addEventListener('paste', e => {
 // init
 // every time the tool opens: black, 12 pt, Regular, normal lines, right-aligned
 st.pt=12; st.weight='400'; st.scale=6;
-st.lf=load('aeq-lf','naskh'); { const e=$('lf'); if (e){ e.value=st.lf; e.addEventListener('change',()=>setLf(e.value)); } }
 st.lsp=+(load('aeq-lsp','1'))||1; { const e=$('lsp'); if (e){ e.value=String(st.lsp); e.addEventListener('change',()=>setLsp(e.value)); } }
 st.align='right'; document.querySelectorAll('#align button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===st.align)));
 st.darkBg=0; $('darkBg').setAttribute('aria-pressed','false'); // opens in the normal preview, like the other defaults
@@ -3098,7 +3108,7 @@ let matchedVal = null, matchedPt = false; // the size was taken from a text box 
 // before Dec 2026 مسافة{n} was n quarters of the font size; now n is in cm: keep the old width
 const oldSpaces = (code, pt) => String(code).replace(/مسافة\{([^{}]*)\}/g, (m0, v) => { const n = parseFloat(String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫،,]/g, '.'));
   if (!isFinite(n)) return m0; const cm = Math.round(n * .25 * pt / 72 * 2.54 * 100) / 100; return 'مسافة{' + String(cm).replace('.', ',').replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) + '}'; });
-const eqMeta = code => encodeURIComponent(JSON.stringify({ v:1, sp:'cm', c:code, color:st.color, align:st.align, ls:st.lsp||1, lf:st.lf||'naskh', pt:st.pt, weight:st.weight, m:matchedPt }));
+const eqMeta = code => encodeURIComponent(JSON.stringify({ v:1, sp:'cm', c:code, color:st.color, align:st.align, ls:st.lsp||1, pt:st.pt, weight:st.weight, m:matchedPt }));
 const SLIDE_W=540; // UULA booklet slides are 540 pt wide; «outside on the right» starts just after that
 function officeInsert(data, type, place, fallback, meta){ return new Promise(done => officeInsert0(data, type, place, fallback ? () => fallback().then(done) : null, meta, done)); }
 async function slideIds(){ try { return await PowerPoint.run(async ctx => { const sl = ctx.presentation.getSelectedSlides(); sl.load('items/id'); await ctx.sync();
