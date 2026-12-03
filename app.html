@@ -2341,8 +2341,23 @@ const CMDLIST=[['جذر','جذر{|}','جذر'],['جذر','جذر[٣]{|}','جذر
  ['ترتيب','ترتيب{| & & ; & & ; & & }','أعداد مرتبة'],['مصفوفة','مصفوفة{| & ; & }','مصفوفة'],['محدد','محدد{| & ; & }','محدد'],['زاوية','زاوية{|}','زاوية'],['نها','نها{|}','نهاية'],['مجموع','مجموع{|}{}','مجموع'],
  ['تكامل','تكامل{|}{}','تكامل'],['توافيق','توافيق{|}{}','توافيق'],['توافيق.أقواس','توافيق.أقواس{|}{}','توافيق بالأقواس'],['تباديل','تباديل{|}{}','تباديل'],['مربع','مربع{|}','مربع']];
 const sugg=$('sugg'); let suggList=[], suggFrom=0;
+let suggTo=null;
+// a selected letter, word or symbol: the related symbols (all forms of the letter, symbols named by the word, the symbol's own group)
+function selSugg(){ const a=src.selectionStart, b=src.selectionEnd, raw=src.value.slice(a,b), t=raw.trim(); if (!t || t.length>30 || /\n/.test(t)){ sugg.hidden=true; suggList=[]; return; }
+  const a2=a+raw.indexOf(t), b2=a2+t.length; let list=[];
+  if (/^[\u0621-\u064A]ـ?$/.test(t)) list=window.__letSugg ? window.__letSugg(t.replace('ـ','')) : [];
+  else if (/^[\u0621-\u064A ]+$/.test(t)) list=window.__symSugg ? window.__symSugg(t.split(' ')[0]) : [];
+  else if ([...t].length===1){ const cat=SYMCAT[t]; const pool=(window.__allSyms ? window.__allSyms() : []).filter(it=>it.t==='sym' && it.ch!==t && cat && SYMCAT[it.ch]===cat);
+    const own=ALLSYM.find(x=>x.ch===t), named=own && own.name && window.__symSugg ? window.__symSugg(own.name.split(' ')[0]) : [];
+    const seen=new Set([t]); list=[...named, ...pool.map(it=>({sym:it,label:it.name||''}))].filter(x=>{ const k=x.sym.ch; if (seen.has(k)) return false; seen.add(k); return true; }); }
+  suggList=list.slice(0,12); suggFrom=a2; suggTo=b2;
+  if (!suggList.length){ sugg.hidden=true; return; }
+  sugg.innerHTML=''; suggList.forEach((x,i)=>{ const bt=document.createElement('button'); bt.type='button'; bt.className='sglet'; if (x.sym.name || x.label) bt.title=x.sym.name || x.label;
+    const g=document.createElement('span'); g.className='sgl'; if (x.sym.ch==='Q') g.innerHTML='<span style="font:950 1em \'UULA Sans\',sans-serif;color:#ff0000">Q</span>'; else g.textContent=x.sym.ch||x.sym.s; bt.append(g);
+    bt.addEventListener('mousedown',ev=>{ ev.preventDefault(); acceptSugg(i); }); sugg.appendChild(bt); });
+  sugg.hidden=false; }
 function updateSugg(){
-  const c=src.selectionStart; if (c!==src.selectionEnd){ sugg.hidden=true; return; }
+  const c=src.selectionStart; suggTo=null; if (c!==src.selectionEnd){ selSugg(); return; }
   const before=src.value.slice(0,c), m=/[\u0621-\u064A]+$/.exec(before), after=src.value[c];
   if (!m || after==='{' || after==='['){ sugg.hidden=true; suggList=[]; return; }
   if (m[0].length===1){ // one letter on its own: its drawn forms (glyphs only)
@@ -2361,8 +2376,11 @@ function updateSugg(){
     b.addEventListener('mousedown',ev=>{ ev.preventDefault(); acceptSugg(i); }); sugg.appendChild(b); });
   sugg.hidden=false;
 }
-function acceptSugg(i){ const x=suggList[i]; if(!x) return; src.setRangeText('', suggFrom, src.selectionStart, 'end'); sugg.hidden=true; suggList=[]; if (x.sym) itemButton(x.sym).click(); else insert(x[1]); }
+function acceptSugg(i){ const x=suggList[i]; if(!x) return; src.setRangeText('', suggFrom, suggTo!=null ? suggTo : src.selectionStart, 'end'); suggTo=null; sugg.hidden=true; suggList=[]; if (x.sym) itemButton(x.sym).click(); else insert(x[1]); }
 src.addEventListener('input', updateSugg);
+// selecting with the mouse or Shift+arrows shows the related symbols
+const selCheck=()=>{ if (src.selectionStart!==src.selectionEnd) selSugg(); else if (suggTo!=null){ suggTo=null; sugg.hidden=true; suggList=[]; } };
+src.addEventListener('mouseup', ()=>setTimeout(selCheck,0)); src.addEventListener('keyup', e=>{ if (e.shiftKey || e.key==='Shift' || (e.metaKey && e.key.toLowerCase()==='a')) selCheck(); else if (/^Arrow/.test(e.key)) selCheck(); }); src.addEventListener('select', selCheck);
 src.addEventListener('click', ()=>{ sugg.hidden=true; });
 src.addEventListener('blur', ()=>{ setTimeout(()=>{ sugg.hidden=true; }, 150); });
 src.addEventListener('keydown', e => {
@@ -2556,6 +2574,7 @@ showTab(load('aeq-tab','fav'));
   const norm=t=>String(t).replace(/[ً-ٰٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\./g,' ').toLowerCase();
   // symbols for the typing suggestions: a word of the symbol's name starts with what was typed
   let symIdx=null;
+  window.__allSyms = () => allSyms();
   window.__symSugg = w => { const t=norm(w); if (t.length<2) return [];
     symIdx = symIdx || allSyms().filter(it=>it.t==='sym' || it.t==='text').map(it=>{ const label=it.t==='text' ? 'الدالة' : (it.name || (typeof SYMWORD!=='undefined' && SYMWORD[it.ch]) || ''); return { sym: it, label: (it.ch && it.ch.length>1 && label.endsWith(' '+it.ch)) ? label.slice(0,-it.ch.length-1) : label, n: norm(it.t==='text' ? 'الدالة '+it.s : label) }; }).filter(x=>x.label);
     const exact=[], pre=[];
