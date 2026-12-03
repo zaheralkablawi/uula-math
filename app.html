@@ -710,7 +710,7 @@ class P {
             for (const ch of txt.replace(/جـ/g,'\u0001').replace(/[\u0640\u064B-\u065F\u0670]/g,'')){ if (ch===' ') c.push({t:'space'}); else if (MATHLETTER[ch]) c.push({t:'txt',s:LG(ch),k:'word'}); else c.push({t:'txt',s:ch,k:'word'}); }
             return {t:'row',c}; }
           if (t==='plain'){ // نص{…}: written as ordinary text; $…$ inside it (and a letter with ـ like جـ) is drawn as math
-            const txt=this.raw().replace(/(^|[\s(،,.:؛])((?![لبكفو])[\u0621-\u064A]ـ)(?=$|[\s)،,.:؛])/g, '$1$$$2$$'); // لـ بـ كـ فـ وـ stay words
+            const txt=this.raw().replace(/(^|[\s(،,.:؛])((?![لبكفو])[\u0621-\u064A]ـ)(?=$|[\s)،,.:؛])/g, '$1$$$2$$').replace(/مسافة\{[^{}]*\}/g, m => '$'+m+'$'); // لـ بـ كـ فـ وـ stay words; مسافة{…} works inside the text
             if (!/\$[^$]+\$/.test(txt)) return {t:'txt',s:txt,k:'word',plain:true};
             const c=[]; txt.split('$').forEach((seg,k)=>{ if (!seg) return;
               if (k%2===0) c.push({t:'txt',s:seg,k:'word',plain:true});
@@ -770,7 +770,7 @@ class P {
         }
       }
     }
-    if (c===' '||c==='\t'){ while(this.peek()===' '||this.peek()==='\t') this.i++; return {t:'space'}; }
+    if (c===' '||c==='\t'){ let k=0; while(this.peek()===' '||this.peek()==='\t'){ k++; this.i++; } return {t:'space', k}; } // k spaces typed: each extra one widens the gap
     if (c==='('){ this.i++; const r=this.seq(')'); if(this.peek()===')'){ this.i++; return {t:'paren',o:'(',cl:')',c:r}; } return {t:'row',c:[{t:'txt',s:'(',k:'sym'},...r]}; }
     if (c==='['){ this.i++; const r=this.seq(']'); if(this.peek()===']'){ this.i++; return {t:'paren',o:'[',cl:']',c:r}; } return {t:'row',c:[{t:'txt',s:'[',k:'sym'},...r]}; }
     if (c==='{'){ const bi=this.i; this.i++; const r=this.seq('}'); if(this.peek()!=='}') this.err('قوس { مفتوح ولم يُغلق', this.at(bi)); this.i++;
@@ -1001,7 +1001,7 @@ function rowBox(list, sz){
       else if (n.t==='row' && n.c && n.c[0] && n.c[0].t==='txt' && n.c[0].plain) n={...n, c:[{...n.c[0], s:n.c[0].s.replace(/^\s+/,'')}, ...n.c.slice(1)]}; }
     if (n.t==='qmark') afterQ=true;
     if (eqx===null && n.t==='txt' && n.s==='=') eqx=acc;
-    if (n.t==='space'){ kids.push({w:sz*.18,a:0,d:0,draw(){}}); acc+=sz*.18; continue; }
+    if (n.t==='space'){ const w = n.n!=null ? n.n*CM_PX : sz*(.18 + .25*Math.max(0,(n.k||1)-1)); kids.push({w,a:0,d:0,draw(){}}); acc+=w; continue; } // مسافة{n} in cm, else typed spaces
     let node=n;
     // unary minus/plus: no spacing
     if (n.t==='txt' && (n.s==='−'||n.s==='+'||n.s==='±') && prevOpLike) node={...n,k:'sym'};
