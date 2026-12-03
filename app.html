@@ -3371,7 +3371,7 @@ const OMML = (() => {
   }
   const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
   // text typed in the Mazeri math font: Latin keys drawn as Arabic letters (Arabic keyboard: s → س, U → ع …)
-  const MAZKB = {q:'ض',w:'ص',e:'ث',r:'ق',t:'ف',y:'غ',u:'ع',i:'ه',o:'خ',p:'ح','[':'ج',']':'د',a:'ش',s:'س',d:'ي',f:'ب',g:'ل',h:'أ',j:'ت',k:'ن',l:'م',';':'ك',"'":'ط',z:'ئ',x:'ء',c:'ؤ',v:'ر',n:'ى',m:'ة','`':'ذ',H:'أ',Y:'إ',N:'آ',b:'لا'};
+  const MAZKB = {q:'ض',w:'ص',e:'ث',r:'ق',t:'ف',y:'غ',u:'ع',i:'ه',o:'خ',p:'ح','[':'ج',']':'د',a:'ش',s:'س',d:'ي',f:'ب',g:'ل',h:'أ',j:'ت',k:'ن',l:'م',';':'ك',"'":'ط',z:'ئ',x:'ء',c:'ؤ',v:'ر',n:'ى',m:'ة','`':'ذ',H:'أ',A:'أ',Y:'إ',N:'آ',b:'لا'}; // capital A is the hooked alef
   function mazText(rp, t){ if (!rp || !t) return t; const f = [...rp.childNodes].filter(x => x.nodeType === 1).map(x => x.getAttribute('typeface') || '').join(' ');
     if (!/mazeri/i.test(f) || /symbol2/i.test(f)) return t; return [...t].map(c => { const k = c.charCodeAt(0) >= 0xF020 && c.charCodeAt(0) <= 0xF0FF ? String.fromCharCode(c.charCodeAt(0) - 0xF000) : c; return MAZKB[k] || MAZKB[k.toLowerCase()] || c; }).join(''); }
   // ق with ن above and ر below = combinations, ل = permutations: written ق{ن}{ر} / ل{ن}{ر} as in the tool
