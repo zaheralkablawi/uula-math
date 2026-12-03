@@ -917,12 +917,13 @@ function txtBox(n, sz, ctx){
   const isWord = n.k==='word';
   const drawn = drawnSym(s, sz, n.k);
   if (drawn) return drawn;
-  if (n.k==='num'){ // Mazeri digits: a bit larger to match the booklet font, and set closer than their wide default spacing
-    const fs=sz*1.12; mc.font=fontStr(fs); mc.direction='ltr';
+  if (n.k==='num'){ // digits always in the booklet font (UULA Sans); the decimal comma stays the math one
+    s = s.replace(/[\uE030-\uE039]/g, c => '٠١٢٣٤٥٦٧٨٩'[c.charCodeAt(0)-0xE030]);
+    const fs=sz*1.02; mc.font=fontStr(fs); mc.direction='ltr';
     const parts=[...s].map(ch=>{ const mm=mc.measureText(ch); const l=mm.actualBoundingBoxLeft||0, r=mm.actualBoundingBoxRight||mm.width;
       const isComma = ch===String.fromCharCode(0xE02C);
       if (TABULAR && !isComma){ const cw=cellW(sz); return {ch, l:l+(cw-(r+l))/2, w:cw, a:mm.actualBoundingBoxAscent||fs*.6, d:mm.actualBoundingBoxDescent||0, gap:0}; } // columns line up in vertical sums
-      return {ch, l, w:Math.max(r+l, fs*.12), a:mm.actualBoundingBoxAscent||fs*.6, d:mm.actualBoundingBoxDescent||0, gap: isComma? (TABULAR? fs*.03 : fs*.16) : fs*.07}; });
+      return {ch, l, w:Math.max(r+l, fs*.12), a:mm.actualBoundingBoxAscent||fs*.6, d:mm.actualBoundingBoxDescent||0, gap: isComma? (TABULAR? fs*.03 : fs*.16) : fs*.03}; });
     if (!TABULAR) parts.forEach((p,i)=>{ if (parts[i+1] && parts[i+1].ch===String.fromCharCode(0xE02C)) p.gap=fs*.19; }); // decimal comma set apart like the booklet: ٣ , ٥
     const C=String.fromCharCode(0xE02C), lead = !TABULAR && s[0]===C ? fs*.19 : 0; // a comma touching an over/underlined part keeps its space
     const W=lead+parts.reduce((t,p)=>t+p.w+p.gap,0)-(parts.length && !(s[s.length-1]===C && !TABULAR)?parts[parts.length-1].gap:0);
