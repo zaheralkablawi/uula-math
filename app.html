@@ -3684,11 +3684,11 @@ async function nativeEqs(pics){ // per shape: its equation, or false; null = cou
       const slide = sl.items[0]; const shs = pics.map(pc => { const sh = slide.shapes.getItem(pc.id); sh.load('id,name,left,top,width,height'); return sh; }); await ctx.sync();
       let b64 = null;
       if (Office.context.requirements.isSetSupported('PowerPointApi','1.8')){ try { const ex = slide.exportAsBase64(); await ctx.sync(); b64 = ex.value; } catch(e){} }
-      const clr = await Promise.all(shs.map(async sh => { try { // the first visible letter's color, as PowerPoint shows it (theme colors resolved)
+      const clr = []; for (const sh of shs) clr.push(await (async () => { try { // the first visible letter's color, as PowerPoint shows it (theme colors resolved)
         const tr = sh.textFrame.textRange; tr.load('text'); tr.font.load('color'); await ctx.sync();
         if (tr.font.color) return tr.font.color;
         const i = String(tr.text || '').search(/\S/); if (i < 0) return null;
-        const f = tr.getSubstring(i, 1).font; f.load('color'); await ctx.sync(); return f.color || null; } catch(e){ return null; } }));
+        const f = tr.getSubstring(i, 1).font; f.load('color'); await ctx.sync(); return f.color || null; } catch(e){ return null; } })());
       return { b64, idx: all.items.findIndex(x => x.id === slide.id), shs: shs.map((sh,i) => ({ id: sh.id, name: sh.name, left: sh.left, top: sh.top, width: sh.width, height: sh.height, color: clr[i] })) };
     });
     let xml = null, zipRef = null, slideName = '';
@@ -3720,7 +3720,7 @@ async function nativeEqs(pics){ // per shape: its equation, or false; null = cou
     const byId = list.find(f => String(f.id) === String(s.id) && f.name === s.name);
     const hit = byId || list.filter(f => f.name === s.name).sort((a,b)=>near(a)-near(b))[0] || list.slice().sort((a,b)=>near(a)-near(b))[0];
     const hx = c => /^#?[0-9a-f]{6}$/i.test(String(c||'')) ? ('#' + String(c).replace('#','')).toLowerCase() : null;
-    return hit && (byId || hit.name === s.name || near(hit) < 40) ? { ...hit, color: hx(s.color) || hit.color || null, m: true } : false; }); // m: the size is in slide points already
+    return hit && (byId || hit.name === s.name || near(hit) < 40) ? { ...hit, color: hx(s.color) || hit.color || ('pt' in hit ? '#000000' : null), m: true } : false; }); // m: the size is in slide points already
   } catch(e){ return null; }
 }
 window.__aeq.nativeEq = nativeEq; window.__aeq.omml = OMML;
@@ -3880,6 +3880,8 @@ if (window.Office) Office.onReady(info => {
     const bg = document.createElement('div'); bg.className = 'howbg';
     bg.innerHTML = pics ? '<div class="howbox" dir="rtl"><b>حدّدت ' + n + ' صور</b><button type="button" class="btn primary" data-v="merge">معادلة واحدة لها كلها</button><button type="button" class="btn" data-v="each">معادلة لكل صورة في مكانها</button><button type="button" class="howx" data-v="" aria-label="إلغاء">✕</button></div>'
       : '<div class="howbox" dir="rtl"><b>حدّدت ' + n + ' مربعات</b><button type="button" class="btn primary" data-v="merge">صورة واحدة لها كلها</button><button type="button" class="btn" data-v="each">صورة لكل مربع في مكانه</button><button type="button" class="howx" data-v="" aria-label="إلغاء">✕</button></div>';
+    const sw = '<span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #8a93a1;vertical-align:-2px;margin-inline-start:6px;background:' + st.color + '"></span>';
+    bg.querySelector('[data-v=each]').insertAdjacentHTML('afterend', '<button type="button" class="btn" data-v="eachc">' + (pics ? 'لكل صورة في مكانها باللون المختار' : 'لكل مربع في مكانه باللون المختار') + sw + '</button>');
     bg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b && e.target !== bg) return; bg.remove(); res(b ? b.dataset.v : ''); });
     document.body.appendChild(bg); bg.querySelector('[data-v=merge]').focus(); }); }
   // several selected pictures (AI reading): one equation for all of them, or each picture read alone and replaced by its equation in its place
@@ -3893,14 +3895,14 @@ if (window.Office) Office.onReady(info => {
       flash('⏳ صورة ' + n + ' من ' + list.length + '…');
       let code = ''; try { code = await window.__aeqReadCode(x.blob); } catch(e){ flash(e.message || 'تعذّرت قراءة الصورة.', false); continue; }
       if (!code) continue;
-      const ink = window.__aeqInk && await window.__aeqInk(x.blob); setColor(ink || keepClr); // the color of this picture's own writing
+      const ink = how === 'eachc' ? null : window.__aeqInk && await window.__aeqInk(x.blob); setColor(ink || keepClr); // the color of this picture's own writing
       src.setRangeText(String(code), 0, src.value.length, 'end'); snap(true); update();
       editTarget = { id: x.id, slide };
       if (await doInsert()) ok++;
       await new Promise(r => setTimeout(r, 150)); }
     setColor(keepClr); showMode(); flash('وُضعت ' + ok + ' من ' + list.length + '، كل معادلة مكان صورتها.', ok === list.length);
     return 'done'; };
-  async function eachOwn(list, tags, need, nat, slide){
+  async function eachOwn(list, tags, need, nat, slide, force){
     const keep = { color: st.color, pt: st.pt, m: matchedPt }; let ok = 0, n = 0;
     for (let i = 0; i < list.length; i++){
       const x = list[i]; let code = null, meta = null;
@@ -3908,7 +3910,7 @@ if (window.Office) Office.onReady(info => {
       else { const r = nat[need.indexOf(x)]; if (r){ code = r.code; meta = r; } }
       if (!code) continue; n++;
       flash('صورة ' + n + '…');
-      setColor(meta.color || keep.color); if (meta.pt) setSize(+meta.pt, !!meta.m);
+      setColor(force || meta.color || keep.color); if (meta.pt) setSize(+meta.pt, !!meta.m);
       if (meta.align) setAlign(meta.align); if (meta.lf) setLf(meta.lf); if (meta.ls) setLsp(meta.ls);
       src.setRangeText(String(code), 0, src.value.length, 'end'); snap(true); update();
       editTarget = { id: x.id, slide };
@@ -3941,7 +3943,7 @@ if (window.Office) Office.onReady(info => {
     const lines = rows.map(r => r.items.sort((a,b) => (b.x.left + b.x.width) - (a.x.left + a.x.width)).map(g => g.code).join(' '));
     if (!lines.length) return flash('لم أجد معادلات في المربعات المحددة.', false);
     if (used.length > 1){ const how = await chooseHow(used.length); if (!how) return flash('أُلغي.', false);
-      if (how === 'each') return eachOwn(list, tags, need, nat, slide); }
+      if (how === 'each' || how === 'eachc') return eachOwn(list, tags, need, nat, slide, how === 'eachc' ? st.color : null); }
     if (first && first.color) setColor(first.color);
     if (first && first.ls) setLsp(first.ls);
     if (first && first.pt) setSize(+first.pt, !!first.m);
