@@ -3038,14 +3038,23 @@ async function callAI(text,img){
     model,messages:[{role:'user',content:[{type:'image_url',image_url:{url:img.dataUrl}},{type:'text',text}]}],temperature:0})});
   return (j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||''; }
 // the reply -> code in the writing box (keeps only the part after ===)
-function putOcrText(text){
+function cleanOcr(text){ // the AI reply -> editor code ("" when the picture holds nothing)
   let t = String(text||'').replace(/^```[a-z]*\n?|```$/g,'').trim();
   if (/^\s*V\s*:/m.test(t)) t=t.split('\n').filter(l=>!/^\s*(L2R:|===)/.test(l)).map(l=>{ const m=/^\s*V\s*:\s?(.*)$/.exec(l); return m ? revSeq(m[1].trim(), true).replace(/(^|[=+×÷±<>≤≥≠(] )− (?=[0-9٠-٩]|كسر|جذر)/g,'$1−') : l; }).join('\n').trim(); // V: lines are written as seen (left to right): the editor puts them in reading order itself
   else { const k=t.lastIndexOf('\n==='); if (k>=0) t=t.slice(t.indexOf('\n',k+1)+1).trim(); else if (t.startsWith('===')) t=t.slice(3).trim(); t=t.split('\n').filter(l=>!/^\s*L2R:/.test(l)).join('\n').replace(/^```[a-z]*\n?|```$/g,'').trim(); }
   for (let k=0;k<4;k++) t=t.replace(/([٠-٩]) (?=[٠-٩])/g,'$1').replace(/([٠-٩]) [,٫] ?(?=[٠-٩])/g,'$1,'); // ١ ٣ → ١٣ ، ٦ , ٥ → ٦,٥
+  return (!t || t==='NONE') ? '' : t; }
+function putOcrText(text){ const t=cleanOcr(text);
   if (!t || t==='NONE'){ flash('لم أجد معادلة في الصورة.', false); return; }
   src.focus(); const s0=src.selectionStart, e0=src.selectionEnd; src.setRangeText(t, s0, e0, 'end'); snap(true); update();
   $('ocrStatus').textContent='✓ أُضيفت المعادلة من الصورة، راجعها.'; setTimeout(()=>{ if (!ocrBusy) $('ocrStatus').textContent=''; },4000); }
+async function aiCode(file){
+  if (aiReady()){ const img=await prepImage(file); return cleanOcr(await callAI(OCR_PROMPT, img)); }
+  if (!sampleFn) throw new Error('⚙️ اختر الذكاء الاصطناعي واكتب مفتاحك أولًا.');
+  try { const { text } = await sampleFn(OCR_PROMPT, { images: file }); return cleanOcr(text); }
+  catch(e){ if (e && (e.code==='not_granted' || e.code==='sampling_disabled' || e.code==='images_unavailable')) { sampleFn=null; aiBadge(); }
+    throw new Error({not_granted:'لم يُسمح للأداة باستخدام Claude.', rate_limited:'طلبات كثيرة، حاول بعد قليل.', image_rejected:'الصورة غير مناسبة، جرّب صورة أخرى.', refused:'تعذّرت قراءة هذه الصورة.', session_expired:'سجّل الدخول من جديد.'}[e && e.code] || 'تعذّرت قراءة الصورة، حاول مرة أخرى.'); } }
+window.__aeqReadCode = aiCode; // used by the Office layer: several pictures, each in its own place
 async function readEquationImage(file){
   if (ocrBusy) return;
   if (!aiReady() && !sampleFn){ openAISettings('⚙️ اختر الذكاء الاصطناعي واكتب مفتاحك، ثم أعد المحاولة.'); return; }
@@ -3068,21 +3077,25 @@ async function readEquationImage(file){
 const officeDoc=()=>{ try { const d=window.Office && Office.context && Office.context.document; return d && d.getSelectedDataAsync ? d : null; } catch(e){ return null; } };
 const b64Blob=b=>{ const bin=atob(b), u=new Uint8Array(bin.length); for (let k=0;k<bin.length;k++) u[k]=bin.charCodeAt(k); return new Blob([u],{type:'image/png'}); };
 const supported=v=>{ try { return Office.context.requirements.isSetSupported(v[0], v[1]); } catch(e){ return false; } };
-// PowerPoint 1.10: the selection as a picture — one picture, a group (pictures + text boxes), or several shapes drawn together in their places
-async function pptSelectionImage(){
+// PowerPoint 1.10: the selection as pictures — one picture, a group (pictures + text boxes) counts as one, or several shapes
+async function pptSelection(){
   if (!window.PowerPoint || !PowerPoint.run || !supported(['PowerPointApi','1.10'])) return null;
   return PowerPoint.run(async ctx => {
-    const sh=ctx.presentation.getSelectedShapes(); sh.load('items/left,items/top,items/width,items/height'); await ctx.sync();
+    const sh=ctx.presentation.getSelectedShapes(); sh.load('items/id,items/left,items/top,items/width,items/height'); await ctx.sync();
     const items=sh.items||[]; if (!items.length) return null;
     const L=Math.min(...items.map(x=>x.left)), T=Math.min(...items.map(x=>x.top)), R=Math.max(...items.map(x=>x.left+x.width)), B=Math.max(...items.map(x=>x.top+x.height));
     const k=Math.min(3, 1600/Math.max(1,R-L,B-T)); // points -> pixels, sharp enough for thin strokes
     const res=items.map(x=>x.getImageAsBase64({format:'Png', width:Math.max(1,Math.round(x.width*k))})); await ctx.sync();
-    if (items.length===1) return b64Blob(res[0].value);
-    const c=document.createElement('canvas'); c.width=Math.max(1,Math.round((R-L)*k)); c.height=Math.max(1,Math.round((B-T)*k)); const g=c.getContext('2d');
-    for (let i=0;i<items.length;i++){ const im=new Image(); im.src='data:image/png;base64,'+res[i].value; await im.decode().catch(()=>{});
-      g.drawImage(im, Math.round((items[i].left-L)*k), Math.round((items[i].top-T)*k), Math.round(items[i].width*k), Math.round(items[i].height*k)); }
-    return await new Promise(r=>c.toBlob(r,'image/png'));
+    return { k, L, T, R, B, items: items.map((x,i)=>({ id:x.id, left:x.left, top:x.top, width:x.width, height:x.height, b64:res[i].value })) };
   });
+}
+// all the selected shapes drawn together in their places, as one picture
+async function mergeSelection(r){
+  if (r.items.length===1) return b64Blob(r.items[0].b64);
+  const k=r.k, c=document.createElement('canvas'); c.width=Math.max(1,Math.round((r.R-r.L)*k)); c.height=Math.max(1,Math.round((r.B-r.T)*k)); const g=c.getContext('2d');
+  for (const x of r.items){ const im=new Image(); im.src='data:image/png;base64,'+x.b64; await im.decode().catch(()=>{});
+    g.drawImage(im, Math.round((x.left-r.L)*k), Math.round((x.top-r.T)*k), Math.round(x.width*k), Math.round(x.height*k)); }
+  return await new Promise(res=>c.toBlob(res,'image/png'));
 }
 // Word: the selected inline picture
 async function wordSelectionImage(){
@@ -3097,7 +3110,12 @@ async function pickImage(){
   if (!d){ $('ocrFile').click(); return; }
   if (ocrBusy) return;
   let blob=null;
-  try { blob=await pptSelectionImage(); } catch(e){}
+  try { const r=await pptSelection();
+    if (r && r.items.length>1 && window.__aeqMultiPics){ // several pictures: one equation for all, or one for each picture in its place
+      if (!aiReady() && !sampleFn){ openAISettings('⚙️ اختر الذكاء الاصطناعي واكتب مفتاحك، ثم أعد المحاولة.'); return; }
+      const how=await window.__aeqMultiPics(r.items.map(x=>Object.assign({}, x, { blob: b64Blob(x.b64) })));
+      if (how!=='merge') return; }
+    if (r) blob=await mergeSelection(r); } catch(e){}
   if (!blob) try { blob=await wordSelectionImage(); } catch(e){}
   if (!blob) blob=await commonSelectionImage(d);
   if (blob) readEquationImage(blob); else flash('📌 حدّد صورة المعادلة أولًا (صورة أو مجموعة)، ثم اضغط الزر.', false);
@@ -3809,11 +3827,29 @@ if (window.Office) Office.onReady(info => {
       } catch(e){} }
     return out; }); } catch(e){ return []; } }
   // two choices for several boxes: one picture for all, or one picture for each box in its own place
-  function chooseHow(n){ return new Promise(res => {
+  function chooseHow(n, pics){ return new Promise(res => {
     const bg = document.createElement('div'); bg.className = 'howbg';
-    bg.innerHTML = '<div class="howbox" dir="rtl"><b>حدّدت ' + n + ' مربعات</b><button type="button" class="btn primary" data-v="merge">صورة واحدة لها كلها</button><button type="button" class="btn" data-v="each">صورة لكل مربع في مكانه</button><button type="button" class="howx" data-v="" aria-label="إلغاء">✕</button></div>';
+    bg.innerHTML = pics ? '<div class="howbox" dir="rtl"><b>حدّدت ' + n + ' صور</b><button type="button" class="btn primary" data-v="merge">معادلة واحدة لها كلها</button><button type="button" class="btn" data-v="each">معادلة لكل صورة في مكانها</button><button type="button" class="howx" data-v="" aria-label="إلغاء">✕</button></div>'
+      : '<div class="howbox" dir="rtl"><b>حدّدت ' + n + ' مربعات</b><button type="button" class="btn primary" data-v="merge">صورة واحدة لها كلها</button><button type="button" class="btn" data-v="each">صورة لكل مربع في مكانه</button><button type="button" class="howx" data-v="" aria-label="إلغاء">✕</button></div>';
     bg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b && e.target !== bg) return; bg.remove(); res(b ? b.dataset.v : ''); });
     document.body.appendChild(bg); bg.querySelector('[data-v=merge]').focus(); }); }
+  // several selected pictures (AI reading): one equation for all of them, or each picture read alone and replaced by its equation in its place
+  window.__aeqMultiPics = async list => {
+    const how = await chooseHow(list.length, true); if (!how){ flash('أُلغي.', false); return 'cancel'; }
+    if (how === 'merge') return 'merge';
+    const slide = (await readSelection()).slide;
+    list = list.slice().sort((a,b) => (Math.abs(a.top-b.top) > 6 ? a.top-b.top : (b.left+b.width)-(a.left+a.width))); // top first; same row: the right one first
+    let ok = 0, n = 0;
+    for (const x of list){ n++;
+      flash('⏳ صورة ' + n + ' من ' + list.length + '…');
+      let code = ''; try { code = await window.__aeqReadCode(x.blob); } catch(e){ flash(e.message || 'تعذّرت قراءة الصورة.', false); continue; }
+      if (!code) continue;
+      src.setRangeText(String(code), 0, src.value.length, 'end'); snap(true); update();
+      editTarget = { id: x.id, slide };
+      if (await doInsert()) ok++;
+      await new Promise(r => setTimeout(r, 150)); }
+    showMode(); flash('وُضعت ' + ok + ' من ' + list.length + '، كل معادلة مكان صورتها.', ok === list.length);
+    return 'done'; };
   async function eachOwn(list, tags, need, nat, slide){
     const keep = { color: st.color, pt: st.pt, m: matchedPt }; let ok = 0, n = 0;
     for (let i = 0; i < list.length; i++){

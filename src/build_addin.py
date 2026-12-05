@@ -581,11 +581,29 @@ if (window.Office) Office.onReady(info => {
       } catch(e){} }
     return out; }); } catch(e){ return []; } }
   // two choices for several boxes: one picture for all, or one picture for each box in its own place
-  function chooseHow(n){ return new Promise(res => {
+  function chooseHow(n, pics){ return new Promise(res => {
     const bg = document.createElement('div'); bg.className = 'howbg';
-    bg.innerHTML = '<div class="howbox" dir="rtl"><b>حدّدت ' + n + ' مربعات</b><button type="button" class="btn primary" data-v="merge">صورة واحدة لها كلها</button><button type="button" class="btn" data-v="each">صورة لكل مربع في مكانه</button><button type="button" class="howx" data-v="" aria-label="إلغاء">✕</button></div>';
+    bg.innerHTML = pics ? '<div class="howbox" dir="rtl"><b>حدّدت ' + n + ' صور</b><button type="button" class="btn primary" data-v="merge">معادلة واحدة لها كلها</button><button type="button" class="btn" data-v="each">معادلة لكل صورة في مكانها</button><button type="button" class="howx" data-v="" aria-label="إلغاء">✕</button></div>'
+      : '<div class="howbox" dir="rtl"><b>حدّدت ' + n + ' مربعات</b><button type="button" class="btn primary" data-v="merge">صورة واحدة لها كلها</button><button type="button" class="btn" data-v="each">صورة لكل مربع في مكانه</button><button type="button" class="howx" data-v="" aria-label="إلغاء">✕</button></div>';
     bg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b && e.target !== bg) return; bg.remove(); res(b ? b.dataset.v : ''); });
     document.body.appendChild(bg); bg.querySelector('[data-v=merge]').focus(); }); }
+  // several selected pictures (AI reading): one equation for all of them, or each picture read alone and replaced by its equation in its place
+  window.__aeqMultiPics = async list => {
+    const how = await chooseHow(list.length, true); if (!how){ flash('أُلغي.', false); return 'cancel'; }
+    if (how === 'merge') return 'merge';
+    const slide = (await readSelection()).slide;
+    list = list.slice().sort((a,b) => (Math.abs(a.top-b.top) > 6 ? a.top-b.top : (b.left+b.width)-(a.left+a.width))); // top first; same row: the right one first
+    let ok = 0, n = 0;
+    for (const x of list){ n++;
+      flash('⏳ صورة ' + n + ' من ' + list.length + '…');
+      let code = ''; try { code = await window.__aeqReadCode(x.blob); } catch(e){ flash(e.message || 'تعذّرت قراءة الصورة.', false); continue; }
+      if (!code) continue;
+      src.setRangeText(String(code), 0, src.value.length, 'end'); snap(true); update();
+      editTarget = { id: x.id, slide };
+      if (await doInsert()) ok++;
+      await new Promise(r => setTimeout(r, 150)); }
+    showMode(); flash('وُضعت ' + ok + ' من ' + list.length + '، كل معادلة مكان صورتها.', ok === list.length);
+    return 'done'; };
   async function eachOwn(list, tags, need, nat, slide){
     const keep = { color: st.color, pt: st.pt, m: matchedPt }; let ok = 0, n = 0;
     for (let i = 0; i < list.length; i++){
