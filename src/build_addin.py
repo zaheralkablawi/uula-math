@@ -285,7 +285,7 @@ const OMML = (() => {
         let tok;
         if (isD(c)){ let k=i; while (k<t.length && (isD(t[k]) || (/[.,٫]/.test(t[k]) && isD(t[k+1])))) k++; tok=t.slice(i,k); i=k; }
         else if (c === 'ـ'){ tok = '−'; i++; }
-        else if (isAr(c) && isAr(t[i+1])){ let k=i; while (k<t.length && isAr(t[k])) k++; const w=t.slice(i,k); tok = (w.length===2 && w[1]==='ـ' && !/[لبكفو]/.test(w[0])) ? w : 'نص{'+w+'}'; i=k; } // جـ: a symbol
+        else if (isAr(c) && isAr(t[i+1])){ let k=i; while (k<t.length && isAr(t[k])) k++; const w=t.slice(i,k); tok = (w.length===2 && w[1]==='ـ' && !/[لبكفو]/.test(w[0])) || /^(سس|شش|صص|حح|عع)$/.test(w) ? w : 'نص{'+w+'}'; i=k; } // جـ: a symbol
         else { tok = c==='-'?'−':c; i++; }
         toks.push({tok, pos, gap: i - tok.length > 0 && /\s/.test(t[i - (tok==='−'&&c==='ـ'?1:tok.length) - 1] || '') });
       }
@@ -311,11 +311,12 @@ const OMML = (() => {
   // Mazeri fonts of the old booklets. Two kinds: "Mazeri Arabic Math symbol" puts the letters on Latin keys in alphabet order
   // (A أ, B ب, C ت … P ش … t tailed ش), as its glyph table shows; other Mazeri fonts follow the Arabic keyboard (a or A → ش, s → س, u → ع).
   const MAZKB = {q:'ض',w:'ص',e:'ث',r:'ق',t:'ف',y:'غ',u:'ع',i:'ه',o:'خ',p:'ح','[':'ج',']':'د',a:'ش',s:'س',d:'ي',f:'ب',g:'ل',h:'أ',j:'ت',k:'ن',l:'م',';':'ك',"'":'ط',z:'ئ',x:'ء',c:'ؤ',v:'ر',n:'ى',m:'ة','`':'ذ',H:'أ',Y:'إ',N:'آ',b:'لا'};
-  const MAZSYM = {A:'أ',B:'ب',C:'ت',D:'ث',E:'ج',F:'ج',G:'خ',H:'ح',I:'د',J:'ء',K:'ر',L:'ر',M:'ز',N:'ذ',O:'س',P:'ش',Q:'ص',R:'ض',S:'ط',T:'ظ',U:'ع',V:'غ',W:'ف',X:'ق',Y:'ك',Z:'ل','[':'ل','\\':'م',']':'ن','^':'ه','_':'ه','`':'ه',a:'و',b:'ي',p:'ح',q:'ك',r:'ح',s:'س',t:'ش',u:'ص'};
+  const MAZSYM = {A:'أ',B:'ب',C:'ت',D:'ث',E:'ج',F:'ج',G:'خ',H:'ح',I:'د',J:'ء',K:'ر',L:'ر',M:'ز',N:'ذ',O:'س',P:'ش',Q:'ص',R:'ض',S:'ط',T:'ظ',U:'ع',V:'غ',W:'ف',X:'ق',Y:'ك',Z:'ل','[':'ل','\\':'م',']':'ن','^':'ه','_':'ه','`':'ه',a:'و',b:'ي',p:'ح',q:'ك',r:'حح',s:'سس',t:'شش',u:'صص'};
   function mazText(rp, t){ if (!rp || !t) return t; const f = [...rp.childNodes].filter(x => x.nodeType === 1).map(x => x.getAttribute('typeface') || '').join(' ');
     if (!/mazeri/i.test(f) || /symbol2/i.test(f)) return t; const sym = /symbol/i.test(f);
     return [...t].map(c => { const k = c.charCodeAt(0) >= 0xF020 && c.charCodeAt(0) <= 0xF0FF ? String.fromCharCode(c.charCodeAt(0) - 0xF000) : c;
-      return sym ? (MAZSYM[k] || (/[A-Za-z]/.test(k) ? MAZSYM[k.toUpperCase()] || k : k)) : (MAZKB[k] || MAZKB[k.toLowerCase()] || c); }).join(''); }
+      return sym ? (MAZSYM[k] || (/[A-Za-z]/.test(k) ? MAZSYM[k.toUpperCase()] || k : k)) : (MAZKB[k] || MAZKB[k.toLowerCase()] || c); })
+      .map((x, i, a) => { if (sym || !/^[سشصحع]$/.test(x)) return x; const lt = y => y && /[\u0621-\u064A]/.test(y); return lt(a[i-1]) || lt(a[i+1]) ? x : x + x; }).join(''); } // a lone math letter of these fonts is the tailed one: سس شش صص حح عع
   // ق with ن above and ر below = combinations, ل = permutations: written ق{ن}{ر} / ل{ن}{ر} as in the tool
   const G = '(?:\\{([^{}]*)\\}|([^\\s{}^_]))';
   const CP_RE = new RegExp('(^|[^\\u0621-\\u064A])([قل])(?:\\^' + G + '_' + G + '|_' + G + '\\^' + G + ')(?![\\u0621-\\u064A])', 'g');

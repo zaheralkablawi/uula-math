@@ -405,7 +405,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
           <tr><td>مخطط سهمي</td><td><code>مخطط.سهمي{</code> ثم <code>النقاط : ١، ٢، ٣، ٥</code> ثم <code>العلاقة : (١، ٣)، (٣، ٥)، (٥، ٣)، (٣، ٣)</code> ثم <code>}</code>. كل زوج سهم من الأول إلى الثاني، والزوج (أ، أ) حلقة، والزوجان المتعاكسان قوسان متقابلان</td></tr>
           <tr><td>مخطط سهمي بين مجموعتين</td><td><code>مخطط.سهمي{</code> ثم <code>س : ٣، ٤، ٥</code> ثم <code>ص : ٠، ١، ٢، ٣</code> ثم <code>العلاقة : (٣، ٠)، (٤، ١)</code> ثم <code>}</code>. الأولى يمينًا والثانية يسارًا، والسهم من الأولى إلى الثانية. للمستطيلات بدل البيضاوي: <code>مخطط.سهمي.مستطيل{…}</code></td></tr>
           <tr><td>مخطط بياني لعلاقة</td><td>في <code>شبكة{…}</code> أضف سطر <code>العلاقة : (١، ٠)، (٢، ٣)، (٣، ٦)</code>: نقطة لكل زوج (س، ص)، وإذا تركت الحدود «عدد» تُضبط الشبكة على النقاط وحدها</td></tr>
-          <tr><td>حرف بذيل</td><td>اكتب الحرف مرتين: <code>سس</code> ، <code>شش</code> ، <code>صص</code> ، <code>حح</code></td></tr>
+          <tr><td>حرف بذيل</td><td>اكتب الحرف مرتين: <code>سس</code> ، <code>شش</code> ، <code>صص</code> ، <code>حح</code> ، <code>عع</code></td></tr>
           <tr><td>كلمة تصير رمزًا</td><td>اكتب الكلمة ثم مسافة: باي π ، تقاطع ∩ ، اتحاد ∪ ، زائد + ، ناقص − ، ضرب × ، تقسيم ÷ ، أكبر &gt; ، أصغر &lt; ، ينتمي ∈ ، لا ينتمي ∉ ، يوازي // ، يعامد ⊥ ، درجة ° ، لا نهاية ∞ ، دلتا ∆ ، تربيع ² ، تكعيب ³. لإرجاعها كلمة: زر «أب ↔» أو ⌘Z</td></tr>
           <tr><td>العدد الدوري</td><td><code>٠.خط{٣}</code> ، <code>٠٫١خط{٢٣}</code> : عدد واحد يُقرأ من اليسار، والخط فوق الأرقام المتكررة</td></tr>
           
@@ -807,6 +807,7 @@ class P {
       const w=s.slice(this.i,j); this.i=j;
       // a lone letter (a variable or a point name) is drawn with the Mazeri math letter
       const bare=w.replace(/[\u0640\u064B-\u065F\u0670]/g,'');
+      if (bare==='عع') return {t:'txt',s:'\u{1EE4F}',k:'word'}; // tailed ع (the Arabic math letter)
       if (MATHWORD[bare]) return {t:'txt',s:String.fromCharCode(0xE000+MATHWORD[bare]),k:'word'}; // جا جتا ظا ... نق as one Mazeri sign
       { // up to three letters (a variable, a point, a segment name: س، أب، أبجـ) are drawn as separate Mazeri math letters
         const ls=[...bare];
@@ -2964,6 +2965,7 @@ Syntax (commands; inside V: lines everything follows the left-to-right rule abov
 - probability tree: شجرة.احتمالات{⏎ح : ١/٢ (ح : ١/٢ * ت : ١/٢)⏎ت : ١/٢ (…)⏎} (event : probability, first branch on top)
 - Venn diagram: فن{⏎ش : ١، ٢، ٣، ٥، ٧⏎س : ١، ٢، ٣⏎ص : ٣، ٥⏎} — universal set ش first, then each set's full elements;
   RED Q: a red Q icon (a red circle or a bold red Q) at the start of a question (its right end) is the booklet's question mark: write the capital letter Q in that place (on a V: line it is the LAST thing, since V: lines go left to right). Never drop it.
+  TAILED LETTERS: a booklet math letter drawn with a long tail (the set/variable letters س ش ص ح ع with a curved tail) is written DOUBLED: سس شش صص حح عع (e.g. a tailed ش = {…} → شش = {…}). Plain letters stay single.
   VENN SET NAMES: copy each set's own letter exactly as printed next to its circle (they are often small and far from the circle): common names are س ص ع ش ك ن ل م أ ب جـ د هـ و ح; tailed booklet letters: س with a tail is س, ص with a tail is ص, ع with a tail is ع (not ح), ح with a tail is ح; a dotted-above ن is ن (not ب, which has its dot below). Never invent or rename a set, and use only the name lines (no ش line) when there is no rectangle.
   VENN ELEMENTS: for every number decide which circles it lies INSIDE (look at all circle edges around it), then list it under each of those sets; a number in the middle of all three circles goes in all three. Check: every number of the picture appears, each in the right sets.
   VENN LAYOUT — order the set lines so the editor draws each circle where the picture has it. Two circles: the RIGHT circle first, then the left. Three circles with TWO ON TOP and one below: top-right first, top-left second, bottom third. Three circles with ONE ON TOP and two below: add a line مقلوب and list bottom-right first, bottom-left second, top third. Example: a top circle ك, bottom-left ن, bottom-right ع → فن{⏎مقلوب⏎ع : …⏎ن : …⏎ك : …⏎}. Intersections, outside, disjoint and subset layouts are automatic.
