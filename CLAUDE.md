@@ -28,6 +28,15 @@ cd .. && git add -A && git commit -m "…" && git push
 - لرسم كود: ضع النص في `#src` وأطلق حدث `input`، ثم خذ `window.__aeq.canvas.toDataURL()`.
 - لا يوجد باوربوينت حقيقي في بيئة الاختبار؛ قل للمستخدم بوضوح ما جُرِّب في المحاكاة فقط.
 
+## صورة ← معادلة بالذكاء الاصطناعي (كل مستخدم بذكائه ومفتاحه)
+- زر «✨ من صورة» بجانب أزرار مربع الكتابة (`#ocrBtn`)، أو لصق/سحب صورة ليست من الأداة. في أوفيس: إن كانت صورة محددة في الشريحة/المستند تُقرأ هي (`getSelectedDataAsync` بنوع Image)، وإلا يفتح اختيار ملف.
+- نفس طريقة UULA Shapes: Claude (`claude-opus-5-5`، fallbacks:'default' + `anthropic-dangerous-direct-browser-access`)، Gemini (`gemini-flash-latest`)، ChatGPT (Responses API)، وعلى الجهاز (Ollama/LM Studio بواجهة OpenAI).
+- المفاتيح في `localStorage` على جهاز المستخدم فقط، **بنفس مفاتيح UULA Shapes** (`ushp-prov`، `ushp-key-<prov>`، `ushp-model-<prov>`، `ushp-url`) لأن الأداتين على نفس الموقع zaheralkablawi.github.io: مفتاح محفوظ في أداة يعمل في الأخرى. لا تغيّر البادئة `ushp-` وإلا انفصلت المفاتيح.
+- ⚙️ (`#aiGear`) وبند القائمة «الذكاء الاصطناعي والمفاتيح» يفتحان الإعدادات (`#aiModal`)؛ و`#aiQuick` يظهر عند وجود ذكاءين محفوظين أو أكثر للتبديل دون إعادة المفتاح.
+- التعليمات للذكاء في `OCR_PROMPT` (جزء L2R ثم === ثم الكود)، ويُستعمل ما بعد === فقط (`putOcrText`).
+- في نسخة claude.ai يبقى `claude.use('sample')` احتياطيًا إذا لم يضبط المستخدم مفتاحًا.
+- الاختبار: Playwright مع `page.route` يرجع ردًا وهميًا لـ api.anthropic.com و generativelanguage.googleapis.com، ورفع صورة إلى `#ocrFile`.
+
 ## قواعد المستخدم (زاهر) لهذه الأداة
 - الردود دائمًا بالعربية، قصيرة ومباشرة؛ والتلميحات في الأداة سطر واحد مع رموز.
 - **نبّه قبل أي تعديل قد يؤثر سلبًا على عمل الأداة** (مثل تغيير معنى أمر موجود في أكواد صور قديمة).

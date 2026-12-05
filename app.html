@@ -248,6 +248,8 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
 @keyframes fcblink{50%{opacity:0}}
 .srcmirror{position:fixed;left:-99999px;top:0;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;box-sizing:content-box;border:0}
 .about{font-size:.88rem;line-height:1.7}.about .ab-head{display:flex;align-items:center;gap:10px;justify-content:center;margin:2px 0 10px}.about .ab-head img{width:40px;height:40px}.about .ab-head div{line-height:1.25}.about .ab-head b{display:block;font-size:1.05rem}.about .ab-head span{color:var(--muted);font-size:.8rem}.about p{margin:6px 0}.about ul{margin:6px 0;padding-inline-start:1.2em}.about .ab-foot{text-align:center;color:var(--muted);font-size:.8rem;margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.airow{display:inline-flex;align-items:center;gap:4px}.airow .mini{gap:4px}#aiQuick{width:auto;max-width:150px;height:28px;min-height:28px;font-size:.74rem;color:var(--muted)}
+.aibox{display:grid;gap:8px;max-width:440px}.aibox .fld{display:grid;gap:3px;font-size:.8rem;color:var(--muted)}.aibox .in{display:flex;gap:4px}.aibox input{flex:1;min-width:0;height:30px;font:inherit;font-size:.82rem;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink)}.aibox .actions{justify-content:flex-start}#setMsg.bad{color:var(--warn)}#setMsg.good{color:var(--ok)}
 </style>
 
 <div class="wrap">
@@ -260,16 +262,32 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
         <button type="button" role="menuitem" data-act="help">تعليمات الكتابة</button>
         <button type="button" role="menuitem" data-act="keys">اختصارات لوحة المفاتيح</button>
         <button type="button" role="menuitem" data-act="news">ما الجديد</button>
+        <button type="button" role="menuitem" data-act="ai">الذكاء الاصطناعي والمفاتيح</button>
         <button type="button" role="menuitem" id="chkUpd">التحقق من التحديثات</button>
         <button type="button" role="menuitem" data-act="about">حول الأداة</button>
       </div>
     </div>
   </header>
   <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true"><h3 id="modalT"></h3><div id="modalB"></div><button type="button" class="mini mclose" id="modalX">إغلاق</button></div></div>
+  <div class="modal" id="aiModal" hidden><div class="mbox aibox" role="dialog" aria-modal="true">
+    <h3>الذكاء الاصطناعي: صورة ← معادلة</h3>
+    <label class="fld"><span>الخدمة</span><select id="provSel">
+      <option value="claude">Claude (Anthropic)</option>
+      <option value="gemini">Gemini (Google)</option>
+      <option value="openai">ChatGPT (OpenAI)</option>
+      <option value="local">ذكاء اصطناعي على جهازي (Ollama / LM Studio)</option>
+    </select></label>
+    <label class="fld" id="urlFld"><span>عنوان الخادم</span><input id="urlIn" dir="ltr" placeholder="http://localhost:11434/v1"></label>
+    <label class="fld" id="keyFld"><span>المفتاح (API key)</span><span class="in"><input id="keyIn" type="password" dir="ltr" autocomplete="off" spellcheck="false"><button type="button" class="ib" id="eyeBtn" title="👁️ إظهار المفتاح" aria-label="إظهار المفتاح"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.3"/></svg></button></span></label>
+    <label class="fld"><span>النموذج</span><span class="in"><input id="modelIn" dir="ltr" list="modelList" spellcheck="false"><button type="button" class="ib" id="listBtn" title="🔄 جلب النماذج المتاحة لمفتاحك" aria-label="جلب النماذج"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a6 6 0 1 1-1.8-4.3"/><path d="M16.2 3.2v3.5h-3.5"/></svg></button></span><datalist id="modelList"></datalist></label>
+    <div class="hint" id="provNote"></div>
+    <div id="setMsg" class="hint"></div>
+    <div class="actions"><button type="button" class="btn primary" id="setSave">حفظ</button><button type="button" class="btn" id="setTest">اختبار</button><button type="button" class="btn" id="setClose">إغلاق</button></div>
+  </div></div>
 
   <div class="grid">
     <section class="panel" aria-label="كتابة المعادلة">
-      <div class="symhead"><label class="label" for="src">المعادلة</label><span class="iconbar"><button class="ib" id="copySrc" type="button" title="نسخ النص" aria-label="نسخ النص"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/></svg></button><button class="ib" id="cutSrc" type="button" title="قص" aria-label="قص"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="15" r="2.5"/><circle cx="14.5" cy="15" r="2.5"/><path d="M7.3 13.2 15 3M12.7 13.2 5 3"/></svg></button><button class="ib" id="pasteSrc" type="button" title="لصق" aria-label="لصق"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="12" height="14" rx="2"/><path d="M7.5 4V3a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1"/><path d="M7.5 9.5h5M7.5 13h5"/></svg></button><button class="ib" id="clearSrc" type="button" title="مسح الكل" aria-label="مسح الكل"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.5 5.5l.8 11a1.5 1.5 0 0 0 1.5 1.4h4.4a1.5 1.5 0 0 0 1.5-1.4l.8-11"/></svg></button><span class="histwrap"><button class="ib" id="histBtn" type="button" title="السابقة" aria-label="السابقة" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10a6.5 6.5 0 1 0 1.9-4.6"/><path d="M3 3.5v3.3h3.3"/><path d="M10 6.5V10l2.5 1.6"/></svg></button><div class="hist" id="hist" hidden></div></span><button class="ib" id="undoBtn" type="button" title="تراجع (⌘Z)" aria-label="تراجع"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4.5l3.5 3.5-3.5 3.5"/><path d="M16.5 8H8a4.5 4.5 0 0 0 0 9h3"/></svg></button><button class="ib" id="redoBtn" type="button" title="إعادة (⌘⇧Z)" aria-label="إعادة"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5L3.5 8 7 11.5"/><path d="M3.5 8H12a4.5 4.5 0 0 1 0 9H9"/></svg></button><button class="ib" id="revBtn" type="button" title="عكس الترتيب" aria-label="عكس ترتيب السطر"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7h13M13.5 4l3 3-3 3"/><path d="M16.5 13h-13M6.5 10l-3 3 3 3"/></svg></button><button class="ib" id="mathBtn" type="button" title="رموز ↔ نص" aria-label="رموز رياضيات / كتابة عادية"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><text x="10" y="10.5" font-size="10.5" font-weight="700" font-family="UULA Sans" fill="currentColor" text-anchor="middle" direction="rtl">أب</text><path d="M4 14.5h12M13.5 12.5l2.5 2-2.5 2M6.5 12.5L4 14.5l2.5 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ib" id="editEq" type="button" hidden aria-label="تعديل معادلة من الشريحة" data-tip="تعديل المعادلة المحددة"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4.5A1.5 1.5 0 0 0 3 5.5v9A1.5 1.5 0 0 0 4.5 16h9a1.5 1.5 0 0 0 1.5-1.5V11"/><path d="M3.5 14l3.5-3.6 2.4 2.3 1.6-1.5 3.5 3.3"/><path d="M17.5 4.2a3 3 0 1 0 .3 3.3"/><path d="M17.7 2.4v2h-2"/></svg></button></span><button class="mini" id="ocrBtn" type="button" hidden title="قراءة معادلة من صورة">قراءة من صورة</button><input type="file" id="ocrFile" accept="image/*" hidden><span class="hint" id="ocrStatus"></span></div>
+      <div class="symhead"><label class="label" for="src">المعادلة</label><span class="iconbar"><button class="ib" id="copySrc" type="button" title="نسخ النص" aria-label="نسخ النص"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/></svg></button><button class="ib" id="cutSrc" type="button" title="قص" aria-label="قص"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="15" r="2.5"/><circle cx="14.5" cy="15" r="2.5"/><path d="M7.3 13.2 15 3M12.7 13.2 5 3"/></svg></button><button class="ib" id="pasteSrc" type="button" title="لصق" aria-label="لصق"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="12" height="14" rx="2"/><path d="M7.5 4V3a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1"/><path d="M7.5 9.5h5M7.5 13h5"/></svg></button><button class="ib" id="clearSrc" type="button" title="مسح الكل" aria-label="مسح الكل"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.5 5.5l.8 11a1.5 1.5 0 0 0 1.5 1.4h4.4a1.5 1.5 0 0 0 1.5-1.4l.8-11"/></svg></button><span class="histwrap"><button class="ib" id="histBtn" type="button" title="السابقة" aria-label="السابقة" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10a6.5 6.5 0 1 0 1.9-4.6"/><path d="M3 3.5v3.3h3.3"/><path d="M10 6.5V10l2.5 1.6"/></svg></button><div class="hist" id="hist" hidden></div></span><button class="ib" id="undoBtn" type="button" title="تراجع (⌘Z)" aria-label="تراجع"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4.5l3.5 3.5-3.5 3.5"/><path d="M16.5 8H8a4.5 4.5 0 0 0 0 9h3"/></svg></button><button class="ib" id="redoBtn" type="button" title="إعادة (⌘⇧Z)" aria-label="إعادة"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5L3.5 8 7 11.5"/><path d="M3.5 8H12a4.5 4.5 0 0 1 0 9H9"/></svg></button><button class="ib" id="revBtn" type="button" title="عكس الترتيب" aria-label="عكس ترتيب السطر"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7h13M13.5 4l3 3-3 3"/><path d="M16.5 13h-13M6.5 10l-3 3 3 3"/></svg></button><button class="ib" id="mathBtn" type="button" title="رموز ↔ نص" aria-label="رموز رياضيات / كتابة عادية"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><text x="10" y="10.5" font-size="10.5" font-weight="700" font-family="UULA Sans" fill="currentColor" text-anchor="middle" direction="rtl">أب</text><path d="M4 14.5h12M13.5 12.5l2.5 2-2.5 2M6.5 12.5L4 14.5l2.5 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ib" id="editEq" type="button" hidden aria-label="تعديل معادلة من الشريحة" data-tip="تعديل المعادلة المحددة"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4.5A1.5 1.5 0 0 0 3 5.5v9A1.5 1.5 0 0 0 4.5 16h9a1.5 1.5 0 0 0 1.5-1.5V11"/><path d="M3.5 14l3.5-3.6 2.4 2.3 1.6-1.5 3.5 3.3"/><path d="M17.5 4.2a3 3 0 1 0 .3 3.3"/><path d="M17.7 2.4v2h-2"/></svg></button></span><span class="airow"><button class="mini" id="ocrBtn" type="button" title="✨ صورة ← معادلة بالذكاء الاصطناعي (أو الصق صورة Ctrl+V)"><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6zM15.5 12.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>من صورة</button><select id="aiQuick" hidden title="🔁 التبديل بين الذكاءات المحفوظة"></select><button class="ib" id="aiGear" type="button" title="⚙️ الذكاء الاصطناعي والمفاتيح" aria-label="إعدادات الذكاء الاصطناعي"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></svg></button></span><input type="file" id="ocrFile" accept="image/*" hidden><span class="hint" id="ocrStatus"></span></div>
       <div class="settings fmt">
         <div class="field">
           <div class="swatches cwrap"><button type="button" class="colorbtn" id="colorBtn" data-tip="اللون" aria-label="اللون" aria-haspopup="true" aria-expanded="false"><span class="sw" id="colorSw"></span><svg viewBox="0 0 10 6" width="9" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="cpop" id="cpop" hidden></div><input type="color" id="custom" class="vh" tabindex="-1" aria-hidden="true"></div>
@@ -2904,8 +2922,7 @@ setTimeout(()=>{ Promise.all([200,300,400,500,700,800,900,950].map(w=>document.f
 async function restoreFrom(file){
   const code = await readMeta(file);
   if (code!=null){ src.value=code; snap(true); update(); flash('رجع نص المعادلة من الصورة.'); }
-  else if (sampleFn) readEquationImage(file);
-  else flash('قراءة الصور غير متاحة هنا.', false);
+  else readEquationImage(file);
 }
 // ---- read an equation from a picture with Claude ----
 let sampleFn=null, ocrBusy=false;
@@ -2956,31 +2973,134 @@ Syntax (write in logical reading order, first token = rightmost on the page):
 - colours: ignore the overall text colour; only a part coloured differently from the rest gets لون{أحمر}{...} (أحمر أزرق أخضر أسود برتقالي بنفسجي أرجواني وردي رمادي)
 - ignore watermarks, logos and background drawings
 If the image holds no math and no text, reply exactly: NONE`;
-async function readEquationImage(file){
-  if (!sampleFn || ocrBusy) return;
-  ocrBusy=true; $('ocrStatus').textContent='يقرأ Claude الصورة...';
-  try {
-    const { text } = await sampleFn(OCR_PROMPT, { images: file });
-    let t = text.replace(/^```[a-z]*\n?|```$/g,'').trim();
-    { const k=t.lastIndexOf('\n==='); if (k>=0) t=t.slice(t.indexOf('\n',k+1)+1).trim(); else if (t.startsWith('===')) t=t.slice(3).trim(); t=t.split('\n').filter(l=>!/^\s*L2R:/.test(l)).join('\n').trim(); } // keep the final part only
-    for (let k=0;k<4;k++) t=t.replace(/([٠-٩]) (?=[٠-٩])/g,'$1').replace(/([٠-٩]) [,٫] ?(?=[٠-٩])/g,'$1,'); // ١ ٣ → ١٣ ، ٦ , ٥ → ٦,٥
-    if (!t || t==='NONE'){ flash('لم أجد معادلة في الصورة.', false); }
-    else { src.focus(); const s0=src.selectionStart, e0=src.selectionEnd; src.setRangeText(t, s0, e0, 'end'); snap(true); update(); flash('أُضيف النص من الصورة. راجعه.'); }
-  } catch(e){
-    const msg = {not_granted:'لم يُسمح للأداة باستخدام Claude.', rate_limited:'طلبات كثيرة، حاول بعد قليل.', image_rejected:'الصورة غير مناسبة، جرّب صورة أخرى.', refused:'تعذّرت قراءة هذه الصورة.', session_expired:'سجّل الدخول من جديد.'}[e && e.code] || 'تعذّرت قراءة الصورة، حاول مرة أخرى.';
-    if (e && (e.code==='not_granted' || e.code==='sampling_disabled' || e.code==='images_unavailable')) $('ocrBtn').hidden=true;
-    flash(msg, false);
-  } finally { ocrBusy=false; $('ocrStatus').textContent=''; }
+// ---- AI providers: each user brings their own AI and key, kept on this device only ----
+// same storage keys as UULA Shapes (same site), so a key saved in one tool works in the other
+const AIS = { get(k,d){ try{ const v=localStorage.getItem('ushp-'+k); return v==null?d:v; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem('ushp-'+k,v); }catch(e){} } };
+const PROV={
+  claude:{name:'Claude', model:'claude-opus-5-5', key:true,
+    note:'أنشئ مفتاحًا من <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> (يختلف عن اشتراك claude.ai).', pick:/^claude-(opus|sonnet)/ },
+  gemini:{name:'Gemini', model:'gemini-flash-latest', key:true,
+    note:'أنشئ مفتاحًا مجانيًا من <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>.', pick:/gemini.*(pro|flash)/ },
+  openai:{name:'ChatGPT', model:'gpt-6.2-sol', key:true,
+    note:'أنشئ مفتاحًا من <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com</a> (يختلف عن اشتراك ChatGPT).', pick:/^gpt-/ },
+  local:{name:'على الجهاز', model:'', key:false,
+    note:'يعمل مع Ollama أو LM Studio على جهازك بنموذج يقرأ الصور (مثل qwen-vl). في Ollama اسمح بالوصول: OLLAMA_ORIGINS=*', pick:/vl|vision|llava|gemma|qwen|minicpm/i }
+};
+const AI={ get prov(){ const p=AIS.get('prov',''); return PROV[p]?p:''; }, keyOf(p){ return AIS.get('key-'+p,''); }, modelOf(p){ return AIS.get('model-'+p,PROV[p].model); }, urlOf(){ return AIS.get('url','http://localhost:11434/v1'); } };
+function aiReady(){ const p=AI.prov; return !!p && (!PROV[p].key || !!AI.keyOf(p)) && !!AI.modelOf(p) && (p!=='local'||!!AI.urlOf()); }
+const readyProv=()=>Object.keys(PROV).filter(p=>(!PROV[p].key||!!AI.keyOf(p))&&!!AIS.get('model-'+p,PROV[p].key?PROV[p].model:'')&&(p!=='local'||!!AIS.get('url','')));
+const escA=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function aiBadge(){ const list=readyProv(), q=$('aiQuick');
+  if (list.length && !aiReady()) AIS.set('prov',list[0]);
+  if (list.length<2){ q.hidden=true; } // one AI (or none): nothing to switch
+  else { q.innerHTML=list.map(p=>`<option value="${p}" title="${escA(AI.modelOf(p))}">✨ ${escA(PROV[p].name)}</option>`).join(''); q.value=AI.prov; q.hidden=false; }
+  $('ocrBtn').title = aiReady() ? '✨ صورة ← معادلة بـ '+PROV[AI.prov].name+' (أو الصق صورة Ctrl+V)' : (sampleFn ? '✨ صورة ← معادلة بـ Claude (أو الصق صورة Ctrl+V)' : '✨ صورة ← معادلة: اختر الذكاء الاصطناعي ومفتاحك أولًا');
 }
-$('ocrBtn').addEventListener('click', () => $('ocrFile').click());
-src.addEventListener('paste', e => { if (!sampleFn) return; const f=[...(e.clipboardData?.files||[])].find(x=>/^image\//.test(x.type)); if (f){ e.preventDefault(); readEquationImage(f); } });
+const anthropicHeaders=key=>({'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});
+async function jfetch(url,opt){ let r; try{ r=await fetch(url,opt); }catch(e){ throw new Error('تعذّر الاتصال بالخدمة. تحقق من الإنترنت أو العنوان.'); }
+  const t=await r.text(); let j=null; try{ j=JSON.parse(t); }catch(e){}
+  if (!r.ok){ const em=(j&&(j.error&&(j.error.message||j.error)||j.message))||t.slice(0,160); throw new Error((r.status===401||r.status===403?'المفتاح غير صحيح أو بلا صلاحية. ':r.status===404?'النموذج غير موجود. ':r.status===429?'تجاوزت الحد المسموح، حاول بعد قليل. ':'')+'('+r.status+') '+String(em).slice(0,160)); }
+  return j; }
+async function listModels(p,key,url){
+  if (p==='claude'){ const j=await jfetch('https://api.anthropic.com/v1/models?limit=100',{headers:anthropicHeaders(key)}); return (j.data||[]).map(m=>m.id); }
+  if (p==='gemini'){ const j=await jfetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});
+    return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/.test(m.name)).map(m=>m.name.replace(/^models\//,'')); }
+  if (p==='openai'){ const j=await jfetch('https://api.openai.com/v1/models',{headers:{authorization:'Bearer '+key}}); return (j.data||[]).map(m=>m.id).filter(id=>/^(gpt|o\d)/.test(id)).sort().reverse(); }
+  const j=await jfetch(url.replace(/\/+$/,'')+'/models',{headers:key?{authorization:'Bearer '+key}:{}}); return (j.data||j.models||[]).map(m=>m.id||m.name); }
+// the picture sent to the AI: white background, long edge at most 1540 px, small pictures enlarged (up to 3x) so thin strokes stay readable
+function prepImage(file){ return new Promise((res,rej)=>{ const url=URL.createObjectURL(file), im=new Image();
+  im.onload=()=>{ URL.revokeObjectURL(url); const w0=im.naturalWidth||1, h0=im.naturalHeight||1, M=Math.max(w0,h0); let k=Math.min(1,1540/M); if (M*k<900) k=Math.min(900/M,3);
+    const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w0*k)); c.height=Math.max(1,Math.round(h0*k)); const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.imageSmoothingQuality='high'; g.drawImage(im,0,0,c.width,c.height);
+    const d=c.toDataURL('image/png'); res({b64:d.slice(d.indexOf(',')+1), mime:'image/png', dataUrl:d}); };
+  im.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('تعذّر فتح الصورة.')); }; im.src=url; }); }
+async function callAI(text,img){
+  const p=AI.prov, key=AI.keyOf(p), model=AI.modelOf(p);
+  if (p==='claude'){
+    const j=await jfetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:Object.assign(anthropicHeaders(key),{'anthropic-beta':'server-side-fallback-2026-07-01'}),body:JSON.stringify({
+      model,max_tokens:16000,fallbacks:'default',output_config:{effort:'medium'},
+      messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:img.mime,data:img.b64}},{type:'text',text}]}]})});
+    if (j.stop_reason==='refusal') throw new Error('رفض الذكاء الاصطناعي هذه الصورة.');
+    return (j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(''); }
+  if (p==='gemini'){
+    const j=await jfetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({
+      contents:[{role:'user',parts:[{inline_data:{mime_type:img.mime,data:img.b64}},{text}]}]})});
+    const c=(j.candidates||[])[0], out=c&&c.content&&(c.content.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join(''); if (!out&&j.promptFeedback) throw new Error('رفض الذكاء الاصطناعي هذه الصورة.'); return out||''; }
+  if (p==='openai'){
+    const j=await jfetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify({
+      model,input:[{role:'user',content:[{type:'input_image',image_url:img.dataUrl},{type:'input_text',text}]}]})});
+    return j.output_text||(j.output||[]).flatMap(o=>o.content||[]).filter(c=>c.type==='output_text').map(c=>c.text).join(''); }
+  const j=await jfetch(AI.urlOf().replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:Object.assign({'content-type':'application/json'},key?{authorization:'Bearer '+key}:{}),body:JSON.stringify({
+    model,messages:[{role:'user',content:[{type:'image_url',image_url:{url:img.dataUrl}},{type:'text',text}]}],temperature:0})});
+  return (j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||''; }
+// the reply -> code in the writing box (keeps only the part after ===)
+function putOcrText(text){
+  let t = String(text||'').replace(/^```[a-z]*\n?|```$/g,'').trim();
+  { const k=t.lastIndexOf('\n==='); if (k>=0) t=t.slice(t.indexOf('\n',k+1)+1).trim(); else if (t.startsWith('===')) t=t.slice(3).trim(); t=t.split('\n').filter(l=>!/^\s*L2R:/.test(l)).join('\n').replace(/^```[a-z]*\n?|```$/g,'').trim(); }
+  for (let k=0;k<4;k++) t=t.replace(/([٠-٩]) (?=[٠-٩])/g,'$1').replace(/([٠-٩]) [,٫] ?(?=[٠-٩])/g,'$1,'); // ١ ٣ → ١٣ ، ٦ , ٥ → ٦,٥
+  if (!t || t==='NONE'){ flash('لم أجد معادلة في الصورة.', false); return; }
+  src.focus(); const s0=src.selectionStart, e0=src.selectionEnd; src.setRangeText(t, s0, e0, 'end'); snap(true); update();
+  $('ocrStatus').textContent='✓ أُضيفت المعادلة من الصورة، راجعها.'; setTimeout(()=>{ if (!ocrBusy) $('ocrStatus').textContent=''; },4000); }
+async function readEquationImage(file){
+  if (ocrBusy) return;
+  if (!aiReady() && !sampleFn){ openAISettings('⚙️ اختر الذكاء الاصطناعي واكتب مفتاحك، ثم أعد المحاولة.'); return; }
+  ocrBusy=true;
+  try {
+    if (aiReady()){
+      $('ocrStatus').textContent='⏳ يقرأ '+PROV[AI.prov].name+' الصورة…';
+      const img=await prepImage(file); putOcrText(await callAI(OCR_PROMPT, img)); }
+    else {
+      $('ocrStatus').textContent='⏳ يقرأ Claude الصورة…';
+      try { const { text } = await sampleFn(OCR_PROMPT, { images: file }); putOcrText(text); }
+      catch(e){
+        if (e && (e.code==='not_granted' || e.code==='sampling_disabled' || e.code==='images_unavailable')) { sampleFn=null; aiBadge(); }
+        throw new Error({not_granted:'لم يُسمح للأداة باستخدام Claude.', rate_limited:'طلبات كثيرة، حاول بعد قليل.', image_rejected:'الصورة غير مناسبة، جرّب صورة أخرى.', refused:'تعذّرت قراءة هذه الصورة.', session_expired:'سجّل الدخول من جديد.'}[e && e.code] || 'تعذّرت قراءة الصورة، حاول مرة أخرى.'); } }
+  } catch(e){ $('ocrStatus').textContent=''; flash((e && e.message) || 'تعذّرت قراءة الصورة، حاول مرة أخرى.', false); }
+  finally { ocrBusy=false; if (/^⏳/.test($('ocrStatus').textContent)) $('ocrStatus').textContent=''; }
+}
+// the picture selected in the slide / document (Office), otherwise a file from the computer
+function pickImage(){
+  const d = window.Office && Office.context && Office.context.document;
+  if (!d || !d.getSelectedDataAsync){ $('ocrFile').click(); return; }
+  try { d.getSelectedDataAsync(Office.CoercionType.Image, {}, r => {
+    if (r.status==='succeeded' && r.value){ const bin=atob(r.value), u=new Uint8Array(bin.length); for (let k=0;k<bin.length;k++) u[k]=bin.charCodeAt(k); readEquationImage(new Blob([u],{type:'image/png'})); }
+    else $('ocrFile').click(); }); } catch(e){ $('ocrFile').click(); }
+}
+$('ocrBtn').addEventListener('click', pickImage);
+// ---- AI settings ----
+const setMsg=(t,c)=>{ $('setMsg').textContent=t||''; $('setMsg').className='hint '+(c||''); };
+function fillSet(p){ $('provSel').value=p; const P=PROV[p]; $('keyIn').value=AI.keyOf(p); $('keyIn').type='password'; $('modelIn').value=AI.modelOf(p); $('urlIn').value=AI.urlOf();
+  $('urlFld').hidden=p!=='local'; $('keyFld').querySelector('span').textContent=P.key?'المفتاح (API key)':'المفتاح (اختياري)';
+  $('provNote').innerHTML=P.note+'<br>🔒 يُحفظ مفتاح كل خدمة على هذا الجهاز فقط (ومشترك مع UULA Shapes)، وتنتقل بين الخدمات المحفوظة من القائمة بجانب الزر.'; setMsg(''); $('modelList').innerHTML=''; }
+function openAISettings(m){ fillSet(AI.prov||'claude'); $('aiModal').hidden=false; if (m) setMsg(m); setTimeout(()=>($('keyFld').hidden?$('modelIn'):$('keyIn')).focus(),50); }
+$('provSel').addEventListener('change', ()=>fillSet($('provSel').value));
+$('eyeBtn').addEventListener('click', ()=>{ $('keyIn').type=$('keyIn').type==='password'?'text':'password'; });
+async function refreshModels(){ const p=$('provSel').value, key=$('keyIn').value.trim(), url=$('urlIn').value.trim();
+  if (PROV[p].key && !key){ setMsg('اكتب المفتاح أولًا.','bad'); return null; }
+  setMsg('⏳ جارٍ الاتصال…'); const ids=await listModels(p,key,url);
+  $('modelList').innerHTML=ids.map(i=>`<option value="${escA(i)}">`).join('');
+  const cur=$('modelIn').value.trim(); if (ids.length && !ids.includes(cur)){ $('modelIn').value=ids.find(i=>PROV[p].pick.test(i))||ids[0]; }
+  return ids; }
+$('listBtn').addEventListener('click', async()=>{ try{ const ids=await refreshModels(); if (ids) setMsg('✓ '+ids.length+' نموذج متاح.','good'); }catch(e){ setMsg(e.message,'bad'); } });
+$('setTest').addEventListener('click', async()=>{ try{ const ids=await refreshModels(); if (!ids) return; setMsg(ids.includes($('modelIn').value.trim())?'✓ المفتاح يعمل، والنموذج متاح.':'✓ المفتاح يعمل. اختر نموذجًا من القائمة.','good'); }catch(e){ setMsg(e.message,'bad'); } });
+$('setSave').addEventListener('click', ()=>{ const p=$('provSel').value; AIS.set('prov',p); AIS.set('key-'+p,$('keyIn').value.trim()); AIS.set('model-'+p,$('modelIn').value.trim()||PROV[p].model); if (p==='local') AIS.set('url',$('urlIn').value.trim());
+  aiBadge(); if (!aiReady()){ setMsg(PROV[p].key?'اكتب المفتاح والنموذج.':'اكتب العنوان والنموذج.','bad'); return; } $('aiModal').hidden=true;
+  $('ocrStatus').textContent='✓ حُفظ: '+PROV[p].name; setTimeout(()=>{ if (!ocrBusy) $('ocrStatus').textContent=''; },3000); });
+$('setClose').addEventListener('click', ()=>{ $('aiModal').hidden=true; });
+$('aiModal').addEventListener('click', e=>{ if (e.target.id==='aiModal') $('aiModal').hidden=true; });
+document.addEventListener('keydown', e=>{ if (e.key==='Escape') $('aiModal').hidden=true; });
+$('aiGear').addEventListener('click', ()=>openAISettings());
+$('aiQuick').addEventListener('change', ()=>{ AIS.set('prov',$('aiQuick').value); aiBadge(); $('ocrStatus').textContent='✓ الذكاء المستخدم الآن: '+PROV[AI.prov].name; setTimeout(()=>{ if (!ocrBusy) $('ocrStatus').textContent=''; },3000); });
+window.addEventListener('storage', e=>{ if (e.key && e.key.startsWith('ushp-')) aiBadge(); }); // a key saved in UULA Shapes shows up here at once
+aiBadge();
+
+src.addEventListener('paste', e => { if (!sampleFn || aiReady()) return; const f=[...(e.clipboardData?.files||[])].find(x=>/^image\//.test(x.type)); if (f){ e.preventDefault(); readEquationImage(f); } });
 $('ocrFile').addEventListener('change', e => { const f=e.target.files[0]; if (f) readEquationImage(f); e.target.value=''; });
 (async () => {
   try {
     if (!window.claude || !claude.use) return;
     const s = await claude.use('sample'); if (!s) return;
     const lim = await s.limits().catch(()=>null); if (!lim || !lim.images) return;
-    sampleFn = s; $('ocrBtn').hidden=false;
+    sampleFn = s; aiBadge();
   } catch(_){}
 })();
 src.addEventListener('dragover', e => { if ([...(e.dataTransfer?.items||[])].some(i=>i.kind==='file')) e.preventDefault(); });
@@ -3005,7 +3125,8 @@ st.darkBg=0; $('darkBg').setAttribute('aria-pressed','false'); // opens in the n
 st.strokeMul=1;
 { const opts=[...$('size').options].map(o=>+o.value); if (!opts.includes(st.pt)) st.pt=opts.reduce((a,b)=>Math.abs(b-st.pt)<Math.abs(a-st.pt)?b:a); $('size').value=String(st.pt); } $('weight').value=st.weight;
 // ---- what's new: shown once after each update (change NEWS.id and the list with every release) ----
-const NEWS = { id:'2026-11-20e', items:[
+const NEWS = { id:'2026-12-05a', items:[
+  'صورة ← معادلة بالذكاء الاصطناعي: زر ✨ من صورة، أو الصق الصورة. كل مستخدم بذكائه ومفتاحه (Claude، Gemini، ChatGPT، أو على الجهاز)، والمفاتيح مشتركة مع UULA Shapes',
   'نوع خط الدالة في التمثيل البياني: متصل، متقطع، منقط',
   'اكتب باي أو تقاطع أو أكبر… ثم مسافة فتصير رمزًا، وزر «أب ↔» يرجعها كلمة',
   'رسم المتباينات: اكتب ص > س + ٣ مكان الدالة في التمثيل البياني',
@@ -3075,6 +3196,7 @@ let showNews = ()=>{};
       for (const [ins,k] of Object.entries(SHORT_BY_INS)) add(NAME[ins] || TOOLEL[ins]?.title || ins.replace('|',''), k);
       modal('اختصارات لوحة المفاتيح', t); }
     else if (act==='news') showNews();
+    else if (act==='ai') openAISettings();
     else if (act==='about'){ const d=document.createElement('div'); d.className='about';
       const logo=document.querySelector('h1 .logo'), v=$('appVer').textContent||'';
       d.innerHTML='<div class="ab-head" dir="ltr">'+(logo?'<img alt="" src="'+logo.src+'">':'')+'<div><b>UULA Arabic Math</b><span>Version '+v+'</span></div></div>'
