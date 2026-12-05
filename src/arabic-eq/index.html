@@ -2985,7 +2985,8 @@ function aiBadge(){ const list=readyProv(), q=$('aiQuick');
   if (list.length && !aiReady()) AIS.set('prov',list[0]);
   if (list.length<2){ q.hidden=true; } // one AI (or none): nothing to switch
   else { q.innerHTML=list.map(p=>`<option value="${p}" title="${escA(AI.modelOf(p))}">✨ ${escA(PROV[p].name)}</option>`).join(''); q.value=AI.prov; q.hidden=false; }
-  $('ocrBtn').title = aiReady() ? '✨ صورة ← معادلة بـ '+PROV[AI.prov].name+' (أو الصق صورة Ctrl+V)' : (sampleFn ? '✨ صورة ← معادلة بـ Claude (أو الصق صورة Ctrl+V)' : '✨ صورة ← معادلة: اختر الذكاء الاصطناعي ومفتاحك أولًا');
+  const how = officeDoc() ? '📌 حدّد الصورة ثم اضغط · ' : '';
+  $('ocrBtn').title = how + (aiReady() ? '✨ صورة ← معادلة بـ '+PROV[AI.prov].name+' (أو الصق صورة Ctrl+V)' : (sampleFn ? '✨ صورة ← معادلة بـ Claude (أو الصق صورة Ctrl+V)' : '✨ صورة ← معادلة: اختر الذكاء الاصطناعي ومفتاحك أولًا'));
 }
 const anthropicHeaders=key=>({'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});
 async function jfetch(url,opt){ let r; try{ r=await fetch(url,opt); }catch(e){ throw new Error('تعذّر الاتصال بالخدمة. تحقق من الإنترنت أو العنوان.'); }
@@ -3048,14 +3049,19 @@ async function readEquationImage(file){
   } catch(e){ $('ocrStatus').textContent=''; flash((e && e.message) || 'تعذّرت قراءة الصورة، حاول مرة أخرى.', false); }
   finally { ocrBusy=false; if (/^⏳/.test($('ocrStatus').textContent)) $('ocrStatus').textContent=''; }
 }
-// the picture selected in the slide / document (Office), otherwise a file from the computer
+// in PowerPoint / Word: select the picture in the slide or document, then press the button (no copy / paste needed)
+// outside Office (browser): the button opens a file from the computer
+const officeDoc=()=>{ try { const d=window.Office && Office.context && Office.context.document; return d && d.getSelectedDataAsync ? d : null; } catch(e){ return null; } };
 function pickImage(){
-  const d = window.Office && Office.context && Office.context.document;
-  if (!d || !d.getSelectedDataAsync){ $('ocrFile').click(); return; }
+  const d=officeDoc();
+  if (!d){ $('ocrFile').click(); return; }
+  if (ocrBusy) return;
   try { d.getSelectedDataAsync(Office.CoercionType.Image, {}, r => {
     if (r.status==='succeeded' && r.value){ const bin=atob(r.value), u=new Uint8Array(bin.length); for (let k=0;k<bin.length;k++) u[k]=bin.charCodeAt(k); readEquationImage(new Blob([u],{type:'image/png'})); }
-    else $('ocrFile').click(); }); } catch(e){ $('ocrFile').click(); }
+    else flash('📌 حدّد صورة المعادلة أولًا، ثم اضغط الزر.', false); }); }
+  catch(e){ flash('📌 حدّد صورة المعادلة أولًا، ثم اضغط الزر.', false); }
 }
+if (window.Office && Office.onReady) Office.onReady(()=>{ if (officeDoc()){ $('ocrBtn').lastChild.textContent='الصورة المحددة'; aiBadge(); } });
 $('ocrBtn').addEventListener('click', pickImage);
 // ---- AI settings ----
 const setMsg=(t,c)=>{ $('setMsg').textContent=t||''; $('setMsg').className='hint '+(c||''); };
