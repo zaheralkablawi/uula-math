@@ -3061,14 +3061,41 @@ async function readEquationImage(file){
 // in PowerPoint / Word: select the picture in the slide or document, then press the button (no copy / paste needed)
 // outside Office (browser): the button opens a file from the computer
 const officeDoc=()=>{ try { const d=window.Office && Office.context && Office.context.document; return d && d.getSelectedDataAsync ? d : null; } catch(e){ return null; } };
-function pickImage(){
+const b64Blob=b=>{ const bin=atob(b), u=new Uint8Array(bin.length); for (let k=0;k<bin.length;k++) u[k]=bin.charCodeAt(k); return new Blob([u],{type:'image/png'}); };
+const supported=v=>{ try { return Office.context.requirements.isSetSupported(v[0], v[1]); } catch(e){ return false; } };
+// PowerPoint 1.10: the selection as a picture — one picture, a group (pictures + text boxes), or several shapes drawn together in their places
+async function pptSelectionImage(){
+  if (!window.PowerPoint || !PowerPoint.run || !supported(['PowerPointApi','1.10'])) return null;
+  return PowerPoint.run(async ctx => {
+    const sh=ctx.presentation.getSelectedShapes(); sh.load('items/left,items/top,items/width,items/height'); await ctx.sync();
+    const items=sh.items||[]; if (!items.length) return null;
+    const L=Math.min(...items.map(x=>x.left)), T=Math.min(...items.map(x=>x.top)), R=Math.max(...items.map(x=>x.left+x.width)), B=Math.max(...items.map(x=>x.top+x.height));
+    const k=Math.min(3, 1600/Math.max(1,R-L,B-T)); // points -> pixels, sharp enough for thin strokes
+    const res=items.map(x=>x.getImageAsBase64({format:'Png', width:Math.max(1,Math.round(x.width*k))})); await ctx.sync();
+    if (items.length===1) return b64Blob(res[0].value);
+    const c=document.createElement('canvas'); c.width=Math.max(1,Math.round((R-L)*k)); c.height=Math.max(1,Math.round((B-T)*k)); const g=c.getContext('2d');
+    for (let i=0;i<items.length;i++){ const im=new Image(); im.src='data:image/png;base64,'+res[i].value; await im.decode().catch(()=>{});
+      g.drawImage(im, Math.round((items[i].left-L)*k), Math.round((items[i].top-T)*k), Math.round(items[i].width*k), Math.round(items[i].height*k)); }
+    return await new Promise(r=>c.toBlob(r,'image/png'));
+  });
+}
+// Word: the selected inline picture
+async function wordSelectionImage(){
+  if (!window.Word || !Word.run || !supported(['WordApi','1.1'])) return null;
+  return Word.run(async ctx => { const pics=ctx.document.getSelection().inlinePictures; pics.load('items'); await ctx.sync();
+    if (!pics.items.length) return null; const r=pics.items[0].getBase64ImageSrc(); await ctx.sync(); return r.value ? b64Blob(r.value) : null; });
+}
+// the older way: a single selected picture
+const commonSelectionImage=d=>new Promise(res=>{ try { d.getSelectedDataAsync(Office.CoercionType.Image, {}, r=>res(r.status==='succeeded' && r.value ? b64Blob(r.value) : null)); } catch(e){ res(null); } });
+async function pickImage(){
   const d=officeDoc();
   if (!d){ $('ocrFile').click(); return; }
   if (ocrBusy) return;
-  try { d.getSelectedDataAsync(Office.CoercionType.Image, {}, r => {
-    if (r.status==='succeeded' && r.value){ const bin=atob(r.value), u=new Uint8Array(bin.length); for (let k=0;k<bin.length;k++) u[k]=bin.charCodeAt(k); readEquationImage(new Blob([u],{type:'image/png'})); }
-    else flash('📌 حدّد صورة المعادلة أولًا، ثم اضغط الزر.', false); }); }
-  catch(e){ flash('📌 حدّد صورة المعادلة أولًا، ثم اضغط الزر.', false); }
+  let blob=null;
+  try { blob=await pptSelectionImage(); } catch(e){}
+  if (!blob) try { blob=await wordSelectionImage(); } catch(e){}
+  if (!blob) blob=await commonSelectionImage(d);
+  if (blob) readEquationImage(blob); else flash('📌 حدّد صورة المعادلة أولًا (صورة أو مجموعة)، ثم اضغط الزر.', false);
 }
 if (window.Office && Office.onReady) Office.onReady(()=>{ if (officeDoc()){ $('ocrBtn').lastChild.textContent='الصورة المحددة'; aiBadge(); } });
 $('ocrBtn').addEventListener('click', pickImage);
