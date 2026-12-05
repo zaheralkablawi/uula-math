@@ -3045,6 +3045,24 @@ async function aiCode(file){
   try { const { text } = await sampleFn(OCR_PROMPT, { images: file }); return cleanOcr(text); }
   catch(e){ if (e && (e.code==='not_granted' || e.code==='sampling_disabled' || e.code==='images_unavailable')) { sampleFn=null; aiBadge(); }
     throw new Error({not_granted:'لم يُسمح للأداة باستخدام Claude.', rate_limited:'طلبات كثيرة، حاول بعد قليل.', image_rejected:'الصورة غير مناسبة، جرّب صورة أخرى.', refused:'تعذّرت قراءة هذه الصورة.', session_expired:'سجّل الدخول من جديد.'}[e && e.code] || 'تعذّرت قراءة الصورة، حاول مرة أخرى.'); } }
+// the ink color of a picture: the most common clearly-colored pixels (white, light backgrounds and soft edges left out); near-black → black
+async function inkColor(file){
+  try {
+    const bm=await createImageBitmap(file), k=Math.min(1, 300/Math.max(bm.width,bm.height)), w=Math.max(1,Math.round(bm.width*k)), h=Math.max(1,Math.round(bm.height*k));
+    const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const g=cv.getContext('2d'); g.drawImage(bm,0,0,w,h);
+    const d=g.getImageData(0,0,w,h).data, bins=new Map();
+    for (let i=0;i<d.length;i+=4){ if (d[i+3]<200) continue; const r=d[i],gg=d[i+1],b=d[i+2];
+      const far=Math.hypot(255-r,255-gg,255-b), sat=Math.max(r,gg,b)-Math.min(r,gg,b);
+      if (far<230 && sat<110) continue; // paper, light shading, grey edges
+      const key=(r>>5)+'_'+(gg>>5)+'_'+(b>>5), e=bins.get(key)||{n:0,r:0,g:0,b:0}; e.n++; e.r+=r; e.g+=gg; e.b+=b; bins.set(key,e); }
+    let best=null; for (const e of bins.values()) if (!best||e.n>best.n) best=e;
+    if (!best||best.n<8) return null;
+    const c=[best.r,best.g,best.b].map(v=>Math.round(v/best.n));
+    if (Math.max(...c)<70 && Math.max(...c)-Math.min(...c)<30) return '#000000';
+    return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
+  } catch(e){ return null; }
+}
+window.__aeqInk = inkColor;
 window.__aeqReadCode = aiCode; // used by the Office layer: several pictures, each in its own place
 async function readEquationImage(file){
   if (ocrBusy) return;
@@ -3053,10 +3071,10 @@ async function readEquationImage(file){
   try {
     if (aiReady()){
       $('ocrStatus').textContent='⏳ يقرأ '+PROV[AI.prov].name+' الصورة…';
-      const img=await prepImage(file); putOcrText(await callAI(OCR_PROMPT, img)); }
+      const img=await prepImage(file); const txt=await callAI(OCR_PROMPT, img); const ink=await inkColor(file); if (ink) setColor(ink); putOcrText(txt); }
     else {
       $('ocrStatus').textContent='⏳ يقرأ Claude الصورة…';
-      try { const { text } = await sampleFn(OCR_PROMPT, { images: file }); putOcrText(text); }
+      try { const { text } = await sampleFn(OCR_PROMPT, { images: file }); const ink=await inkColor(file); if (ink) setColor(ink); putOcrText(text); }
       catch(e){
         if (e && (e.code==='not_granted' || e.code==='sampling_disabled' || e.code==='images_unavailable')) { sampleFn=null; aiBadge(); }
         throw new Error({not_granted:'لم يُسمح للأداة باستخدام Claude.', rate_limited:'طلبات كثيرة، حاول بعد قليل.', image_rejected:'الصورة غير مناسبة، جرّب صورة أخرى.', refused:'تعذّرت قراءة هذه الصورة.', session_expired:'سجّل الدخول من جديد.'}[e && e.code] || 'تعذّرت قراءة الصورة، حاول مرة أخرى.'); } }

@@ -395,7 +395,12 @@ async function nativeEqs(pics){ // per shape: its equation, or false; null = cou
       const slide = sl.items[0]; const shs = pics.map(pc => { const sh = slide.shapes.getItem(pc.id); sh.load('id,name,left,top,width,height'); return sh; }); await ctx.sync();
       let b64 = null;
       if (Office.context.requirements.isSetSupported('PowerPointApi','1.8')){ try { const ex = slide.exportAsBase64(); await ctx.sync(); b64 = ex.value; } catch(e){} }
-      return { b64, idx: all.items.findIndex(x => x.id === slide.id), shs: shs.map(sh => ({ id: sh.id, name: sh.name, left: sh.left, top: sh.top, width: sh.width, height: sh.height })) };
+      const clr = await Promise.all(shs.map(async sh => { try { // the first visible letter's color, as PowerPoint shows it (theme colors resolved)
+        const tr = sh.textFrame.textRange; tr.load('text'); tr.font.load('color'); await ctx.sync();
+        if (tr.font.color) return tr.font.color;
+        const i = String(tr.text || '').search(/\S/); if (i < 0) return null;
+        const f = tr.getSubstring(i, 1).font; f.load('color'); await ctx.sync(); return f.color || null; } catch(e){ return null; } }));
+      return { b64, idx: all.items.findIndex(x => x.id === slide.id), shs: shs.map((sh,i) => ({ id: sh.id, name: sh.name, left: sh.left, top: sh.top, width: sh.width, height: sh.height, color: clr[i] })) };
     });
     let xml = null, zipRef = null, slideName = '';
     if (info.b64){ const z = zipOf(Uint8Array.from(atob(info.b64), c => c.charCodeAt(0))); const nm = Object.keys(z.files).find(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)); xml = nm && await z.text(nm); if (xml){ zipRef = z; slideName = nm; } }
@@ -425,7 +430,8 @@ async function nativeEqs(pics){ // per shape: its equation, or false; null = cou
     return info.shs.map(s => { if (!list.length) return false; const near = f => Math.abs(f.left - s.left) + Math.abs(f.top - s.top) + Math.abs(f.width - s.width) + Math.abs(f.height - s.height);
     const byId = list.find(f => String(f.id) === String(s.id) && f.name === s.name);
     const hit = byId || list.filter(f => f.name === s.name).sort((a,b)=>near(a)-near(b))[0] || list.slice().sort((a,b)=>near(a)-near(b))[0];
-    return hit && (byId || hit.name === s.name || near(hit) < 40) ? { ...hit, m: true } : false; }); // m: the size is in slide points already
+    const hx = c => /^#?[0-9a-f]{6}$/i.test(String(c||'')) ? ('#' + String(c).replace('#','')).toLowerCase() : null;
+    return hit && (byId || hit.name === s.name || near(hit) < 40) ? { ...hit, color: hx(s.color) || hit.color || null, m: true } : false; }); // m: the size is in slide points already
   } catch(e){ return null; }
 }
 window.__aeq.nativeEq = nativeEq; window.__aeq.omml = OMML;
@@ -593,16 +599,17 @@ if (window.Office) Office.onReady(info => {
     if (how === 'merge') return 'merge';
     const slide = (await readSelection()).slide;
     list = list.slice().sort((a,b) => (Math.abs(a.top-b.top) > 6 ? a.top-b.top : (b.left+b.width)-(a.left+a.width))); // top first; same row: the right one first
-    let ok = 0, n = 0;
+    let ok = 0, n = 0; const keepClr = st.color;
     for (const x of list){ n++;
       flash('⏳ صورة ' + n + ' من ' + list.length + '…');
       let code = ''; try { code = await window.__aeqReadCode(x.blob); } catch(e){ flash(e.message || 'تعذّرت قراءة الصورة.', false); continue; }
       if (!code) continue;
+      const ink = window.__aeqInk && await window.__aeqInk(x.blob); setColor(ink || keepClr); // the color of this picture's own writing
       src.setRangeText(String(code), 0, src.value.length, 'end'); snap(true); update();
       editTarget = { id: x.id, slide };
       if (await doInsert()) ok++;
       await new Promise(r => setTimeout(r, 150)); }
-    showMode(); flash('وُضعت ' + ok + ' من ' + list.length + '، كل معادلة مكان صورتها.', ok === list.length);
+    setColor(keepClr); showMode(); flash('وُضعت ' + ok + ' من ' + list.length + '، كل معادلة مكان صورتها.', ok === list.length);
     return 'done'; };
   async function eachOwn(list, tags, need, nat, slide){
     const keep = { color: st.color, pt: st.pt, m: matchedPt }; let ok = 0, n = 0;
@@ -631,7 +638,11 @@ if (window.Office) Office.onReady(info => {
     list.forEach((x,i) => { let code = null, meta = null;
       if (tags[i]){ try { meta = JSON.parse(decodeURIComponent(tags[i])); code = meta.sp === 'cm' ? meta.c : oldSpaces(meta.c || '', +meta.pt || st.pt); } catch(e){} }
       else { const r = nat[need.indexOf(x)]; if (r){ code = r.code; meta = r; } }
-      if (code){ got.push({ x, code: String(code).trim() }); used.push(x); if (!first) first = meta; } });
+      if (code){ got.push({ x, code: String(code).trim(), color: meta && meta.color ? String(meta.color).toLowerCase() : null }); used.push(x); if (!first) first = meta; } });
+    { const cnt = {}; got.forEach(g => { if (g.color) cnt[g.color] = (cnt[g.color] || 0) + 1; }); // the most common color is the picture's color; a box in another color keeps it inside
+      const base = Object.keys(cnt).sort((a,b) => cnt[b] - cnt[a])[0];
+      if (base){ first = Object.assign({}, first, { color: base });
+        got.forEach(g => { if (g.color && g.color !== base && !/^\s*لون\{/.test(g.code)) g.code = wrapLines('لون', g.color, g.code); }); } }
     // boxes side by side (they overlap vertically) go on one line, right to left as on the slide; rows top to bottom
     const rows = [];
     for (const g of got.slice().sort((a,b) => (a.x.top + a.x.height/2) - (b.x.top + b.x.height/2))){
