@@ -2175,7 +2175,7 @@ $('undoBtn').addEventListener('click', () => { undo(); src.focus(); });
 const REV_KEEP=new Set(['نص','رمز','مستقيم','خط','متجه','قوس','زاوية','مثلث','شعاع','قطعة']);
 const REV_OPS=new Set(['=','≠','+','−','-','×','÷','±','<','>','≤','≥','≈','≅','∈','∉','∋','⊂','⊃','⊆','⊇','∩','∪','،',',',':','⟸','⟹','←','→','⊥','∥','∴','∵','&',';']);
 const REV_MIR={'<':'>','>':'<','≤':'≥','≥':'≤','⊂':'⊃','⊃':'⊂','⊆':'⊇','⊇':'⊆','∈':'∋','∋':'∈','⟸':'⟹','⟹':'⟸','←':'→','→':'←'};
-function revSeq(str){
+function revSeq(str, vis){ // vis: a line written as SEEN from left to right (AI reading): every term is reversed too, words kept inside نص{…}
   const T=[]; let i=0, n=str.length, sign='';
   const bal=(o,c)=>{ let d=0, k=i; for (; k<n; k++){ if (str[k]===o) d++; else if (str[k]===c){ d--; if (!d) break; } } const r=str.slice(i+1,k); i=k+1; return r; };
   const isL=c=>c && (isLetter(c) || c==='.');
@@ -2184,15 +2184,15 @@ function revSeq(str){
     const c=str[i];
     if (/\s/.test(c)){ i++; continue; }
     let atom;
-    if (c==='{') atom='{'+revSeq(bal('{','}'))+'}';
-    else if (c==='(') atom='('+revSeq(bal('(',')'))+')';
-    else if (c==='['){ atom='['+revSeq(bal('[',']'))+']'; }
-    else if (c==='|'){ const k=str.indexOf('|',i+1); if (k<0){ atom='|'; i++; } else { atom='|'+revSeq(str.slice(i+1,k))+'|'; i=k+1; } }
+    if (c==='{') atom='{'+revSeq(bal('{','}'),vis)+'}';
+    else if (c==='(') atom='('+revSeq(bal('(',')'),vis)+')';
+    else if (c==='['){ atom='['+revSeq(bal('[',']'),vis)+']'; }
+    else if (c==='|'){ const k=str.indexOf('|',i+1); if (k<0){ atom='|'; i++; } else { atom='|'+revSeq(str.slice(i+1,k),vis)+'|'; i=k+1; } }
     else if (isL(c)){ let k=i; while (k<n && isL(str[k])) k++; const w=str.slice(i,k); i=k;
       if (str[i]==='{' || str[i]==='['){ let a=w, idx=0; const keep=REV_KEEP.has(w);
-        while (str[i]==='{' || str[i]==='['){ const o=str[i], cl=o==='{'?'}':']', inner=bal(o,cl); a+=o+((keep||o==='['||(w==='لون'&&idx===0))?inner:revSeq(inner))+cl; idx++; }
+        while (str[i]==='{' || str[i]==='['){ const o=str[i], cl=o==='{'?'}':']', inner=bal(o,cl); a+=o+((keep||o==='['||(w==='لون'&&idx===0))?inner:revSeq(inner,vis))+cl; idx++; }
         atom=a; }
-      else if (str[i]==='('){ atom=w+'('+revSeq(bal('(',')'))+')'; }
+      else if (str[i]==='('){ atom=w+'('+revSeq(bal('(',')'),vis)+')'; }
       else atom=w; }
     else if (isD(c)){ let k=i; while (k<n && (isD(str[k]) || (/[,٫.]/.test(str[k]) && isD(str[k+1])))) k++; atom=str.slice(i,k); i=k; }
     else if ((c==='−'||c==='-') && str[i+1] && !/\s/.test(str[i+1]) && (!T.length || REV_OPS.has(T[T.length-1]))){ sign=c; i++; continue; } // a sign sticks to what follows
@@ -2200,14 +2200,14 @@ function revSeq(str){
     if (sign){ atom=sign+atom; sign=''; }
     // what sticks to the item: powers, indices, primes, factorial
     for (;;){ const p=str[i];
-      if (p==='^' || p==='_'){ i++; if (str[i]==='{') atom+=p+'{'+revSeq(bal('{','}'))+'}'; else { let k=i; if (isD(str[k])) while (k<n && isD(str[k])) k++; else k++; atom+=p+str.slice(i,k); i=k; } }
+      if (p==='^' || p==='_'){ i++; if (str[i]==='{') atom+=p+'{'+revSeq(bal('{','}'),vis)+'}'; else { let k=i; if (isD(str[k])) while (k<n && isD(str[k])) k++; else k++; atom+=p+str.slice(i,k); i=k; } }
       else if (p==="'" || p==='’' || p==='!'){ atom+=p; i++; }
       else break; }
     T.push(atom);
   }
   // terms between operators keep their inner order when they hold words (ب د ، ميل مستقيم{هـ} ، ٢٤ π نص{سم}); others are reversed too (جذر{١} ٣ → ٣ جذر{١})
   const out=[]; let term=[];
-  const flush=()=>{ if (!term.length) return; const wordy=term.some(t=>/^[-−]?[ء-غف-يٱ-ۓـa-zA-Z]/.test(t) && !/^[-−]?(جذر|كسر|مربع|دائرة|لون)[\[{]/.test(t)); out.push((wordy?term:term.slice().reverse()).join(' ')); term=[]; };
+  const flush=()=>{ if (!term.length) return; const wordy=!vis && term.some(t=>/^[-−]?[ء-غف-يٱ-ۓـa-zA-Z]/.test(t) && !/^[-−]?(جذر|كسر|مربع|دائرة|لون)[\[{]/.test(t)); const tt=wordy?term:term.slice().reverse(); out.push(vis ? tt.reduce((acc,x,k)=>acc+(k && /^[-−]?[0-9٠-٩][0-9٠-٩,٫.]*$/.test(tt[k-1]) && /^[ء-غف-يٱ-ۓـ](?![^{\[]*[{\[])/.test(x) && !/[{\[]/.test(x) ? '' : (k?' ':''))+x,'') : tt.join(' ')); term=[]; }; // vis: a coefficient sticks to its letter (٢س)
   for (const t of T){ if (REV_OPS.has(t)){ flush(); out.push(t); } else term.push(t); } flush();
   return out.reverse().join(' ');
 }
@@ -2927,28 +2927,28 @@ async function restoreFrom(file){
 // ---- read an equation from a picture with Claude ----
 let sampleFn=null, ocrBusy=false;
 const OCR_PROMPT = `The image shows math from an Arabic school booklet (written right-to-left): equations, and possibly ordinary Arabic words or sentences mixed with them. Transcribe ALL of it into the syntax of an Arabic equation editor. Reply in the format described next, with no explanation and no code fences.
-HOW TO ANSWER (two parts):
-1) First a scratch part: for every line of the image write one line starting with L2R: that lists what you SEE from LEFT to RIGHT, items separated by " | " (a root or fraction is one item: write its inside also left to right, e.g. √(٦² − ١٠²) , (١٣)/(٢)). Numbers keep their digits in normal order (١٠ stays ١٠); Arabic words are written normally.
-2) Then a line with only ===
-3) Then the final answer: each line = its L2R items in REVERSE order, and the inside of every root, fraction and bracket reversed too, written in the editor syntax below. Only the part after === is used.
-Example — L2R: ٨ سم | = | √(٦٤) | = | √(٦² − ١٠²) | = | ب د   →   final: ب د = جذر{١٠^٢ − ٦^٢} = جذر{٦٤} = ٨ نص{سم}
-READING DIRECTION — the most common mistake, check it before answering:
-- Every line (and the inside of every fraction, bracket and root) is read from RIGHT to LEFT. The first thing you write is the RIGHTMOST item of that line in the picture, the last thing is the LEFTMOST.
-- In booklets a line usually starts (on the right) with the words or the quantity being found and ends (on the left) with the numeric result. Example: a line that looks, from left to right, like  ٧ = ١٤/٢ = (٧ − −٧)/(٥ − ٣) = ميل هـ  must be written  ميل هـ = كسر{٧ − −٧}{٥ − ٣} = كسر{١٤}{٢} = ٧
-- Inside a fraction read the numerator and the denominator right to left as well: a denominator that looks like  ٣ − ٥  (left to right) is كسر{…}{٥ − ٣}.
-- A minus sign standing to the RIGHT of a number or fraction is its sign and is written before it: −كسر{١}{٧} , −١.
-- After writing, re-read each of your lines: if a line begins with a number and ends with Arabic words, it is reversed — fix it.
-- Lines that begin with Arabic letters (a segment name like ب جـ, a point, a word) follow the SAME rule: the parts between the = signs keep their right-to-left order. Example: a line that looks, from left to right, like  ١٣ سم = جذر(١٦٩) = جذر(٥² + ١٢²) = ب جـ  is written  ب جـ = جذر{١٢^٢ + ٥^٢} = جذر{١٦٩} = ١٣ نص{سم}
-- The square root in these booklets is MIRRORED: a long slanted stroke ⁄ (or a check mark opening to the left) with a bar over the number, e.g. ١̅٦/ means جذر{١٦}. The slanted stroke is part of the root, NOT a minus or a division. A number standing just to the RIGHT of a root multiplies it: ٣ جذر{١٦} (never ٣ − جذر{١٦}). Only write − where a short horizontal dash is printed.
-- MIXED NUMBERS keep their sides: never move the whole number to the other side of its fraction. Many booklets print the whole number to the LEFT of the fraction; in reading order (right to left) it then comes AFTER the fraction. Example: a line that looks, from left to right, like  ٢ ٣/٤٠ = ١ ٤٣/٤٠ =  (the ١ just left of ٤٣/٤٠, the ٢ just left of ٣/٤٠) is written  = كسر{٤٣}{٤٠} ١ = كسر{٣}{٤٠} ٢  — and a line that looks like  ٧/١٠ + ١ ٣/٨ =  is written  = كسر{٣}{٨} ١ + كسر{٧}{١٠} . Only when the whole number is printed to the RIGHT of the fraction does it come first: ١ كسر{٣}{٨}.
-- Write each number as one block of digits with no spaces inside it: ١٣ ، ١٦٩ ، ٦,٥ (never ١ ٣).
-- A number or fraction standing to the RIGHT of a word multiplies it and is written before it: كسر{١}{٢} نص{حجم الكرة} (not نص{حجم الكرة} × كسر{١}{٢}).
+HOW TO ANSWER: one output line for each line of the picture, from top to bottom.
+A) ORDINARY LINES (equations, expressions, numbers, words, or a mix): start the line with V: and write it in the editor syntax below IN THE ORDER YOU SEE IT FROM LEFT TO RIGHT — the leftmost thing first, the rightmost thing last. Do the same inside every root, fraction, bracket and box: their contents also from left to right as seen. Do NOT turn anything into right-to-left reading order: the editor does that itself, exactly. Just copy the picture from left to right.
+   - Keep each number's digits as printed (١٠ stays ١٠, ١٦٩ stays ١٦٩), as one block with no spaces inside.
+   - Arabic WORDS are spelled normally; a run of Arabic words goes in ONE نص{…} written in its normal reading order: نص{حجم الكرة}. Letters inside خط{} مستقيم{} متجه{} قوس{} مثلث{} زاوية{} نص{} رمز{} are also in normal reading order: خط{أ ب}.
+   - A power stays attached to its base wherever the small exponent is drawn: س^{٢} , ٥^{٢} , نص{م}^{٣}.
+   - Write every symbol where it is printed: a number, sign, unit or coefficient that stands to the LEFT of something is written before it, to the RIGHT is written after it.
+   Examples (V lines, as seen from left to right):
+     the picture shows  ١ = ١̅/  (a mirrored root on the right, ١ on the left)  →  V: ١ = جذر{١}
+     the picture shows  ٨ سم = √٦٤ = √(٦² − ١٠²) = ب د  →  V: نص{سم} ٨ = جذر{٦٤} = جذر{٦^{٢} − ١٠^{٢}} = د ب
+     the picture shows  ٢ ٣/٤٠ = ١ ٤٣/٤٠ =  →  V: ٢ كسر{٣}{٤٠} = ١ كسر{٤٣}{٤٠} =
+     the picture shows  ٧ = ١٤/٢ = ميل هـ  →  V: ٧ = كسر{١٤}{٢} = هـ نص{ميل}
+     a minus sign printed to the RIGHT of its number (as in Arabic, ٥−) is written after it: V: ٣ + ٥−
+B) BLOCKS (Venn diagram, table, matrix, determinant, system, piecewise, vertical add/subtract/multiply, long division, factorization, function graph, grid, number line, probability tree, arrow diagram): do NOT use V:. Write the block directly in the editor syntax below, in normal reading order (cells and rows as described there: the first cell of a row is its RIGHTMOST cell).
+NOTES:
+- The square root in these booklets is MIRRORED: a long slanted stroke ⁄ (or a check mark opening to the left) with a bar over the number, e.g. ١̅٦/ means جذر{١٦}. The slanted stroke is part of the root, NOT a minus or a division. Only write − where a short horizontal dash is printed.
 - Copy exactly what is printed, once: never repeat a part, never add steps, results or cancellations (شطب) that are not visibly drawn; small or low-placed fractions are still ordinary fractions كسر{…}{…}.
-- Read digits carefully (٢ vs ٣, ٦ vs ٢); units like م ، سم ، دسم go in نص{…} with their power: نص{م}^٣
-Syntax (write in logical reading order, first token = rightmost on the page):
+- Read digits carefully (٢ vs ٣, ٦ vs ٢); units like م ، سم ، دسم go in نص{…} with their power: نص{م}^{٣}
+- No explanation, no code fences, nothing but the lines.
+Syntax (commands; inside V: lines everything follows the left-to-right rule above):
 - Eastern Arabic digits ٠١٢٣٤٥٦٧٨٩, decimal comma ","; Arabic letters as written (س ص ع أ ب جـ ...). Operators: + − × ÷ ± = ≠ < > ≤ ≥ ≅ ∈ ∉ ⊂ ⊆ ∩ ∪ ∅ ° π.
 - square root: جذر{...}; cube/nth root: جذر[٣]{...}
-- fraction: كسر{numerator}{denominator}; mixed number: keep the whole number on the SAME side of the fraction as in the picture — whole number to the RIGHT of the fraction: ٣ كسر{١}{٧} ; whole number to the LEFT of the fraction: كسر{١}{٧} ٣
+- fraction: كسر{numerator}{denominator}; a mixed number is the whole number and the fraction, each where it is printed
 - power: س^{٢} ; subscript: س_{١} ; absolute value: |...|
 - segment bar over letters: خط{أ ب}; line ↔: مستقيم{أ ب}; vector/ray arrow: متجه{أ ب}; arc: قوس{أ ب}; triangle △ over letters: مثلث{أ ب جـ}; angle with ^ over letters: زاوية{أ ب جـ}; prime: أ'
 - cancellation (struck number with small result): شطب{١٥}{٣} (result above) or شطب.تحت{١٥}{٣} (result below, magenta); frame around answer: مربع{...}
@@ -3040,7 +3040,8 @@ async function callAI(text,img){
 // the reply -> code in the writing box (keeps only the part after ===)
 function putOcrText(text){
   let t = String(text||'').replace(/^```[a-z]*\n?|```$/g,'').trim();
-  { const k=t.lastIndexOf('\n==='); if (k>=0) t=t.slice(t.indexOf('\n',k+1)+1).trim(); else if (t.startsWith('===')) t=t.slice(3).trim(); t=t.split('\n').filter(l=>!/^\s*L2R:/.test(l)).join('\n').replace(/^```[a-z]*\n?|```$/g,'').trim(); }
+  if (/^\s*V\s*:/m.test(t)) t=t.split('\n').filter(l=>!/^\s*(L2R:|===)/.test(l)).map(l=>{ const m=/^\s*V\s*:\s?(.*)$/.exec(l); return m ? revSeq(m[1].trim(), true).replace(/(^|[=+×÷±<>≤≥≠(] )− (?=[0-9٠-٩]|كسر|جذر)/g,'$1−') : l; }).join('\n').trim(); // V: lines are written as seen (left to right): the editor puts them in reading order itself
+  else { const k=t.lastIndexOf('\n==='); if (k>=0) t=t.slice(t.indexOf('\n',k+1)+1).trim(); else if (t.startsWith('===')) t=t.slice(3).trim(); t=t.split('\n').filter(l=>!/^\s*L2R:/.test(l)).join('\n').replace(/^```[a-z]*\n?|```$/g,'').trim(); }
   for (let k=0;k<4;k++) t=t.replace(/([٠-٩]) (?=[٠-٩])/g,'$1').replace(/([٠-٩]) [,٫] ?(?=[٠-٩])/g,'$1,'); // ١ ٣ → ١٣ ، ٦ , ٥ → ٦,٥
   if (!t || t==='NONE'){ flash('لم أجد معادلة في الصورة.', false); return; }
   src.focus(); const s0=src.selectionStart, e0=src.selectionEnd; src.setRangeText(t, s0, e0, 'end'); snap(true); update();
