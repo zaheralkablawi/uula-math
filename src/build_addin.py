@@ -314,7 +314,9 @@ const OMML = (() => {
   const MAZSYM = {A:'أ',B:'ب',C:'ت',D:'ث',E:'ج',F:'ج',G:'خ',H:'ح',I:'د',J:'ء',K:'ر',L:'ر',M:'ز',N:'ذ',O:'س',P:'ش',Q:'ص',R:'ض',S:'ط',T:'ظ',U:'ع',V:'غ',W:'ف',X:'ق',Y:'ك',Z:'ل','[':'ل','\\':'م',']':'ن','^':'ه','_':'ه','`':'ه',a:'و',b:'ي',p:'ح',q:'ك',r:'حح',s:'سس',t:'شش',u:'صص'};
   function mazText(rp, t){ if (!rp || !t) return t; const f = [...rp.childNodes].filter(x => x.nodeType === 1).map(x => x.getAttribute('typeface') || '').join(' ');
     if (!/mazeri/i.test(f) || /symbol2/i.test(f)) return t; const sym = /symbol/i.test(f);
+    const MIR = {'{':'}','}':'{','(':')',')':'('}; // a Mazeri (symbol) font is not mirrored in right-to-left text: its brackets were typed as they look, so they are swapped back
     return [...t].map(c => { const k = c.charCodeAt(0) >= 0xF020 && c.charCodeAt(0) <= 0xF0FF ? String.fromCharCode(c.charCodeAt(0) - 0xF000) : c;
+      if (MIR[k]) return MIR[k];
       return sym ? (MAZSYM[k] || (/[A-Za-z]/.test(k) ? MAZSYM[k.toUpperCase()] || k : k)) : (MAZKB[k] || MAZKB[k.toLowerCase()] || c); })
       .map((x, i, a) => { if (sym || !/^[سشصحع]$/.test(x)) return x; const lt = y => y && /[\u0621-\u064A]/.test(y); return lt(a[i-1]) || lt(a[i+1]) ? x : x + x; }).join(''); } // a lone math letter of these fonts is the tailed one: سس شش صص حح عع
   // ق with ن above and ر below = combinations, ل = permutations: written ق{ن}{ر} / ل{ن}{ر} as in the tool
