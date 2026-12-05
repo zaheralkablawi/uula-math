@@ -408,7 +408,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
           <tr><td>حل على خط الأعداد</td><td>أضف سطرًا في <code>خط.أعداد{…}</code>: <code>الحل −٢ &lt; س ≤ ٣</code> أو <code>الحل س &gt; ١</code> أو <code>الحل س = ٢</code>، ولأكثر من جزء: <code>الحل س &lt; −١ أو س ≥ ٢</code>. (&lt; نقطة مفتوحة، ≤ مغلقة)</td></tr>
           <tr><td>نقاط وخطوط تقارب</td><td>في <code>تمثيل.بياني{…}</code> أو <code>شبكة{…}</code> أضف سطر <code>نقطة أ(٢، ٣) ب(−١، ٠)</code>، وسطر <code>تقارب س = ٢</code> أو <code>تقارب ص = ١</code> (خط متقطع)</td></tr>
           <tr><td>شجرة الاحتمالات</td><td><code>شجرة.احتمالات{</code> ثم كل فرع في سطر: <code>ح : ١/٢ (ح : ١/٢ * ت : ١/٢)</code>، ثم <code>}</code>. الحدث ثم : ثم الاحتمال، والفرع الأول في الأعلى</td></tr>
-          <tr><td>شكل فِن</td><td><code>فن{</code> ثم المجموعة الشاملة <code>ش : ١، ٢، ٣، ٤، ٥، ٦</code>، ثم عناصر كل مجموعة كاملة: <code>س : ٢، ٤، ٥</code> ، <code>ص : ١، ٣، ٥</code> (ولثلاث مجموعات <code>ع : …</code>)، ثم <code>}</code>. التقاطعات وما خارج المجموعات تُحسب تلقائيًا، والمجموعتان بلا عناصر مشتركة تتباعدان، والجزئية تُرسم داخل الأخرى. لكتابة المناطق يدويًا اكتب سطر التقاطع <code>س ∩ ص : …</code> فتصير «س» تعني «س فقط»</td></tr>
+          <tr><td>شكل فِن</td><td><code>فن{</code> ثم المجموعة الشاملة <code>ش : ١، ٢، ٣، ٤، ٥، ٦</code>، ثم عناصر كل مجموعة كاملة: <code>س : ٢، ٤، ٥</code> ، <code>ص : ١، ٣، ٥</code> (ولثلاث مجموعات <code>ع : …</code>)، ثم <code>}</code>. التقاطعات وما خارج المجموعات تُحسب تلقائيًا، والمجموعتان بلا عناصر مشتركة تتباعدان، والجزئية تُرسم داخل الأخرى. ولثلاث مجموعات بدائرة في الأعلى ودائرتين تحتها أضف سطر مقلوب. لكتابة المناطق يدويًا اكتب سطر التقاطع <code>س ∩ ص : …</code> فتصير «س» تعني «س فقط»</td></tr>
           <tr><td>تظليل في شكل فِن</td><td>أضف سطرًا في <code>فن{…}</code>: <code>ظلل : س ∩ ع</code> ، <code>ظلل : س ∪ ص</code> ، <code>ظلل : س − ع</code> (في س وليس في ع) ، <code>ظلل : س'</code> (المتممة) ، ومع الأقواس <code>ظلل : (س ∪ ص) ∩ ع</code>. اللون بعد &amp;: <code>ظلل : س ∩ ص &amp; أحمر</code> (شفافية ٤٠٪)، ولأكثر من تظليل أكثر من سطر</td></tr>
           <tr><td>مخطط سهمي</td><td><code>مخطط.سهمي{</code> ثم <code>النقاط : ١، ٢، ٣، ٥</code> ثم <code>العلاقة : (١، ٣)، (٣، ٥)، (٥، ٣)، (٣، ٣)</code> ثم <code>}</code>. كل زوج سهم من الأول إلى الثاني، والزوج (أ، أ) حلقة، والزوجان المتعاكسان قوسان متقابلان</td></tr>
           <tr><td>مخطط سهمي بين مجموعتين</td><td><code>مخطط.سهمي{</code> ثم <code>س : ٣، ٤، ٥</code> ثم <code>ص : ٠، ١، ٢، ٣</code> ثم <code>العلاقة : (٣، ٠)، (٤، ١)</code> ثم <code>}</code>. الأولى يمينًا والثانية يسارًا، والسهم من الأولى إلى الثانية. للمستطيلات بدل البيضاوي: <code>مخطط.سهمي.مستطيل{…}</code></td></tr>
@@ -653,8 +653,8 @@ class P {
       const sets=[], reg={}, raw={}, inter=[]; let U=null, uRaw=[];
       const untail=w=>w.replace(/[\uE073\u{1EE4E}]/gu,'س').replace(/[\uE074\u{1EE54}]/gu,'ش').replace(/[\uE075\u{1EE51}]/gu,'ص').replace(/[\uE072\u{1EE47}]/gu,'ح').replace(/\u{1EE4F}/gu,'ع');
       const key=t=>HINTW.has(t) ? Symbol() : toLatinDigits(t).replace(/\s+/g,'').replace(/[−–]/g,'-');
-      const shadeSrc=[];
-      for (const ln of body.split(/[;؛]/).map(x=>x.trim()).filter(Boolean)){ const ci=ln.search(/[:：]/); const nm=untail((ci<0?ln:ln.slice(0,ci)).trim()), el=ci<0?'':ln.slice(ci+1);
+      const shadeSrc=[]; let flip=false;
+      for (const ln of body.split(/[;؛]/).map(x=>x.trim()).filter(Boolean)){ if (/^مقلوبة?$/.test(ln.replace(/\s+/g,''))){ flip=true; continue; } const ci=ln.search(/[:：]/); const nm=untail((ci<0?ln:ln.slice(0,ci)).trim()), el=ci<0?'':ln.slice(ci+1);
         if (/^(ت?ظل[ّ]?ي?ل)$/.test(nm.replace(/\s+/g,''))){ shadeSrc.push(untail(el)); continue; } // ظلل : س ∩ ع & أحمر
         const els=el.split(/[،,]/).map(x=>x.trim()).filter(Boolean);
         if (/^(ش|الشاملة|خارج|U)$/.test(nm.replace(/\s+/g,''))){ U=nm.replace(/\s+/g,'')==='خارج'?'':nm.trim(); uRaw=els; continue; }
@@ -682,7 +682,7 @@ class P {
         const E=()=>{ let S=T(); while (tk[q]==='∪'||tk[q]==='-'||tk[q]==='−'||tk[q]==='\\'){ const o=tk[q++], B=T(); S=o==='∪' ? new Set([...S,...B]) : new Set([...S].filter(k=>!B.has(k))); } return S; };
         if (tk.length) shade.push({keys:[...E()], color: col || ['#2072e0','#e8533f','#2fa84f','#f0a020'][si%4]}); });
       const TAIL={'س':'','ش':'\uE074','ص':'\uE075','ح':'\uE072','ع':'\u{1EE4F}'}, nameLab=q=>TAIL[q] ? [{t:'txt',s:TAIL[q],k:'word'}] : lab(q); // set names in the tailed letters of the booklet
-      return {t:'venn', sets:sets.map(nameLab), n:sets.length, reg, U:U===null?null:(U?nameLab(U.replace(/\s+/g,'')):[]), out, shade, lay:typeof lay==='string'?lay:''}; }
+      return {t:'venn', sets:sets.map(nameLab), n:sets.length, reg, U:U===null?null:(U?nameLab(U.replace(/\s+/g,'')):[]), out, shade, lay:typeof lay==='string'?lay:'', flip}; }
     if (s.startsWith('شجرة.احتمالات{', this.i)){ this.i+=13; const body=this.raw(); let k=0; // probability tree: each branch  الحدث : الاحتمال (فرع * فرع); first branch on top
       const SEP=/[*×∗·;؛]/, lab=t=>{ t=t.trim(); if (!t) return null; try { return new P(normalizeMap(t).s).seq(null); } catch(e){ return [{t:'txt',s:t,k:'word'}]; } };
       const ws=()=>{ while (k<body.length && /\s/.test(body[k])) k++; };
@@ -1466,11 +1466,11 @@ function vennBox(n, sz){ // two or three overlapping circles; the elements are s
   const room=k=>{ const c=EB[k].length; return c ? Math.sqrt(c)*maxE*1.9 : 0; }; // a region needs about this much width
   const R = three ? Math.max(sz*2.3, ...keys.map(k=>room(k)*(k.length===1?1.15:1.6))) : Math.max(sz*2.1, room('0')*1.05, room('1')*1.05, room('01')/.75);
   const names=n.sets.map(l=>rowBox(l, sz)), lay=three?'':n.lay, d=three?R:(lay==='apart'?2*R+sz*.9:R*1.1), r0=d/Math.sqrt(3);
-  const dir=three?[[.866,-.5],[-.866,-.5],[0,1]]:[[1,0],[-1,0]]; let C=dir.map(v=>three?[v[0]*r0,v[1]*r0]:[v[0]*d/2,0]), RS=C.map(()=>R);
+  const dir=three?[[.866,-.5],[-.866,-.5],[0,1]]:[[1,0],[-1,0]]; const fl=three&&n.flip?-1:1; let C=dir.map(v=>three?[v[0]*r0,v[1]*r0*fl]:[v[0]*d/2,0]), RS=C.map(()=>R); // مقلوب: first bottom-right, second bottom-left, third on top
   if (lay==='sub0' || lay==='sub1'){ const inn=lay==='sub0'?0:1, outr=1-inn, ri=Math.max(sz*1.4, room('01')*.95+sz*.3), ro=Math.max(ri*1.8, ri+room(String(outr))*.95+sz*.7);
     RS=[0,0]; RS[inn]=ri; RS[outr]=ro; C=[[0,0],[0,0]]; C[inn]=[ro-ri-sz*.35,0]; } // the smaller set sits inside the bigger one, on its right
   let L=Infinity, Rt=-Infinity, T=Infinity, B=-Infinity; C.forEach((c,i)=>{ const r=RS[i]; L=Math.min(L,c[0]-r); Rt=Math.max(Rt,c[0]+r); T=Math.min(T,c[1]-r); B=Math.max(B,c[1]+r); });
-  const lpos=C.map((c,i)=>{ const nb=names[i], r=RS[i]; if (three && i===2) return [c[0]-nb.w/2, c[1]+r+sz*.15+nb.a]; const sx=(lay==='sub0'||lay==='sub1') ? -1 : (dir[i][0]>=0?1:-1); return [c[0]+sx*r*.72+(sx>0?sz*.05:-nb.w-sz*.05), c[1]-r*.72-sz*.08]; });
+  const lpos=C.map((c,i)=>{ const nb=names[i], r=RS[i]; if (three && i===2) return fl>0 ? [c[0]-nb.w/2, c[1]+r+sz*.15+nb.a] : [c[0]-nb.w/2, c[1]-r-sz*.15-nb.d]; const sx=(lay==='sub0'||lay==='sub1') ? -1 : (dir[i][0]>=0?1:-1); return [c[0]+sx*r*.72+(sx>0?sz*.05:-nb.w-sz*.05), fl>0 ? c[1]-r*.72-sz*.08 : c[1]+r*.72+sz*.08+nb.a]; });
   lpos.forEach((p,i)=>{ const nb=names[i]; L=Math.min(L,p[0]); Rt=Math.max(Rt,p[0]+nb.w); T=Math.min(T,p[1]-nb.a); B=Math.max(B,p[1]+nb.d); });
   const Ub=n.U&&n.U.length?rowBox(n.U, sz):null, m=n.U===null?0:(outB.length ? Math.max(sz*.5, maxE*1.15+sz*.25) : sz*.45);
   if (n.U!==null){ L-=m; Rt+=m; T-=m; B+=m; if (Ub) T-=Ub.a+Ub.d+sz*.05; }
@@ -1492,7 +1492,7 @@ function vennBox(n, sz){ // two or three overlapping circles; the elements are s
       let md=Infinity; for (const p of placed) md=Math.min(md, Math.hypot(cx-p.x, cy-p.y)); for (const i of inSet) md=Math.min(md, (RS[i]-Math.hypot(cx-C[i][0],cy-C[i][1]))*1.6);
       if (md>bd){ bd=md; best=[cx,cy]; } }
     return best; };
-  const at=lay ? {'0':C[0],'1':C[1],'01':C[lay==='sub1'?1:0]} : three ? {'0':[.866*1.08*R,-.5*1.08*R],'1':[-.866*1.08*R,-.5*1.08*R],'2':[0,1.08*R],'01':[0,-.8*R],'02':[.866*.8*R,.5*.8*R],'12':[-.866*.8*R,.5*.8*R],'012':[0,0]} : {'0':[R,0],'1':[-R,0],'01':[0,0]};
+  const at=lay ? {'0':C[0],'1':C[1],'01':C[lay==='sub1'?1:0]} : three ? {'0':[.866*1.08*R,-.5*1.08*R*fl],'1':[-.866*1.08*R,-.5*1.08*R*fl],'2':[0,1.08*R*fl],'01':[0,-.8*R*fl],'02':[.866*.8*R,.5*.8*R*fl],'12':[-.866*.8*R,.5*.8*R*fl],'012':[0,0]} : {'0':[R,0],'1':[-R,0],'01':[0,0]};
   const pos=[]; // [box, x, y] with x,y the centre
   for (const k of keys){ const inSet=k.split('').map(Number); EB[k].forEach((b,j)=>{ let p=spot(b,inSet,false); if (!p){ const c=at[k]; p=[c[0]+(j%3-1)*(maxE+sz*.2), c[1]+(Math.floor(j/3)-.5)*(maxE*.9)]; }
     placed.push({x:p[0], y:p[1], hw:b.w/2+sz*.12, hh:(b.a+b.d)/2+sz*.1}); pos.push([b,p[0],p[1]]); }); }
@@ -2961,7 +2961,10 @@ Syntax (write in logical reading order, first token = rightmost on the page):
 - number-line solution: add a line inside خط.أعداد{…}: الحل −٢ < س ≤ ٣ (or الحل س > ١, الحل س = ٢, parts joined with أو); < open dot, ≤ closed
 - points / asymptotes inside تمثيل.بياني{…} or شبكة{…}: a line نقطة أ(٢، ٣) ب(−١، ٠) and a line تقارب س = ٢ (dashed)
 - probability tree: شجرة.احتمالات{⏎ح : ١/٢ (ح : ١/٢ * ت : ١/٢)⏎ت : ١/٢ (…)⏎} (event : probability, first branch on top)
-- Venn diagram: فن{⏎ش : ١، ٢، ٣، ٥، ٧⏎س : ١، ٢، ٣⏎ص : ٣، ٥⏎} — universal set ش first, then each set's full elements; name the sets س، ص، ع (keep the names in the picture if different); intersections, outside, disjoint and subset layouts are automatic
+- Venn diagram: فن{⏎ش : ١، ٢، ٣، ٥، ٧⏎س : ١، ٢، ٣⏎ص : ٣، ٥⏎} — universal set ش first, then each set's full elements;
+  VENN SET NAMES: copy each set's own letter exactly as printed next to its circle (they are often small and far from the circle): common names are س ص ع ش ك ن ل م أ ب جـ د هـ و ح; tailed booklet letters: س with a tail is س, ص with a tail is ص, ع with a tail is ع (not ح), ح with a tail is ح; a dotted-above ن is ن (not ب, which has its dot below). Never invent or rename a set, and use only the name lines (no ش line) when there is no rectangle.
+  VENN ELEMENTS: for every number decide which circles it lies INSIDE (look at all circle edges around it), then list it under each of those sets; a number in the middle of all three circles goes in all three. Check: every number of the picture appears, each in the right sets.
+  VENN LAYOUT — order the set lines so the editor draws each circle where the picture has it. Two circles: the RIGHT circle first, then the left. Three circles with TWO ON TOP and one below: top-right first, top-left second, bottom third. Three circles with ONE ON TOP and two below: add a line مقلوب and list bottom-right first, bottom-left second, top third. Example: a top circle ك, bottom-left ن, bottom-right ع → فن{⏎مقلوب⏎ع : …⏎ن : …⏎ك : …⏎}. Intersections, outside, disjoint and subset layouts are automatic.
 - Venn shading: add a line ظلل : س ∩ ع (also ∪, − for difference, ' for complement, brackets), optional colour after & : ظلل : س ∪ ص & أحمر
 - arrow diagram of a relation: مخطط.سهمي{⏎النقاط : ١، ٢، ٣⏎العلاقة : (١، ٢)، (٢، ١)، (٣، ٣)⏎} (each pair is an arrow from the first to the second; (أ، أ) is a loop; isolated points just appear)
 - arrow diagram between two sets: مخطط.سهمي{⏎س : ٣، ٤، ٥⏎ص : ٠، ١، ٢، ٣⏎العلاقة : (٣، ٠)، (٤، ١)⏎} (first set drawn on the right in an oval, arrows go from it to the second set; rectangles instead of ovals: مخطط.سهمي.مستطيل{…})
@@ -3160,6 +3163,7 @@ st.strokeMul=1;
 { const opts=[...$('size').options].map(o=>+o.value); if (!opts.includes(st.pt)) st.pt=opts.reduce((a,b)=>Math.abs(b-st.pt)<Math.abs(a-st.pt)?b:a); $('size').value=String(st.pt); } $('weight').value=st.weight;
 // ---- what's new: shown once after each update (change NEWS.id and the list with every release) ----
 const NEWS = { id:'2026-12-05a', items:[
+  'شكل فِن بثلاث مجموعات مقلوب (دائرة في الأعلى ودائرتان تحتها): أضف سطر مقلوب داخل فن{…}',
   'صورة ← معادلة بالذكاء الاصطناعي: زر ✨ من صورة، أو الصق الصورة. كل مستخدم بذكائه ومفتاحه (Claude، Gemini، ChatGPT، أو على الجهاز)، والمفاتيح مشتركة مع UULA Shapes',
   'نوع خط الدالة في التمثيل البياني: متصل، متقطع، منقط',
   'اكتب باي أو تقاطع أو أكبر… ثم مسافة فتصير رمزًا، وزر «أب ↔» يرجعها كلمة',
