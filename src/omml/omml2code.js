@@ -129,9 +129,7 @@ const OMML = (() => {
   const MAZSYM = {A:'أ',B:'ب',C:'ت',D:'ث',E:'ج',F:'ج',G:'خ',H:'ح',I:'د',J:'ء',K:'ر',L:'ر',M:'ز',N:'ذ',O:'س',P:'ش',Q:'ص',R:'ض',S:'ط',T:'ظ',U:'ع',V:'غ',W:'ف',X:'ق',Y:'ك',Z:'ل','[':'ل','\\':'م',']':'ن','^':'ه','_':'ه','`':'ه',a:'و',b:'ي',p:'ح',q:'ك',r:'حح',s:'سس',t:'شش',u:'صص'};
   function mazText(rp, t){ if (!rp || !t) return t; const f = [...rp.childNodes].filter(x => x.nodeType === 1).map(x => x.getAttribute('typeface') || '').join(' ');
     if (!/mazeri/i.test(f) || /symbol2/i.test(f)) return t; const sym = /symbol/i.test(f);
-    const MIR = {'{':'}','}':'{','(':')',')':'('}; // a Mazeri (symbol) font is not mirrored in right-to-left text: its brackets were typed as they look, so they are swapped back
     return [...t].map(c => { const k = c.charCodeAt(0) >= 0xF020 && c.charCodeAt(0) <= 0xF0FF ? String.fromCharCode(c.charCodeAt(0) - 0xF000) : c;
-      if (MIR[k]) return MIR[k];
       return sym ? (MAZSYM[k] || (/[A-Za-z]/.test(k) ? MAZSYM[k.toUpperCase()] || k : k)) : (MAZKB[k] || MAZKB[k.toLowerCase()] || c); })
       .map((x, i, a) => { if (sym || !/^[سشصحع]$/.test(x)) return x; const lt = y => y && /[\u0621-\u064A]/.test(y); return lt(a[i-1]) || lt(a[i+1]) ? x : x + x; }).join(''); } // a lone math letter of these fonts is the tailed one: سس شش صص حح عع
   // ق with ن above and ر below = combinations, ل = permutations: written ق{ن}{ر} / ل{ن}{ر} as in the tool
@@ -140,6 +138,24 @@ const OMML = (() => {
   function combPerm(code){ return String(code).replace(CP_RE, (m0, pre, L, a1, a2, b1, b2, c1, c2, d1, d2) => {
     const up = a1 != null || a2 != null ? (a1 != null ? a1 : a2) : (d1 != null ? d1 : d2), dn = a1 != null || a2 != null ? (b1 != null ? b1 : b2) : (c1 != null ? c1 : c2);
     return pre + L + '{' + up.trim() + '}{' + dn.trim() + '}'; }); }
+  // brackets typed in right-to-left text come out mirrored or doubled (fonts that do not mirror, mixed runs): the lone { } ( ) of a line
+  // are set right again by type: the nesting that needs the fewest changes (turn one round, or drop a doubled one)
+  function fixBrackets(code){
+    const tk = code.split(' ');
+    for (const [o, c] of [['{','}'], ['(',')']]){
+      const at = tk.map((x,i) => x === o || x === c ? i : -1).filter(i => i >= 0), n = at.length; if (!n || n > 12) continue;
+      let best = null;
+      for (let m = 0; m < (1 << n); m++){ // m: which ones open; a dropped one costs more than a turned one
+        for (let drop = (n % 2 ? 0 : -1); drop < (n % 2 ? n : 0); drop++){
+          let d = 0, ok = true, cost = drop >= 0 ? 2 : 0;
+          for (let k = 0; k < n && ok; k++){ if (k === drop) continue; const op = (m >> k) & 1; if (op !== (tk[at[k]] === o ? 1 : 0)) cost++; d += op ? 1 : -1; if (d < 0) ok = false; }
+          if (ok && d === 0 && (!best || cost < best.cost)) best = { m, drop, cost };
+        } }
+      if (!best || !best.cost) continue;
+      at.forEach((i, k) => { tk[i] = k === best.drop ? '' : ((best.m >> k) & 1) ? o : c; });
+    }
+    return tk.filter(x => x !== '').join(' ');
+  }
   // the booklet's red Q: a bullet of the paragraph, set on it or inherited from the box's list style: the letter Q (also in a symbol font),
   // a picture bullet, or a red bullet; buNone on the paragraph means no bullet
   function isQ(p){
@@ -165,7 +181,7 @@ const OMML = (() => {
     }
     flush();
     if (isQ(p) && segs.length) segs.unshift('Q'); // the booklet's red Q is a bullet of the paragraph
-    return segs.join(' ');
+    return fixBrackets(segs.join(' '));
   }
   // every shape that holds an equation → its code (one line per paragraph with math)
   function fromSlideXml(xml){
