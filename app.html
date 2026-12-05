@@ -462,7 +462,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
 const $ = id => document.getElementById(id);
 const st = { align:'right', font:'UULA Sans', color:'#000000', pt:12, weight:'400', scale:6, lastPng:null };
 const COLORS = [['أبيض','#ffffff'],['أسود','#000000'],['أزرق','#1f71de'],['أرجواني','#fe00fe'],['أصفر','#ffe600']]; // the booklet's own colors (top row of the color grid)
-const SYMS = ['+','−','×','÷','±','=','≠','<','>','≤','≥','≅','≈','∈','∉','⊂','⊆','∩','∪','∅','∆','°','π','∞','،','…','⊄','⟸','⟹','∴'];
+const SYMS = ['+','−','×','÷','±','=','≠','<','>','≤','≥','≅','≈','≡','∈','∉','∋','∌','⊂','⊆','⊄','⊈','⊃','⊇','⊅','⊉','∩','∪','∅','∀','∆','°','π','∞','،','…','⟸','⟹','⟺','∴','∵'];
 const EXAMPLES = [
   ['جذر على كسر','كسر{جذر{٤}}{٥}'],
   ['تبسيط جذر','جذر{٤٩٠٠} = جذر{١٠٠ × ٤٩} = جذر{٤٩} × جذر{١٠٠} = ٧ × ١٠ = ٧٠'],
@@ -479,14 +479,14 @@ const toAr = s => s.replace(/[0-9]/g, d => AR_DIG[+d]);
 const isDigit = c => /[0-9٠-٩]/.test(c);
 const isLetter = c => /[ء-غف-يٱ-ۓـً-ٰٟa-zA-Z]/.test(c);
 const BIN = new Set(['+','−','×','÷','±','∓','·']);
-const REL = new Set(['=','≠','<','>','≤','≥','≅','≈','≡','∈','∉','⊂','⊃','⊆','⊇','⊄','⊅','∩','∪',':','⟸','⟹','⟺','←','→','∴','∵','∼']);
+const REL = new Set(['=','≠','<','>','≤','≥','≅','≈','≡','∈','∉','⊂','⊃','⊆','⊇','⊄','⊅','⊈','⊉','∋','∌','∩','∪',':','⟸','⟹','⟺','←','→','∴','∵','∼']);
 const MAZ = {m1:0xE000, m2:0xE200};
 // a letter used as a symbol: drawn in Naskh (the booklet font), except the hooked math alef
 const LG_KEEP = new Set(['أ','ا','إ','آ']);
 function LG(ch){ const c=MATHLETTER[ch]; if (c==null) return ch; if (LG_KEEP.has(ch)) return String.fromCharCode(0xE000+c); return ch==='\u0001' ? 'جـ' : ch==='ه' ? 'هـ' : ch; }
 [[MAZ.m1,[0x76,0x77,0x78,0x79,0x7A,0x7B,0x7C,0x7D,0x7E,0x80,0x81,0x82,0x83,0x84,0x85,0x86,0x87,0x88,0x89,0x8A,0x8B,0x8C,0x8D,0x8E,0x8F,0x90,0x91,0x92,0x93,0x94,0x95,0x96,0x97,0x98,0x99,0x9A,0x9B,0x9C,0xB6,0xB9,0xBB,0xBC,0xBD]],
  [MAZ.m2,[0x75,0x76,0x89,0x8A,0x8D,0x8E,0x93,0x94,0x95,0x97,0x98,0x9A,0x9B,0x9C]]].forEach(([b,l])=>l.forEach(c=>REL.add(String.fromCharCode(b+c))));
-const MIRROR = {'<':'>','>':'<','≤':'≥','≥':'≤','∈':'∋','∋':'∈','∉':'∌','⊂':'⊃','⊃':'⊂','⊆':'⊇','⊇':'⊆','⊄':'⊅','⊅':'⊄','(':')',')':'(','[':']',']':'[','«':'»','»':'«'};
+const MIRROR = {'<':'>','>':'<','≤':'≥','≥':'≤','∈':'∋','∋':'∈','∉':'∌','⊂':'⊃','⊃':'⊂','⊆':'⊇','⊇':'⊆','⊄':'⊅','⊅':'⊄','⊈':'⊉','⊉':'⊈','∌':'∉','(':')',')':'(','[':']',']':'[','«':'»','»':'«'};
 const CMD_RENAME = [["شبكةموجبةخالية", "شبكة.موجبة.خالية"], ["شبكةموجبةفارغة", "شبكة.موجبة.فارغة"], ["خطأعدادفارغ", "خط.أعداد.فارغ"], ["توافيقأقواس", "توافيق.أقواس"], ["جدولداخلي", "جدول.داخلي"], ["جدولعنوان", "جدول.عنوان"], ["دائرةملونة", "دائرة.ملونة"], ["شبكةمرقمة", "شبكة.مرقمة"], ["شبكةموجبة", "شبكة.موجبة"], ["شبكةخالية", "شبكة.خالية"], ["جدولقيم", "جدول.قيم"], ["خطأعداد", "خط.أعداد"], ["شطبتحت", "شطب.تحت"]]; // old one-word names -> dotted names (old names still work)
 const renameCmds = s => typeof s==='string' ? CMD_RENAME.reduce((t,[a,b])=>t.split(a).join(b), s) : s;
 const CMDS = [['بخط','lfont'],['مسافة','space'],['حاصرة.فوق','brt'],['حاصرة.تحت','brb'],['حاصرة.يمين','brr'],['حاصرة.يسار','brl'],['حاصرة','brt'],['سهم.يمين','xarrr'],['سهم','xarr'],['ضرب.رأسي','vmul'],['محاور.موجبة.خالية','axespx'],['محاور.موجبة','axesp'],['محاور.خالية','axesx'],['محاور','axes'],['ترتيب','arr'],['فوق','over'],['تسطير','under'],['مربع','box'],['مصفوفة','mat'],['جدولداخلي','tbli'],['جدولعنوان','tblh'],['جدولقيم','tblv'],['جدول','tbl'],['دائرةملونة','circf'],['دائرة','circ'],['شبكةمرقمة','planen'],['شبكةموجبةخالية','planepx'],['شبكةخالية','planex'],['شبكةموجبةفارغة','planep0'],['شبكةموجبة','planep'],['خطأعدادفارغ','nline0'],['خطأعداد','nline'],['شبكة','plane'],['محدد','det'],['نظام','sys'],['قواعد','cases'],['قسمة','ldiv'],['عمودي','vert'],['شطب','strike'],['شطبتحت','strikeb'],['لون','color'],['رمز','mathify'],['نص','plain'],['حجم','size'],['سماكة','wt'],['زاوية','angle'],['نها','lim'],['مجموع','sum'],['تكامل','int'],['توافيقأقواس','binom'],['توافيق','comb'],['تباديل','perm'],['مثلث','triu'],['مستقيم','line'],['قوس','arc'],['متجه','vec'],['جذر','root'],['كسر','frac'],['مطلق','abs'],['خط','bar'],['\\sqrt','root'],['\\frac','frac'],['\\overline','bar'],['\\abs','abs']];
@@ -983,20 +983,22 @@ function txtBox(n, sz, ctx){
 }
 // symbols missing from UULA Sans, drawn by hand to match the font
 function drawnSym(s, sz, k){
+  const pad = k==='rel' ? sz*.28 : sz*.12; // room on each side, as the font's own relation signs
   if (s==='∥'){ // parallel: two slanted strokes ⫽ as in the booklets
     const P_=sz*.28, dx=sz*.24, gp=sz*.17, top=sz*.66, bot=sz*.04;
     return { w:dx+gp+2*P_, a:top+sz*.02, d:Math.max(bot, sz*.12), draw(g,x,y){ g.save(); g.lineWidth=lw(sz); g.lineCap='round'; g.strokeStyle=g.fillStyle; g.beginPath();
       for (const o of [0,gp]){ g.moveTo(x+P_+o, y+bot); g.lineTo(x+P_+o+dx, y-top); } g.stroke(); g.restore(); } };
   }
-  if (s==='⊄'||s==='⊅'){
-    const base = s==='⊄'?'⊂':'⊃', m=measure(base, sz);
+  const NEG={'⊄':'⊂','⊅':'⊃','⊈':'⊆','⊉':'⊇'};
+  if (NEG[s]){ // not a subset: the sign with a slash through it
+    const base = NEG[s], m=measure(base, sz);
     return { w:m.w+2*pad, a:Math.max(m.a+sz*.1, sz*.62), d:Math.max(m.d+sz*.1, sz*.12), draw(g,x,y){
       g.font=fontStr(sz); g.direction='ltr'; g.textAlign='left'; g.fillText(base, x+pad, y);
       g.save(); g.lineWidth=lw(sz); g.lineCap='round'; g.strokeStyle=g.fillStyle; g.beginPath();
       g.moveTo(x+pad+m.w*.25, y+m.d+sz*.08); g.lineTo(x+pad+m.w*.75, y-m.a-sz*.08); g.stroke(); g.restore();
     }};
   }
-  if (s==='⟹'||s==='⟸'){
+  if (s==='⟹'||s==='⟸'||s==='⟺'){
     const eq=measure('=', sz), cy=(eq.a-eq.d)/2, gap=Math.max(eq.a-eq.d, sz*.14)*.5, L=sz*1.25, head=sz*.26, t=lw(sz);
     return { w:L+2*pad, a:sz*.62, d:sz*.12, draw(g,x,y){
       const x0=x+pad, x1=x0+L, ym=y-cy, right = s==='⟹';
@@ -1005,6 +1007,7 @@ function drawnSym(s, sz, k){
       g.moveTo(tail, ym-gap); g.lineTo(tip-dir*head*.55, ym-gap);
       g.moveTo(tail, ym+gap); g.lineTo(tip-dir*head*.55, ym+gap);
       g.moveTo(tip-dir*head, ym-gap-head*.75); g.lineTo(tip, ym); g.lineTo(tip-dir*head, ym+gap+head*.75);
+      if (s==='⟺'){ g.moveTo(tail+dir*head, ym-gap-head*.75); g.lineTo(tail, ym); g.lineTo(tail+dir*head, ym+gap+head*.75); } // both ways
       g.stroke(); g.restore();
     }};
   }
