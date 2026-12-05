@@ -188,7 +188,7 @@ const OMML = (() => {
   const M = 'http://schemas.openxmlformats.org/officeDocument/2006/math';
   const isD = c => /[0-9٠-٩]/.test(c);
   const isAr = c => /[\u0621-\u065F\u0670-\u06D3\u0640]/.test(c||''); // letters, harakat, tatweel
-  const MW = new Set(['نق','جا','جتا','ظا','ظتا','قا','قتا','لو','لط','هـ','نها','مج']);
+  const MW = new Set(['نق','جا','جتا','ظا','ظتا','قا','قتا','لو','لط','هـ','نها','مج','سس','شش','صص','حح','عع']); // math words, and the tailed letters سس شش …
   const MIR = {'<':'>','>':'<','≤':'≥','≥':'≤','(':')',')':'(','[':']',']':'[','{':'}','}':'{','∈':'∋','∋':'∈','∉':'∌','∌':'∉','⊂':'⊃','⊃':'⊂','⊆':'⊇','⊇':'⊆','⊄':'⊅','⊅':'⊄','⊈':'⊉','⊉':'⊈'}; // turn round with the order (∋ typed to look right in a left-to-right equation = ∈)
   const kids = (el, name) => [...el.childNodes].filter(n => n.nodeType === 1 && n.localName === name);
   const kid = (el, name) => kids(el, name)[0];
