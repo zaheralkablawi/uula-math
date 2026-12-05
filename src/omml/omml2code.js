@@ -132,6 +132,21 @@ const OMML = (() => {
   function combPerm(code){ return String(code).replace(CP_RE, (m0, pre, L, a1, a2, b1, b2, c1, c2, d1, d2) => {
     const up = a1 != null || a2 != null ? (a1 != null ? a1 : a2) : (d1 != null ? d1 : d2), dn = a1 != null || a2 != null ? (b1 != null ? b1 : b2) : (c1 != null ? c1 : c2);
     return pre + L + '{' + up.trim() + '}{' + dn.trim() + '}'; }); }
+  // the booklet's red Q: a bullet of the paragraph, set on it or inherited from the box's list style: the letter Q (also in a symbol font),
+  // a picture bullet, or a red bullet; buNone on the paragraph means no bullet
+  function isQ(p){
+    const pPr = kid(p,'pPr'); if (pPr && kid(pPr,'buNone')) return false;
+    const lvl = +(pPr && pPr.getAttribute('lvl') || 0), body = p.parentNode, ls = body && kid(body,'lstStyle'), lp = ls && kid(ls,'lvl'+(lvl+1)+'pPr');
+    const pick = n => (pPr && kid(pPr,n)) || (!(pPr && (kid(pPr,'buChar') || kid(pPr,'buBlip') || kid(pPr,'buAutoNum'))) && lp && kid(lp,n)) || null;
+    if (lp && kid(lp,'buNone') && !(pPr && (kid(pPr,'buChar') || kid(pPr,'buBlip')))) return false;
+    if (pick('buBlip')) return true;
+    const ch = pick('buChar'); if (!ch) return false;
+    let c = ch.getAttribute('char') || ''; if (c.charCodeAt(0) >= 0xF020 && c.charCodeAt(0) <= 0xF0FF) c = String.fromCharCode(c.charCodeAt(0) - 0xF000);
+    if (c.toUpperCase() === 'Q') return true;
+    const cl = pick('buClr'), rgb = cl && kid(cl,'srgbClr'), v = rgb && rgb.getAttribute('val');
+    if (v && /^[0-9a-f]{6}$/i.test(v)){ const r = parseInt(v.slice(0,2),16), g = parseInt(v.slice(2,4),16), b = parseInt(v.slice(4,6),16); if (r > 150 && g < 90 && b < 90) return true; }
+    return false;
+  }
   function paraLine(p){ // one paragraph: text runs and equations in their (Arabic) order
     const segs = []; let txt = [];
     const flush = () => { if (txt.length){ const s = textLine(txt); if (s) segs.push(s); txt = []; } };
@@ -141,8 +156,7 @@ const OMML = (() => {
       else { const ms = n.localName==='oMath' ? [n] : [...n.getElementsByTagNameNS(M,'oMath')]; if (ms.length){ flush(); for (const m of ms) segs.push(conv(m)); } }
     }
     flush();
-    const pPr = kid(p,'pPr'), bu = pPr && kid(pPr,'buChar'); // the booklet's red Q is a bullet of the paragraph
-    if (bu && bu.getAttribute('char') === 'Q' && segs.length) segs.unshift('Q');
+    if (isQ(p) && segs.length) segs.unshift('Q'); // the booklet's red Q is a bullet of the paragraph
     return segs.join(' ');
   }
   // every shape that holds an equation → its code (one line per paragraph with math)
