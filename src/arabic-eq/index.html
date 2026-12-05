@@ -872,19 +872,29 @@ function joinRows(src){
   for (let i=0;i<src.length;i++){ const c=src[i]; if (src[i-1]==='\\') continue;
     if (c==='{') st.push(i); else if (c==='}' && st.length){ const o=st.pop(), pv=src[o-1];
       if (src.slice(o,i).includes('\n') && (o===0 || !/[\p{L}\p{N}}\]_^.]/u.test(pv))){ set.add(o); set.add(i); } } }
-  let d=0, out='';
+  let d=0, out=''; const gs=[]; // open groups: is each one a text/format wrapper (نص{…}, لون{…}{…} …)?
   for (let i=0;i<src.length;i++){ const c=src[i];
     if (src[i-1]==='\\'){ out+=c; continue; } // \{ \} are drawn braces, not groups
     if (set.has(i)){ out+= c==='{' ? '\u0002' : '\u0001'; continue; }
-    if (c==='{') d++; else if (c==='}') d=Math.max(0,d-1);
+    if (c==='{'){ d++; gs.push(!!wrapOpener(src.slice(Math.max(0,i-60), i+1))); } else if (c==='}'){ d=Math.max(0,d-1); gs.pop(); }
+    if (c==='\n' && d>0 && gs.every(Boolean)){ out+='\n'; continue; } // Enter inside نص{…} (or a color, weight, font, size) is always a new line
     if (c==='\n' && d>0){ const prev=out.replace(/[ \t]+$/,'').slice(-1), next=(src.slice(i+1).match(/^[ \t]*(.)/)||[])[1];
       out += (prev==='{' || prev===';' || prev==='' || next==='}' || next===';' || next===undefined || next==='\n') ? ' ' : ';'; }
     else out+=c; }
   return out;
 }
+// the opening of a wrapper group that ends this text: نص{  رمز{  لون{أحمر}{  سماكة{700}{  بخط{نسخ}{  حجم{…}{
+function wrapOpener(t){ const m=/(?:(?:نص|رمز)\{|(?:لون|سماكة|بخط|حجم)\{[^{}\n]*\}\{)$/.exec(t); return m ? m[0] : ''; }
 function parse(src){
   let off=0; src=joinRows(src);
-  return src.split('\n').map(line => { const {s:ns, map}=normalizeMap(line); const p=new P(ns); p.map=map; p.off=off; off+=line.length+1; return p.seq(null); });
+  // a line inside a wrapper that runs over several lines: the wrapper is opened again before it and closed after it
+  let open=[];
+  return src.split('\n').map(line => { const head=open.join(''), full0=head+line, gs=[];
+    for (let i=0;i<full0.length;i++){ if (full0[i-1]==='\\') continue; if (full0[i]==='{') gs.push(wrapOpener(full0.slice(Math.max(0,i-60),i+1))); else if (full0[i]==='}') gs.pop(); }
+    open = gs.length && gs.every(Boolean) ? gs : [];
+    const full=full0+'}'.repeat(open.length);
+    const {s:ns, map:m0}=normalizeMap(full), map=head||open.length ? m0.map(x=>Math.min(line.length, Math.max(0, x-head.length))) : m0;
+    const p=new P(ns); p.map=map; p.off=off; off+=line.length+1; return p.seq(null); });
 }
 
 // ---------- layout ----------
@@ -2848,7 +2858,7 @@ const balancedBr = t => { let d=0; for (let i=0;i<t.length;i++){ if (t[i-1]==='\
 const logicalRows = t => { const rows=[]; let d=0, cur='';  // lines, but a {…} running over several lines stays one row
   for (let i=0;i<t.length;i++){ const c=t[i]; if (t[i-1]!=='\\'){ if (c==='{') d++; else if (c==='}') d=Math.max(0,d-1); }
     if (c==='\n' && d===0){ rows.push(cur); cur=''; } else cur+=c; } rows.push(cur); return rows; };
-function wrapLines(cmd, val, text){ return logicalRows(text).map(l => l.trim() && !joinRows(l).includes('\n') ? cmd+'{'+val+'}{'+l+'}' : l).join('\n'); } // a set written over several lines is left as it is
+function wrapLines(cmd, val, text){ return logicalRows(text).map(l => l.trim() && !/[\u0001\u0002]/.test(joinRows(l)) ? cmd+'{'+val+'}{'+l+'}' : l).join('\n'); } // a set written over several lines is left as it is
 function unwrapLines(cmd, text){ const re=new RegExp('^\\s*'+cmd+'\\{[^{}]*\\}\\{([\\s\\S]*)\\}\\s*$'); return logicalRows(text).map(l => { const m=re.exec(l); return m && balancedBr(m[1]) ? m[1] : l; }).join('\n'); }
 function wrapSel(cmd, val, r){
   const [a,b]=r, part=src.value.slice(a,b); let txt=cmd+'{'+val+'}{'+part+'}';
