@@ -472,9 +472,9 @@ const isLetter = c => /[ء-غف-يٱ-ۓـً-ٰٟa-zA-Z]/.test(c);
 const BIN = new Set(['+','−','×','÷','±','∓','·']);
 const REL = new Set(['=','≠','<','>','≤','≥','≅','≈','≡','∈','∉','⊂','⊃','⊆','⊇','⊄','⊅','⊈','⊉','∋','∌','∩','∪',':','⟸','⟹','⟺','←','→','∴','∵','∼']);
 const MAZ = {m1:0xE000, m2:0xE200};
-// a letter used as a symbol: drawn in UULA Sans like everything else; alef = UULA's hooked math alef U+1EE00
+// a letter used as a symbol: drawn in UULA Sans like everything else, except the hooked math alef (Mazeri glyph)
 const LG_KEEP = new Set(['أ','ا','إ','آ']);
-function LG(ch){ const c=MATHLETTER[ch]; if (c==null) return ch; if (LG_KEEP.has(ch)) return '\u{1EE00}' /* UULA Sans' own hooked math alef */; return ch==='\u0001' ? 'جـ' : ch==='ه' ? 'هـ' : ch; }
+function LG(ch){ const c=MATHLETTER[ch]; if (c==null) return ch; if (LG_KEEP.has(ch)) return String.fromCharCode(0xE000+c); /* the booklet's hooked math alef (Mazeri glyph), Zaher's choice */ return ch==='\u0001' ? 'جـ' : ch==='ه' ? 'هـ' : ch; }
 [[MAZ.m1,[0x76,0x77,0x78,0x79,0x7A,0x7B,0x7C,0x7D,0x7E,0x80,0x81,0x82,0x83,0x84,0x85,0x86,0x87,0x88,0x89,0x8A,0x8B,0x8C,0x8D,0x8E,0x8F,0x90,0x91,0x92,0x93,0x94,0x95,0x96,0x97,0x98,0x99,0x9A,0x9B,0x9C,0xB6,0xB9,0xBB,0xBC,0xBD]],
  [MAZ.m2,[0x75,0x76,0x89,0x8A,0x8D,0x8E,0x93,0x94,0x95,0x97,0x98,0x9A,0x9B,0x9C]]].forEach(([b,l])=>l.forEach(c=>REL.add(String.fromCharCode(b+c))));
 const MIRROR = {'<':'>','>':'<','≤':'≥','≥':'≤','∈':'∋','∋':'∈','∉':'∌','⊂':'⊃','⊃':'⊂','⊆':'⊇','⊇':'⊆','⊄':'⊅','⊅':'⊄','⊈':'⊉','⊉':'⊈','∌':'∉','(':')',')':'(','[':']',']':'[','«':'»','»':'«'};
@@ -963,7 +963,7 @@ function txtBox(n, sz, ctx){
   if (n.k==='bin'){ padL=padR=sz*.22; }
   if (n.k==='rel'){ padL=padR=sz*.28; }
   if (n.k==='comma'){ padL=sz*.28; padR=sz*.04; }
-  if (n.k==='word' && ((s.length===1 && s.charCodeAt(0)>=0xE000 && s.charCodeAt(0)<0xE100) || /^[\u0621-\u064A]ـ?$/.test(s) || s==='\u{1EE00}')){ padL=padR=sz*.05; } // a letter symbol
+  if (n.k==='word' && ((s.length===1 && s.charCodeAt(0)>=0xE000 && s.charCodeAt(0)<0xE100) || /^[\u0621-\u064A]ـ?$/.test(s))){ padL=padR=sz*.05; } // a letter symbol
   const a=Math.max(m.a, sz*.62), d=Math.max(m.d, sz*.12);
   return { w:m.w+padL+padR, a, d, draw(g,x,y){
     g.font=FN || fontStr(sz); g.direction = isWord?'rtl':'ltr'; g.textAlign='left'; g.textBaseline='alphabetic';
