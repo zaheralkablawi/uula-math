@@ -199,7 +199,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
 .p2search input::-webkit-search-cancel-button{display:none}
 .p2clear{border:0;background:none;color:var(--muted);cursor:pointer;font-size:.8rem;padding:2px 4px}
 .p2found,.p2recent,.p2sec{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px}
-.p2recent{display:flex;gap:8px;align-items:center}.p2recent .p2row{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
+.p2recent{display:flex;gap:8px;align-items:center}.p2recent .p2row{display:flex;flex-wrap:nowrap;gap:4px;flex:1;min-width:0;overflow:hidden}.p2recent .p2row>*{flex:none}
 .p2lab{font-size:.75rem;color:var(--muted);white-space:nowrap}
 .p2none{font-size:.85rem;color:var(--muted)}
 .p2strip{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-bottom:8px;padding:3px;background:var(--code);border:1px solid var(--line);border-radius:9px}.p2body .p2strip{flex:none}.p2strip .p2chip{min-width:26px;padding:0 3px}.p2body .p2strip .p2chips{display:contents;margin:0;padding:0;border:0;background:none}.p2sec.closed{height:auto!important;min-height:0!important}.p2sec.closed .p2items{display:none}.p2sec.closed .p2strip{margin-bottom:0}
@@ -2621,7 +2621,11 @@ showTab(load('aeq-tab','fav'));
   const q=box.querySelector('#palSearch'), found=box.querySelector('.p2found'), clr=box.querySelector('.p2clear');
   const recBox=box.querySelector('.p2recent'), recRow=recBox.querySelector('.p2row');
   function drawRecent(){ recRow.innerHTML=''; const its=rec.map(k=>{ try { return JSON.parse(k); } catch(e){ return null; } }).filter(it=>it && (it.t!=='tool' || TOOLEL[it.ins]));
-    its.forEach(it=>recRow.appendChild(btn(it))); recBox.hidden=!its.length; }
+    its.forEach(it=>recRow.appendChild(btn(it))); recBox.hidden=!its.length; fitRecent(); }
+  // one row only: hide the older ones that don't fit whole
+  function fitRecent(){ const kids=[...recRow.children]; kids.forEach(k=>k.style.visibility=''); const r=recRow.getBoundingClientRect();
+    kids.forEach(k=>{ const b=k.getBoundingClientRect(); if (b.left < r.left-1 || b.right > r.right+1) k.style.visibility='hidden'; }); }
+  window.addEventListener('resize', fitRecent);
   // the category bars: an icon each, its name in the tooltip
   const ALLIC='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>';
   const CHIPICON={ tools:{ all:ALLIC, tpl:'√', geo:'△', sets:'∩', graph:'<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 14V2M2 14h12"/><path d="M3.5 12C6 4 9 4 13.5 3"/></svg>', mat:'⊞', arr:'↔', calc:'∫' },
