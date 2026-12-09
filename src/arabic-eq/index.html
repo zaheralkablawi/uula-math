@@ -65,7 +65,7 @@ header p{margin:0;color:var(--muted);max-width:60ch}
 .contact{margin:10px 2px 2px;font-size:.84rem;color:var(--muted);text-align:center}.contact span{color:var(--ink);font-weight:600;unicode-bidi:isolate}
 .symtog{display:flex;align-items:center;gap:6px;width:100%;margin:6px 0 2px;padding:3px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:.78rem;cursor:pointer;direction:rtl}.symtog svg{transition:transform .15s}.symtog[aria-expanded=false] svg{transform:rotate(90deg)}.symtog:hover{color:var(--accent)}
 .mini{font:inherit;font-size:.75rem;border:1px solid var(--line);background:var(--panel);color:var(--accent);border-radius:6px;padding:1px 8px;cursor:pointer}
-.iconbar{display:inline-flex;gap:4px;align-items:center}.ibg{display:inline-flex;gap:3px;align-items:center}.ibg+.ibg{padding-inline-start:7px;margin-inline-start:3px;border-inline-start:1px solid var(--line)}
+.iconbar{display:inline-flex;gap:4px;align-items:center}.tbar{flex-wrap:wrap;row-gap:6px;column-gap:4px;justify-content:flex-start}.tbar .iconbar{display:contents}.tbar .airow{margin-inline-start:0}.tbar #ocrBtn{font-size:0;gap:0;width:30px;height:28px;padding:0;display:inline-grid;place-items:center}.tbar .fmtg{display:contents}.tbar .fmtg .field{display:contents}.tbar select{width:auto!important;flex:none;height:28px;min-height:28px;padding:0 4px;font-size:.85rem}.tbar .colorbtn{height:28px;min-height:28px}.alwrap{position:relative;display:inline-flex}.alpop{position:absolute;top:calc(100% + 4px);inset-inline-end:0;z-index:20;height:30px;background:var(--panel);box-shadow:0 6px 18px rgb(0 0 0 / .14)}.alpop[hidden]{display:none!important}.ibg{display:inline-flex;gap:3px;align-items:center}.ibg+.ibg{padding-inline-start:7px;margin-inline-start:3px;border-inline-start:1px solid var(--line)}
 .ib{display:inline-grid;place-items:center;width:30px;height:28px;border:1px solid var(--line);background:var(--panel);color:var(--accent);border-radius:7px;cursor:pointer;padding:0}
 .ib:hover{border-color:var(--accent);background:var(--accent-soft)}
 .ib[aria-expanded="true"]{border-color:var(--accent);background:var(--accent-soft)}
@@ -2894,6 +2894,22 @@ function alignLines(v){ const val=src.value; let a=src.selectionStart, e=src.sel
   src.focus(); src.setRangeText(block+rest, ls, val.length, 'preserve'); src.setSelectionRange(ls, ls+block.length); snap(true); schedule(); flash('طُبّقت المحاذاة على الأسطر المحددة.'); }
 document.querySelectorAll('#align button').forEach(b=>b.addEventListener('mousedown',e=>{ if (document.activeElement===src && src.selectionStart!==src.selectionEnd){ e.preventDefault(); b.dataset.sel='1'; alignLines(b.dataset.v); } }));
 document.querySelectorAll('#align button').forEach(b=>b.addEventListener('click',()=>{ if (b.dataset.sel){ delete b.dataset.sel; return; } setAlign(b.dataset.v); }));
+// compact toolbar (Zaher 2026-12-09: no wasted space): one wrapping flow of button groups and format controls; ✨ icon only; alignment in one button with a small menu
+(() => {
+  const head=document.querySelector('.panel .symhead'), set=document.querySelector('.settings.fmt'), seg=$('align'); if (!head || !set || !seg) return;
+  head.classList.add('tbar');
+  const fmt=document.createElement('span'); fmt.className='ibg fmtg'; set.querySelectorAll('.field').forEach(f=>fmt.appendChild(f));
+  const aw=document.createElement('span'); aw.className='alwrap';
+  const ab=document.createElement('button'); ab.type='button'; ab.className='ib'; ab.id='alignBtn'; ab.dataset.tip='المحاذاة'; ab.setAttribute('aria-label','المحاذاة'); ab.setAttribute('aria-haspopup','true');
+  seg.parentNode.replaceChild(aw, seg); aw.append(ab, seg); seg.classList.add('alpop'); seg.hidden=true;
+  const sync=()=>{ const on=seg.querySelector('button[aria-pressed="true"]')||seg.querySelector('button'); ab.innerHTML=on.innerHTML; };
+  ab.addEventListener('click', e=>{ e.stopPropagation(); seg.hidden=!seg.hidden; });
+  seg.addEventListener('click', ()=>{ seg.hidden=true; setTimeout(sync); });
+  document.addEventListener('click', e=>{ if (!aw.contains(e.target)) seg.hidden=true; });
+  new MutationObserver(sync).observe(seg, {subtree:true, attributes:true, attributeFilter:['aria-pressed']}); sync();
+  const ai=head.querySelector('.airow'); ai.classList.add('ibg'); ai.after(fmt); set.remove();
+  const ocr=$('ocrBtn'); if (ocr) ocr.dataset.tip=ocr.title;
+})();
 // dark preview: background rgb(16,18,23); the writing turns white while it is on, and back after
 let colorBeforeDark=null;
 // the preview box is resized from its corner, like the writing box; the equation grows with it
