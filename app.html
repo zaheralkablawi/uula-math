@@ -210,9 +210,9 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
 .p2none{font-size:.85rem;color:var(--muted)}
 .p2strip{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-bottom:8px;padding:3px;background:var(--code);border:1px solid var(--line);border-radius:9px}.p2body .p2strip{flex:none}.p2strip .p2chip{min-width:26px;padding:0 3px}.p2body .p2strip .p2chips{display:contents;margin:0;padding:0;border:0;background:none}.p2sec.closed{height:auto!important;min-height:0!important}.p2sec.closed .p2items{display:none}.p2sec.closed .p2strip{margin-bottom:0}
 .p2head{flex:none;display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 8px 0 6px;margin-inline-end:3px;border:0;border-radius:7px;background:var(--accent);color:#fff;font-family:var(--f-body);font-size:12px;font-weight:600;cursor:pointer}
-.p2head svg{transition:transform .15s}.p2head[aria-expanded="false"] svg{transform:rotate(90deg)}.p2head:hover{filter:brightness(1.08)}
+.p2head svg{transition:transform .15s}.p2head[aria-expanded="false"] svg{transform:rotate(90deg)}.p2head{cursor:default}.p2head svg{display:none}
 .p2chips{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:8px;padding:3px;background:var(--code);border:1px solid var(--line);border-radius:9px}
-.p2body{display:flex;flex-direction:column;gap:8px}.p2body>.p2sec{display:flex;flex-direction:column;height:var(--p2h,70vh);min-height:220px}.p2body.both{flex-direction:row;align-items:flex-start}.p2body.both>.p2sec{flex:1 1 0;min-width:0;padding:6px}.p2body>.p2sec[hidden]{display:none}.p2body .p2chips{flex:none}.p2body .p2items{flex:1;min-height:0;overflow:auto}
+.p2body{display:flex;flex-direction:column;gap:8px}.p2body>.p2sec{display:flex;flex-direction:column;height:var(--p2h,70vh);min-height:220px}.p2body.both{flex-direction:row;align-items:stretch}.p2body.both>.p2sec{flex:1 1 0;min-width:0;padding:6px}.p2body>.p2sec[hidden]{display:none}.p2body .p2chips{flex:none}.p2body .p2items{flex:1;min-height:0;overflow:auto}
 .p2chip{display:inline-grid;place-items:center;min-width:28px;height:24px;padding:0 6px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-family:var(--f-body);font-size:.95rem!important;cursor:pointer}.p2chip:hover{color:var(--accent)}
 .p2chip[aria-pressed="true"]{background:var(--accent);color:#fff}
 .p2items .grp,.p2found .grp,.p2row{display:flex;flex-wrap:wrap;gap:4px}
@@ -2624,8 +2624,8 @@ showTab(load('aeq-tab','fav'));
   box.innerHTML='<div class="p2search"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg><input id="palSearch" type="search" placeholder="ابحث عن أداة أو رمز: جذر، ينتمي، زاوية…" autocomplete="off" spellcheck="false"><button type="button" class="p2clear" hidden aria-label="مسح البحث">✕</button></div>'
     +'<div class="p2found" hidden></div>'
     +'<div class="p2recent" hidden><span class="p2lab">الأخيرة</span><div class="p2row"></div></div>'
-        +'<div class="p2body"><div class="p2sec" data-sec="tools"><div class="p2strip"><button type="button" class="p2head" data-sec="tools"><span>الأدوات</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="p2chips"></div></div><div class="p2items"></div></div>'
-    +'<div class="p2sec" data-sec="syms"><div class="p2strip"><button type="button" class="p2head" data-sec="syms"><span>الرموز</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="p2chips"></div></div><div class="p2items"></div></div></div>';
+        +'<div class="p2body"><div class="p2sec" data-sec="tools"><div class="p2strip"><button type="button" class="p2head" data-sec="tools" tabindex="-1"><span>الأدوات</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="p2chips"></div></div><div class="p2items"></div></div>'
+    +'<div class="p2sec" data-sec="syms"><div class="p2strip"><button type="button" class="p2head" data-sec="syms" tabindex="-1"><span>الرموز</span><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="p2chips"></div></div><div class="p2items"></div></div></div>';
   ribbon.parentNode.insertBefore(box, ribbon); ribbon.hidden=true; ribbon.style.display='none'; box.parentNode.style.padding='6px 8px 8px';
   const q=box.querySelector('#palSearch'), found=box.querySelector('.p2found'), clr=box.querySelector('.p2clear');
   const recBox=box.querySelector('.p2recent'), recRow=recBox.querySelector('.p2row');
@@ -2651,9 +2651,6 @@ showTab(load('aeq-tab','fav'));
   function setOpen(sec, open){ save('aeq-p2open-'+sec, open?'1':'0'); const el=box.querySelector('.p2sec[data-sec="'+sec+'"]'); el.classList.toggle('closed', !open);
     box.querySelector('.p2body').classList.add('both'); // always two equal halves, open or closed
     const h=box.querySelector('.p2head[data-sec="'+sec+'"]'); h.setAttribute('aria-expanded', String(open)); drawSec(sec); }
-  box.querySelectorAll('.p2head').forEach(h=>h.addEventListener('click',()=>{ const op=h.getAttribute('aria-expanded')!=='true'; setOpen(h.dataset.sec, op);
-    if (op){ fitP2(); const bd=box.querySelector('.p2body'), tf=document.querySelector('.topfix');
-      window.scrollTo({top: window.scrollY + bd.getBoundingClientRect().top - (tf ? tf.getBoundingClientRect().height : 0) - 8, behavior:'smooth'}); } }));
   // open sections fill the space under the fixed top part (preview + writing box): one = all of it, both = half each
   function fitP2(){ const tf=document.querySelector('.topfix');
     const h=window.innerHeight - (tf ? tf.getBoundingClientRect().height : 0) - 28; box.style.setProperty('--p2h', Math.max(240, Math.round(h))+'px'); }
@@ -2671,7 +2668,7 @@ showTab(load('aeq-tab','fav'));
   q.addEventListener('keydown', e=>{ if (e.key==='Escape'){ q.value=''; search(); } else if (e.key==='Enter'){ const b=found.querySelector('button'); if (b){ e.preventDefault(); b.click(); } } });
   clr.addEventListener('click',()=>{ q.value=''; search(); q.focus(); });
   drawRecent();
-  setOpen('tools', load('aeq-p2open-tools','1')==='1'); setOpen('syms', load('aeq-p2open-syms','1')==='1');
+  setOpen('tools', true); setOpen('syms', true); // always both open, equal halves (Zaher 2026-12-09)
 })();
 
 const HIST_KEY='aeq-history', HIST_MAX=20;
