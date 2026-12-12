@@ -452,7 +452,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
 const $ = id => document.getElementById(id);
 const st = { align:'right', font:'UULA Sans', color:'#000000', pt:12, weight:'400', scale:6, lastPng:null };
 const COLORS = [['أبيض','#ffffff'],['أسود','#000000'],['أزرق','#1f71de'],['أرجواني','#fe00fe'],['أصفر','#ffe600']]; // the booklet's own colors (top row of the color grid)
-const SYMS = ['+','−','×','÷','±','=','≠','<','>','≤','≥','≅','≈','≡','∈','∉','∋','∌','⊂','⊆','⊄','⊈','⊃','⊇','⊅','⊉','∩','∪','∅','∀','∆','°','π','∞','،','…','⟸','⟹','⟺','∴','∵'];
+const SYMS = ['+','−','×','÷','±','=','≠','<','>','≤','≥','≅','≈','≡','∈','∉','∋','∌','⊂','⊆','⊄','⊈','⊃','⊇','⊅','⊉','∩','∪','∅','∀','∆','°','π','∞','،','…','⟸','⟹','⟺','∴','∵',"'"];
 const EXAMPLES = [
   ['جذر على كسر','كسر{جذر{٤}}{٥}'],
   ['تبسيط جذر','جذر{٤٩٠٠} = جذر{١٠٠ × ٤٩} = جذر{٤٩} × جذر{١٠٠} = ٧ × ١٠ = ٧٠'],
@@ -2420,7 +2420,7 @@ const MAZALL={"m1": [33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
 // ---- symbol palette: visible row + "more", user can move symbols between them ----
 const ALLSYM=[]; const seen=new Set();
 const addSym=(ch,name)=>{ if(seen.has(ch)) return; seen.add(ch); ALLSYM.push({ch,name}); };
-SYMS.forEach(c=>addSym(c,null));
+SYMS.forEach(c=>addSym(c, c==="'" ? 'َ المشتقة: بعد الحرف (ص\' = صَ)' : null));
 addSym('Q','Q سؤال');
 MAZQ.forEach(([w,c,n])=>addSym(String.fromCharCode((w===1?MAZ.m1:MAZ.m2)+c), n));
 const DEFAULT_VISIBLE = ALLSYM.map(x=>x.ch);
@@ -2429,6 +2429,7 @@ MAZALL.m2.forEach(c=>addSym(String.fromCharCode(MAZ.m2+c), null));
 const FUNCWORDS=['جا','جتا','ظا','ظتا','قا','قتا','لو','لـن']; FUNCWORDS.forEach(w=>addSym(w,'الدالة '+w));
 const validSym=new Set(ALLSYM.map(x=>x.ch)), symName=Object.fromEntries(ALLSYM.map(x=>[x.ch,x.name]));
 let visOrder = (load('aeq-visible', DEFAULT_VISIBLE)||[]).filter(c=>validSym.has(c));
+if (!load('aeq-sym-prime', false)){ if (!visOrder.includes("'")) visOrder.push("'"); save('aeq-visible', visOrder); save('aeq-sym-prime', true); } // the derivative mark (2026-12-12) shows for those with a saved row too
 let editSyms = false, dragCh = null;
 const saveVis = () => save('aeq-visible', visOrder);
 function moveTo(ch, target, after){ // put ch next to target inside the visible order
@@ -2440,6 +2441,7 @@ function moveTo(ch, target, after){ // put ch next to target inside the visible 
 function symButton(ch, inVisible){
   const b=document.createElement('button'); b.type='button'; b.className='sym'+(editSyms?' editing':''); b.textContent=ch; b.dataset.ch=ch;
   if (ch==='Q') b.innerHTML='<span style="font:950 16px \'UULA Sans\',sans-serif;color:#ff0000">Q</span>'; // the booklet's red Q
+  if (ch==="'") b.textContent='\u0635\u064E'; // the derivative mark, shown as a fatha over a dotted circle
   const name=symName[ch]; if (name){ b.title=name; b.setAttribute('aria-label',name); }
   b.addEventListener('click',()=>{
     if (!editSyms){ noteUse(ch); return insert(ch===','?'، ':ch.length>1?ch+' ':ch); }
@@ -2519,7 +2521,7 @@ const TABS = [
   {id:'let', icon:'αب', name:'حروف', groups:[T('دائرة{|}'), catSyms('حروف'), MLETS, catSyms('يونانية')]},
   {id:'mat', icon:'tool:مصفوفة{| & ; & }', name:'مصفوفات وجداول', groups:[T('نظام{| ; }','قواعد{| & ; & }','مصفوفة{| & ; & }','محدد{| & ; & }','ترتيب{| & & ; & & ; & & }'),T('جدول{| & & ; & & }','جدول.عنوان{| & & ; & & ; & & }','جدول.قيم{س & | & & ; ص & & & }','جدول.داخلي{| & & ; & & }')]},
   {id:'graph', icon:'tool:تمثيل.بياني{|}', name:'شبكات ومحاور ودوال', groups:[T('تمثيل.بياني{|}','تمثيل.بياني.ربع.أول{|}'),T('شبكة{|}','شبكة.ربع.أول{|}','شبكة.علاقة{|}'),T('خط.أعداد{|}','خط.أعداد.حل{|}')]},
-  {id:'calc', icon:'\uE2BF', name:'تفاضل وتكامل ودوال', groups:[T('نها{|}','مجموع{|}{}','تكامل{|}{}','توافيق{|}{}','تباديل{|}{}','توافيق.أقواس{|}{}'), FUNCS, catSyms('تكامل ومجموع')]},
+  {id:'calc', icon:'\uE2BF', name:'تفاضل وتكامل ودوال', groups:[T('نها{|}','مجموع{|}{}','تكامل{|}{}','توافيق{|}{}','تباديل{|}{}','توافيق.أقواس{|}{}'), FUNCS, [{t:'sym',ch:"'",name:'َ المشتقة: بعد الحرف (ص\' = صَ)'}], catSyms('تكامل ومجموع')]},
   {id:'oth', icon:'١٢٣', name:'أرقام وعلامات', groups:[T('دائرة{|}'), catSyms('أرقام'), catSyms('علامات وأخرى')]},
 ];
 let favEdit=false, curTab='fav';
@@ -2542,7 +2544,7 @@ function itemButton(it){
     sp.textContent = MATHLETTER[it.ch] ? LG(it.ch) : it.ch; b.appendChild(sp);
     b.title=(it.fill?'في دائرة ملونة ':'في دائرة ')+(it.ch==='ه'?'هـ':it.ch); b.addEventListener('click',()=>insert((it.fill?'دائرة.ملونة{':'دائرة{')+it.ch+'}')); }
   else if (it.t==='text'){ b.className='fn'; b.textContent=it.s; b.title='الدالة '+it.s; b.addEventListener('click',()=>insert(it.s+' ')); }
-  else { b.className='sym'+(it.ch.length>1?' fn':''); b.textContent=it.ch; if (it.ch==='Q'){ b.innerHTML='<span style="font:950 16px \'UULA Sans\',sans-serif;color:#ff0000">Q</span>'; } if (it.name) b.title=it.name; b.addEventListener('click',()=>{ if(!favEdit) noteUse(it.ch); }); b.addEventListener('click',()=>insert(it.ch===','?'، ':it.ch.length>1?it.ch+' ':it.ch)); }
+  else { b.className='sym'+(it.ch.length>1?' fn':''); b.textContent=it.ch==="'" ? '\u0635\u064E' : it.ch; if (it.ch==='Q'){ b.innerHTML='<span style="font:950 16px \'UULA Sans\',sans-serif;color:#ff0000">Q</span>'; } if (it.name) b.title=it.name; b.addEventListener('click',()=>{ if(!favEdit) noteUse(it.ch); }); b.addEventListener('click',()=>insert(it.ch===','?'، ':it.ch.length>1?it.ch+' ':it.ch)); }
   b.dataset.fav = isFav(it) ? '1' : '0';
   if (favEdit) b.classList.add('favedit');
   // in "edit favourites" mode a click adds/removes; a right-click always does
