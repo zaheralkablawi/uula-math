@@ -3617,7 +3617,13 @@ const OMML = (() => {
   // are set right again by type: the nesting that needs the fewest changes (turn one round, or drop a doubled one)
   function fixBrackets(code){
     const tk = code.split(' ');
-    for (const [o, c] of [['{','}'], ['(',')']]){
+    // first the whole line: lone ( ) [ ] { } that nest right together are kept; if they nest right only when all are turned
+    // (typed in a font that does not mirror, as [(س + ٢) − ١٢]), turn them all
+    const PAIR = {'(':')','[':']','{':'}'}, TURN = {'(':')',')':'(','[':']',']':'[','{':'}','}':'{'};
+    const nests = a => { const st = []; for (const x of a){ if (PAIR[x]) st.push(PAIR[x]); else if (TURN[x]){ if (st.pop() !== x) return false; } } return !st.length; };
+    if (nests(tk)) return code;
+    const turned = tk.map(x => TURN[x] || x); if (nests(turned)) return turned.join(' ');
+    for (const [o, c] of [['{','}'], ['(',')'], ['[',']']]){
       const at = tk.map((x,i) => x === o || x === c ? i : -1).filter(i => i >= 0), n = at.length; if (!n || n > 12) continue;
       let best = null;
       for (let m = 0; m < (1 << n); m++){ // m: which ones open; a dropped one costs more than a turned one
