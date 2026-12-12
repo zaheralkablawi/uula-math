@@ -327,23 +327,27 @@ const OMML = (() => {
   // are set right again by type: the nesting that needs the fewest changes (turn one round, or drop a doubled one)
   function fixBrackets(code){
     const tk = code.split(' ');
-    // first the whole line: lone ( ) [ ] { } that nest right together are kept; if they nest right only when all are turned
-    // (typed in a font that does not mirror, as [(س + ٢) − ١٢]), turn them all
+    // every bracket of the line in order: a lone one (a token by itself) may be turned round or dropped; ( ) inside other
+    // tokens (an equation's own brackets, a power on a bracket) are counted as they are
     const PAIR = {'(':')','[':']','{':'}'}, TURN = {'(':')',')':'(','[':']',']':'[','{':'}','}':'{'};
-    const nests = a => { const st = []; for (const x of a){ if (PAIR[x]) st.push(PAIR[x]); else if (TURN[x]){ if (st.pop() !== x) return false; } } return !st.length; };
-    if (nests(tk)) return code;
-    const turned = tk.map(x => TURN[x] || x); if (nests(turned)) return turned.join(' ');
-    for (const [o, c] of [['{','}'], ['(',')'], ['[',']']]){
-      const at = tk.map((x,i) => x === o || x === c ? i : -1).filter(i => i >= 0), n = at.length; if (!n || n > 12) continue;
+    const seq = []; tk.forEach((x, i) => { if (TURN[x]) seq.push({ch:x, i}); else for (const c of x) if (c === '(' || c === ')') seq.push({ch:c, i:-1}); });
+    const nests = a => { const st = []; for (const x of a){ if (PAIR[x]) st.push(PAIR[x]); else if (st.pop() !== x) return false; } return !st.length; };
+    if (nests(seq.map(b => b.ch))) return code; // all right as they are
+    if (nests(seq.map(b => b.i >= 0 ? TURN[b.ch] : b.ch))){ seq.forEach(b => { if (b.i >= 0) tk[b.i] = TURN[b.ch]; }); return tk.join(' '); } // typed in a font that does not mirror: turn them all
+    for (const [o, c] of [['{','}'], ['(',')'], ['[',']']]){ // else per type, the fewest changes (turn one round, or drop a doubled one)
+      const all = seq.filter(b => b.ch === o || b.ch === c), adj = all.filter(b => b.i >= 0), n = adj.length; if (!n || n > 12) continue;
       let best = null;
-      for (let m = 0; m < (1 << n); m++){ // m: which ones open; a dropped one costs more than a turned one
-        for (let drop = (n % 2 ? 0 : -1); drop < (n % 2 ? n : 0); drop++){
-          let d = 0, ok = true, cost = drop >= 0 ? 2 : 0;
-          for (let k = 0; k < n && ok; k++){ if (k === drop) continue; const op = (m >> k) & 1; if (op !== (tk[at[k]] === o ? 1 : 0)) cost++; d += op ? 1 : -1; if (d < 0) ok = false; }
+      for (let m = 0; m < (1 << n); m++){ // m: which lone ones open; a dropped one costs more than a turned one
+        for (let drop = (all.length % 2 ? 0 : -1); drop < (all.length % 2 ? n : 0); drop++){
+          let d = 0, ok = true, cost = drop >= 0 ? 2 : 0, k = 0;
+          for (const b of all){ if (!ok) break; let op;
+            if (b.i >= 0){ const kk = k++; if (kk === drop) continue; op = (m >> kk) & 1; if (op !== (b.ch === o ? 1 : 0)) cost++; }
+            else op = b.ch === o ? 1 : 0;
+            d += op ? 1 : -1; if (d < 0) ok = false; }
           if (ok && d === 0 && (!best || cost < best.cost)) best = { m, drop, cost };
         } }
       if (!best || !best.cost) continue;
-      at.forEach((i, k) => { tk[i] = k === best.drop ? '' : ((best.m >> k) & 1) ? o : c; });
+      adj.forEach((b, k) => { tk[b.i] = k === best.drop ? '' : ((best.m >> k) & 1) ? o : c; });
     }
     return tk.filter(x => x !== '').join(' ');
   }
