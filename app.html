@@ -3287,7 +3287,8 @@ st.darkBg=0; $('darkBg').setAttribute('aria-pressed','false'); // opens in the n
 st.strokeMul=1;
 { const opts=[...$('size').options].map(o=>+o.value); if (!opts.includes(st.pt)) st.pt=opts.reduce((a,b)=>Math.abs(b-st.pt)<Math.abs(a-st.pt)?b:a); $('size').value=String(st.pt); } $('weight').value=st.weight;
 // ---- what's new: shown once after each update (change NEWS.id and the list with every release) ----
-const NEWS = { id:'2026-12-13b', items:[
+const NEWS = { id:'2026-12-13c', items:[
+  'جدول اختيارات: تحديد جدول في الشريحة يُقرأ فورًا بحجمه وعرضه، و⤓ يحوّل سؤالًا وخيارات متفرقة (نصوص وصور) مع Q الحمراء',
   'صورة داخل خلية الجدول (🖼): حدّد الصورة في الشريحة أو اخترها من ملف، والصف يكبر ليتسع لها. و🗑 يبدأ جدولًا جديدًا فارغًا',
   'جدول اختيارات و«صح وخطأ» (من القائمة ☰) بتصميم المذكرة: صورة واحدة تعدّلها لاحقًا بزر ✎، وتحويل جدول أو صورة جدول جاهزة بزر ⤓، وعرض أصغر، وQ بدل الرقم',
   'شكل فِن بثلاث مجموعات مقلوب (دائرة في الأعلى ودائرتان تحتها): أضف سطر مقلوب داخل فن{…}',
@@ -3431,7 +3432,7 @@ const TBL = (() => {
     // the question's mark: its red number «n.», or the booklet's red Q (the editor's own Q, set where the number goes)
     // a picture in a cell (a graph, a box plot…): at the cell's far end, centred; the writing keeps the rest of the cell, the row grows to fit it
     const IMV = 4, IMG = 8, pic = (key, inner, hasText) => { const im = T.img[key]; if (!im || !im.src) return null; const k = Math.min(1, (hasText ? inner*.6 : inner) / im.w); return { src: im.src, w: im.w*k, h: im.h*k }; };
-    const putPic = (p, x, w, y, h, m) => { if (p) o.images.push({ src: p.src, x: T.rtl ? x + m : x + w - m - p.w, y: y + (h - p.h)/2, w: p.w, h: p.h }); };
+    const putPic = (p, x, w, y, h, m, st) => { if (p) o.images.push({ src: p.src, x: st != null ? (T.rtl ? x + w - st - p.w : x + st) : T.rtl ? x + m : x + w - m - p.w, y: y + (h - p.h)/2, w: p.w, h: p.h }); };
     const ph = p => p ? p.h + 2*IMV : 0, pw = p => p ? p.w + IMG : 0;
     const isQ = T.mark === 'q', withQ = c => isQ && !/^\s*Q\b/.test(c || '') ? 'Q ' + (c || '') : c, IND = isQ ? 0 : QIND;
     let y = 0;
@@ -3442,14 +3443,14 @@ const TBL = (() => {
         const sx = T.rtl ? 2*TFL : 0, ax = T.rtl ? TFL : sw, bx = T.rtl ? 0 : sw + TFL; // the statement, أ next to it, ب at the far end
         cellBox(sx, y, sw, h, fill); cellBox(ax, y, TFL, h, fill); cellBox(bx, y, TFL, h, fill);
         const n = numOf(T.num); if (!isQ) num(n == null ? '' : (n + i) + '.', sx, sw, y, h, TFM);
-        place(b, sx, sw, y, h, TFM + IND); putPic(p, sx, sw, y, h, TFM);
+        place(b, sx, sw, y, h, TFM + IND); putPic(p, sx, sw, y, h, TFM, String(T.tf[i]||'').trim() ? null : TFM + IND);
         o.texts.push({ t: L[0], x: ax + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' }, { t: L[1], x: bx + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' });
         o.hits.push({ key: i, x: 0, y, w: TW, h, over: b.W - 2*b.pad > sw - 2*TFM - IND - pw(p) });
         y += h; }
     } else {
       const nc = T.lay === 'row' ? T.n : T.lay === 'grid' ? 2 : 1, nr = Math.ceil(T.n / nc), cw = TW / nc;
       const qp = pic('q', TW - 2*CM - IND, !!String(T.q||'').trim()), q = cell(withQ(T.q), al, TW - 2*CM - IND - pw(qp)), qh = Math.max(hgt(q), ph(qp));
-      cellBox(0, 0, TW, qh, QFILL); const nn = String(T.num||'').trim(); num(nn && !isQ ? nn + '.' : '', 0, TW, 0, qh, CM); place(q, 0, TW, 0, qh, CM + IND); putPic(qp, 0, TW, 0, qh, CM);
+      cellBox(0, 0, TW, qh, QFILL); const nn = String(T.num||'').trim(); num(nn && !isQ ? nn + '.' : '', 0, TW, 0, qh, CM); place(q, 0, TW, 0, qh, CM + IND); putPic(qp, 0, TW, 0, qh, CM, String(T.q||'').trim() ? null : CM + IND);
       o.hits.push({ key: 'q', x: 0, y: 0, w: TW, h: qh, over: q.W - 2*q.pad > TW - 2*CM - IND - pw(qp) }); y = qh;
       for (let r = 0; r < nr; r++){
         const row = [], pics = []; for (let c = 0; c < nc; c++){ const i = r*nc + c, p = i < T.n ? pic('c' + i, cw - 2*CM - CIND, !!String(T.ch[i]||'').trim()) : null; pics.push(p); row.push(i < T.n ? cell(T.ch[i], al, cw - 2*CM - CIND - pw(p)) : null); }
@@ -3457,7 +3458,7 @@ const TBL = (() => {
         row.forEach((b, c) => { const x = T.rtl ? TW - (c+1)*cw : c*cw; cellBox(x, y, cw, h, fill); if (!b) return; const i = r*nc + c;
           o.circles.push({ cx: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + h/2 });
           o.texts.push({ t: (T.ar ? LET.ar : LET.en)[i], x: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + h/2, f: 'let8', anchor: 'middle' });
-          place(b, x, cw, y, h, CM + CIND); putPic(pics[c], x, cw, y, h, CM); o.hits.push({ key: i, x, y, w: cw, h, over: b.W - 2*b.pad > cw - 2*CM - CIND - pw(pics[c]) }); });
+          place(b, x, cw, y, h, CM + CIND); putPic(pics[c], x, cw, y, h, CM, String(T.ch[i]||'').trim() ? null : CM + CIND); o.hits.push({ key: i, x, y, w: cw, h, over: b.W - 2*b.pad > cw - 2*CM - CIND - pw(pics[c]) }); });
         y += h; }
     }
     o.W = TW; o.H = y; return o;
@@ -4121,6 +4122,7 @@ async function onSelChange(){
   matchTextSize();
   const r = await readSelection();
   if (r.id){ lastPic = { ...r, t: Date.now() }; emptyAt=0; paneAt=0; } // any kind of object: picture, MathType equation, text box…
+  if (r.id && /table/i.test(r.type) && window.__tblAuto) window.__tblAuto(r.id); // the table panel reads a selected table at once
   else if (r.none && lastPic && !emptyAt){ emptyAt = Date.now(); } // first deselection after picking the picture
 }
 // the first touch of this pane after picking a picture; a deselection at about that moment came from moving focus here
@@ -4385,15 +4387,15 @@ if (window.Office) Office.onReady(info => {
     const near = (a, s) => Math.abs(a.left - s.left) + Math.abs(a.top - s.top) + Math.abs(a.width - s.width) + Math.abs(a.height - s.height);
     const relName = slideName.replace(/slides\/(slide\d+\.xml)$/, 'slides/_rels/$1.rels'), rels = await zipRef.text(relName) || '';
     const target = id => { const m = rels.match(new RegExp('Id="'+id+'"[^>]*Target="([^"]+)"')) || rels.match(new RegExp('Target="([^"]+)"[^>]*Id="'+id+'"')); return m && ('ppt/' + m[1].replace(/^\.\.\//,'').replace(/^\/?ppt\//,'')); };
-    const items = [], tables = [], plainPics = [];
+    const items = [], tables = [], plainPics = [], loosePics = [];
     for (const s of info.shs){
       const hit = tops.find(x => x.nv && String(x.nv.getAttribute('id')) === String(s.id) && x.nv.getAttribute('name') === s.name)
         || tops.filter(x => x.nv && x.nv.getAttribute('name') === s.name).sort((a,b) => near(a.g, s) - near(b.g, s))[0] || tops.slice().sort((a,b) => near(a.g, s) - near(b.g, s))[0];
       if (!hit || near(hit.g, s) > 40) continue;
       for (const { el, g } of flatten(hit.el, hit.g)){
-        if (el.localName === 'graphicFrame'){ const t = tableRows(el, g); if (t) tables.push(Object.assign(t, { g })); continue; }
+        if (el.localName === 'graphicFrame'){ const t = tableRows(el, g); if (t) tables.push(Object.assign(t, { g })); else loosePics.push({ el, g, s, top: hit.el === el }); continue; }
         if (el.localName === 'pic'){ const ids = [...el.getElementsByTagNameNS('*','svgBlip'), ...el.getElementsByTagNameNS('*','blip')].map(b => b.getAttribute('r:embed') || b.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed')).filter(Boolean);
-          const code = await picCodeOf(ids, target, zipRef); if (code) items.push(Object.assign({ el, sub: 0, code: code.trim(), pic: true }, g)); else plainPics.push(Object.assign({ el }, s)); continue; }
+          const code = await picCodeOf(ids, target, zipRef); if (code) items.push(Object.assign({ el, sub: 0, code: code.trim(), pic: true }, g)); else { plainPics.push(Object.assign({ el }, s)); loosePics.push({ el, g, s, top: hit.el === el, ids }); } continue; }
         if (el.localName !== 'sp') continue;
         const geom = el.getElementsByTagNameNS(AN, 'prstGeom')[0], ps = [...el.getElementsByTagNameNS(AN, 'p')];
         const txt = [...el.getElementsByTagNameNS(AN, 't')].map(t => t.textContent).join('').trim();
@@ -4422,27 +4424,49 @@ if (window.Office) Office.onReady(info => {
       let ar = null;
       for (const it of items){ const c = cellAt(it.left + it.width/2, it.top + it.height/2); if (it.mark){ ar = ar == null ? isAr(it.mark) : ar; continue; } if (it.img){ if (c) c.img = it.img; continue; } if (c) c.code = c.code ? (rtl ? c.code + ' ' + it.code : it.code + ' ' + c.code) : it.code; }
       const order = cs => cs.slice().sort((a,b) => rtl ? b.x - a.x : a.x - b.x);
-      const tf = t.ncol >= 3 && t.rows.every(r => r.cells.filter(c => LETTERS.test(c.code.trim())).length >= 2 || !r.cells.some(c => c.code.trim() || c.img));
+      const lt2 = r => { const k = r.cells.filter(c => LETTERS.test(c.code.trim())).length; return k >= 2 && k < r.cells.length; }; // a statement and its letter cells
+      const tf = t.ncol >= 3 && t.rows.some(lt2) && t.rows.every(r => lt2(r) || !r.cells.some(c => c.code.trim() || c.img));
       const img = {};
       if (tf){ const stm = [], num = [];
-        for (const r of t.rows){ const main = r.cells.slice().sort((a,b) => b.w - a.w)[0]; if (!main || !(main.code.trim() || main.img)) continue;
+        for (const r of t.rows){ const main = r.cells.slice().sort((a,b) => b.w - a.w)[0]; if (!main || !(main.code.trim() || main.img || r.cells.some(c => c !== main && LETTERS.test(c.code.trim())))) continue;
           const s = stripNum(main.code); if (main.img) img['t' + stm.length] = main.img; stm.push(s.code); num.push(main.bu && main.bu.num || s.num || null);
           const lt = r.cells.find(c => c !== main && /^(?:نص\{)?\s*[ab]/i.test(c.code.trim())); if (lt) ar = false; }
         if (stm.length) d = { kind: 'tf', img, tf: stm.slice(0, 20), tn: Math.min(20, stm.length), rtl, ar: ar == null ? rtl : ar, num: num[0] || undefined }; }
-      else { const rows = t.rows.filter(r => r.cells.some(c => c.code.trim() || c.img)); let q = '', num = null, first = 0;
-        if (rows.length > 1 && rows[0].cells.filter(c => c.code.trim() || c.img).length === 1 && (rows[0].cells.length === 1 || rows[1].cells.length > 1 || rows[0].cells[0].span === t.ncol)){
-          const c = rows[0].cells.find(c => c.code.trim() || c.img), s = stripNum(c.code); q = s.code; if (c.img) img.q = c.img; num = c.bu && c.bu.num || s.num || null; first = 1; }
+      else { const full = c => c.code.trim() || c.img, blank = !t.rows.some(r => r.cells.some(full)); // an empty table: its size comes from its cells
+        const rows = blank ? t.rows : t.rows.filter(r => r.cells.some(full)); let q = '', num = null, first = 0;
+        if (rows.length > 1 && (blank ? rows[0].cells.length === 1 || rows[0].cells[0].span === t.ncol : rows[0].cells.filter(full).length === 1 && (rows[0].cells.length === 1 || rows[1].cells.length > 1 || rows[0].cells[0].span === t.ncol))){
+          const c = rows[0].cells.find(full) || rows[0].cells[0], s = stripNum(c.code); q = s.code; if (c.img) img.q = c.img; num = c.bu && c.bu.num || s.num || null; first = 1; }
         const ch = [], per = [];
-        for (const r of rows.slice(first)){ const cs = order(r.cells).filter(c => c.code.trim() || c.img); per.push(cs.length);
+        for (const r of rows.slice(first)){ const cs = order(r.cells); per.push(cs.length); // empty cells count too: the table's size stays
           for (const c of cs){ const s = stripMark(c.code); if (c.img) img['c' + ch.length] = c.img; ch.push(s.code); if (s.en) ar = false; else if (s.ar && ar == null) ar = true; if (c.bu && c.bu.alpha && ar == null) ar = !c.bu.en; } }
         if (ch.length || q){ const mx = Math.max(0, ...per); d = { kind: 'mcq', img, q, ch: ch.slice(0, 6), n: Math.max(2, Math.min(6, ch.length)), lay: mx >= 3 ? 'row' : mx === 2 ? 'grid' : 'col', rtl, ar: ar == null ? rtl : ar, num: num || undefined }; } }
+      if (d){ const f = t.g.width / 468; d.wf = [1, .9, .8, .75, .7, .66, .6, .5].reduce((a, b) => Math.abs(b - f) < Math.abs(a - f) ? b : a); } // its width
       // the letter circles drawn over the table go with it
       const tb = t.g, inT = s => { const cx = s.left + s.width/2, cy = s.top + s.height/2; return cx > tb.left && cx < tb.left + tb.width && cy > tb.top && cy < tb.top + tb.height; };
       for (const s of info.all) if (!ids.includes(s.id) && s.width < 24 && s.height < 24 && /choice circle|oval|ellipse|بيضاوي/i.test(s.name || '') && inT(s)) out.ids.push(s.id);
-    } else if (items.length){ const rtl = isAr(items.map(x => x.code || x.mark || '').join(' ')); const seq = inRows(items, rtl);
-      const ch = []; let q = [], num = null, ar = null, open = null, marks = seq.some(x => x.mark) || seq.some(x => x.code && (MARK.test(x.code) || CIRC.test(x.code) || (x.bu && x.bu.alpha)));
+    } else if (items.length){
+      for (const lp of loosePics){ const g = lp.g, small = g.width <= 24 && g.height <= 24 && Math.abs(g.width - g.height) < 6;
+        if (small){ items.push(Object.assign({ el: lp.el, sub: 0, mark: '?', tiny: true }, g)); continue; } // Q or a drawn letter: told apart below
+        let src = lp.top ? await shapePng(lp.s.id, g.width) : null;
+        if (!src && lp.ids) for (const r of lp.ids){ const tg = target(r); if (!tg || !/\.(png|jpe?g|gif)$/i.test(tg)) continue; const by = await zipRef.bytes(tg); if (!by) continue;
+          let bin = ''; for (let k = 0; k < by.length; k += 32768) bin += String.fromCharCode.apply(null, by.subarray(k, k + 32768));
+          src = 'data:image/' + (/png$/i.test(tg) ? 'png' : /gif$/i.test(tg) ? 'gif' : 'jpeg') + ';base64,' + btoa(bin); break; }
+        if (!src){ const f = [...lp.el.getElementsByTagNameNS('*','blip')].map(b => b.getAttribute('r:embed') || b.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed')).filter(Boolean);
+          for (const r of f){ const tg = target(r); if (!tg || !/\.(png|jpe?g|gif|emf|wmf)$/i.test(tg)) continue; if (/\.(emf|wmf)$/i.test(tg)) continue; const by = await zipRef.bytes(tg); if (!by) continue;
+            let bin = ''; for (let k = 0; k < by.length; k += 32768) bin += String.fromCharCode.apply(null, by.subarray(k, k + 32768));
+            src = 'data:image/' + (/png$/i.test(tg) ? 'png' : /gif$/i.test(tg) ? 'gif' : 'jpeg') + ';base64,' + btoa(bin); break; } }
+        if (src) items.push(Object.assign({ el: lp.el, sub: 0, img: { src, w: g.width*4/3, h: g.height*4/3 } }, g)); }
+      // a Q written or drawn before the question is the red Q, not a choice letter
+      const rtl = isAr(items.map(x => x.code || (x.mark !== '?' ? x.mark : '') || '').join(' ')); let seq = inRows(items, rtl), qMark = false;
+      seq = seq.filter((x, i) => { if (x.code && /^\s*Q\s*$/.test(x.code) && i < 2){ qMark = true; return false; }
+        if (x.tiny && x.row === seq[0].row && !seq.slice(0, i).some(y => y.mark) && seq.slice(i + 1).some(y => y.row === x.row && y.code)){ qMark = true; return false; } return true; });
+      seq.forEach(x => { if (x.code && /^\s*Q\s+/.test(x.code) && x.row === seq[0].row){ x.code = x.code.replace(/^\s*Q\s+/, ''); qMark = true; } });
+      const ch = []; let q = [], num = null, ar = null, open = null, qImg = null, marks = seq.some(x => x.mark) || seq.some(x => x.code && (MARK.test(x.code) || CIRC.test(x.code) || (x.bu && x.bu.alpha)));
       for (const x of seq){
-        if (x.mark){ open = { code: '', row: x.row, el: null }; ch.push(open); if (ar == null) ar = isAr(x.mark); continue; }
+        if (x.mark){ open = { code: '', row: x.row, el: null }; ch.push(open); if (ar == null && x.mark !== '?') ar = isAr(x.mark); continue; }
+        if (x.img){ if (open && !open.code && !open.img){ open.img = x.img; open.el = x.el; continue; }
+          if (!ch.length && !qImg && (q.length || !marks)){ qImg = x.img; continue; }
+          open = { code: '', img: x.img, row: x.row, el: x.el }; ch.push(open); continue; }
         let c = x.code, start = false; const sm = stripMark(c);
         if (sm.code !== c || (x.bu && x.bu.alpha)){ start = true; c = sm.code; if (sm.en || (x.bu && x.bu.alpha && x.bu.en)) ar = false; else if (ar == null) ar = true; }
         if (start){ open = { code: c, row: x.row, el: x.el }; ch.push(open); continue; }
@@ -4452,7 +4476,8 @@ if (window.Office) Office.onReady(info => {
         if (open) open.code += (x.el === open.el ? '\n' : ' ') + c; else q.push(c); }
       if (ch.length || q.length){ const per = {}; ch.forEach(c => per[c.row] = (per[c.row] || 0) + 1); const mx = Math.max(0, ...Object.values(per));
         const sameBox = ch.length > 1 && ch.every(c => c.el && c.el === ch[0].el);
-        d = { kind: 'mcq', q: q.join('\n'), ch: ch.map(c => c.code).slice(0, 6), n: Math.max(2, Math.min(6, ch.length)), lay: sameBox ? 'col' : mx >= 3 ? 'row' : mx === 2 ? 'grid' : 'col', rtl, ar: ar == null ? rtl : ar, num: num || undefined }; } }
+        const img = {}; if (qImg) img.q = qImg; ch.slice(0, 6).forEach((c, i) => { if (c.img) img['c' + i] = c.img; });
+        d = { kind: 'mcq', img, ...(qMark ? { mark: 'q' } : {}), q: q.join('\n'), ch: ch.map(c => c.code).slice(0, 6), n: Math.max(2, Math.min(6, ch.length)), lay: sameBox ? 'col' : mx >= 3 ? 'row' : mx === 2 ? 'grid' : 'col', rtl, ar: ar == null ? rtl : ar, num: num || undefined }; } }
     out.data = d; return out; }
   window.__tblFromSel = async () => {
     if (!isPPT || !hasPPT()) return $('ocrFile').click();
@@ -4465,6 +4490,12 @@ if (window.Office) Office.onReady(info => {
   // after the AI read a selected picture of a table: «تعديل» puts the new table in its place
   window.__tblReadFrom = async () => { const r = window.__tblPick; window.__tblPick = null; if (!r || !r.items || !r.items.length || !isPPT) return;
     const now = await readSelection(); replaceAll(r.items.map(x => x.id), { left: r.L, top: r.T, width: r.R - r.L }, now.slide); };
+  // a PowerPoint table selected while the panel is open is read at once (as ⤓), unless the panel holds work of its own
+  let autoSnap = null, autoId = null;
+  const tblClean = () => { const d = JSON.stringify(window.__tbl.data()); if (d === autoSnap) return true; const x = window.__tbl.data();
+    return !(x.q || '').trim() && !x.ch.some(c => c.trim()) && !x.tf.some(c => c.trim()) && !Object.keys(x.img || {}).length; };
+  window.__tblAuto = async id => { if (!window.__tbl || !window.__tbl.on || id === autoId || !tblClean()) return; autoId = id;
+    await window.__tblFromSel(); autoSnap = JSON.stringify(window.__tbl.data()); };
   window.__tblLink = () => editTarget && editTarget.tbl ? editTarget : null;
   window.__tblRelink = t => { editTarget = t; $('insertDoc').classList.add('replacing'); $('insertDoc').dataset.tip = 'تعديل'; };
   // 🖼 the picture selected on the slide, as it looks there (crop included), at its size on the slide

@@ -3278,7 +3278,8 @@ st.darkBg=0; $('darkBg').setAttribute('aria-pressed','false'); // opens in the n
 st.strokeMul=1;
 { const opts=[...$('size').options].map(o=>+o.value); if (!opts.includes(st.pt)) st.pt=opts.reduce((a,b)=>Math.abs(b-st.pt)<Math.abs(a-st.pt)?b:a); $('size').value=String(st.pt); } $('weight').value=st.weight;
 // ---- what's new: shown once after each update (change NEWS.id and the list with every release) ----
-const NEWS = { id:'2026-12-13b', items:[
+const NEWS = { id:'2026-12-13c', items:[
+  'جدول اختيارات: تحديد جدول في الشريحة يُقرأ فورًا بحجمه وعرضه، و⤓ يحوّل سؤالًا وخيارات متفرقة (نصوص وصور) مع Q الحمراء',
   'صورة داخل خلية الجدول (🖼): حدّد الصورة في الشريحة أو اخترها من ملف، والصف يكبر ليتسع لها. و🗑 يبدأ جدولًا جديدًا فارغًا',
   'جدول اختيارات و«صح وخطأ» (من القائمة ☰) بتصميم المذكرة: صورة واحدة تعدّلها لاحقًا بزر ✎، وتحويل جدول أو صورة جدول جاهزة بزر ⤓، وعرض أصغر، وQ بدل الرقم',
   'شكل فِن بثلاث مجموعات مقلوب (دائرة في الأعلى ودائرتان تحتها): أضف سطر مقلوب داخل فن{…}',
@@ -3422,7 +3423,7 @@ const TBL = (() => {
     // the question's mark: its red number «n.», or the booklet's red Q (the editor's own Q, set where the number goes)
     // a picture in a cell (a graph, a box plot…): at the cell's far end, centred; the writing keeps the rest of the cell, the row grows to fit it
     const IMV = 4, IMG = 8, pic = (key, inner, hasText) => { const im = T.img[key]; if (!im || !im.src) return null; const k = Math.min(1, (hasText ? inner*.6 : inner) / im.w); return { src: im.src, w: im.w*k, h: im.h*k }; };
-    const putPic = (p, x, w, y, h, m) => { if (p) o.images.push({ src: p.src, x: T.rtl ? x + m : x + w - m - p.w, y: y + (h - p.h)/2, w: p.w, h: p.h }); };
+    const putPic = (p, x, w, y, h, m, st) => { if (p) o.images.push({ src: p.src, x: st != null ? (T.rtl ? x + w - st - p.w : x + st) : T.rtl ? x + m : x + w - m - p.w, y: y + (h - p.h)/2, w: p.w, h: p.h }); };
     const ph = p => p ? p.h + 2*IMV : 0, pw = p => p ? p.w + IMG : 0;
     const isQ = T.mark === 'q', withQ = c => isQ && !/^\s*Q\b/.test(c || '') ? 'Q ' + (c || '') : c, IND = isQ ? 0 : QIND;
     let y = 0;
@@ -3433,14 +3434,14 @@ const TBL = (() => {
         const sx = T.rtl ? 2*TFL : 0, ax = T.rtl ? TFL : sw, bx = T.rtl ? 0 : sw + TFL; // the statement, أ next to it, ب at the far end
         cellBox(sx, y, sw, h, fill); cellBox(ax, y, TFL, h, fill); cellBox(bx, y, TFL, h, fill);
         const n = numOf(T.num); if (!isQ) num(n == null ? '' : (n + i) + '.', sx, sw, y, h, TFM);
-        place(b, sx, sw, y, h, TFM + IND); putPic(p, sx, sw, y, h, TFM);
+        place(b, sx, sw, y, h, TFM + IND); putPic(p, sx, sw, y, h, TFM, String(T.tf[i]||'').trim() ? null : TFM + IND);
         o.texts.push({ t: L[0], x: ax + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' }, { t: L[1], x: bx + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' });
         o.hits.push({ key: i, x: 0, y, w: TW, h, over: b.W - 2*b.pad > sw - 2*TFM - IND - pw(p) });
         y += h; }
     } else {
       const nc = T.lay === 'row' ? T.n : T.lay === 'grid' ? 2 : 1, nr = Math.ceil(T.n / nc), cw = TW / nc;
       const qp = pic('q', TW - 2*CM - IND, !!String(T.q||'').trim()), q = cell(withQ(T.q), al, TW - 2*CM - IND - pw(qp)), qh = Math.max(hgt(q), ph(qp));
-      cellBox(0, 0, TW, qh, QFILL); const nn = String(T.num||'').trim(); num(nn && !isQ ? nn + '.' : '', 0, TW, 0, qh, CM); place(q, 0, TW, 0, qh, CM + IND); putPic(qp, 0, TW, 0, qh, CM);
+      cellBox(0, 0, TW, qh, QFILL); const nn = String(T.num||'').trim(); num(nn && !isQ ? nn + '.' : '', 0, TW, 0, qh, CM); place(q, 0, TW, 0, qh, CM + IND); putPic(qp, 0, TW, 0, qh, CM, String(T.q||'').trim() ? null : CM + IND);
       o.hits.push({ key: 'q', x: 0, y: 0, w: TW, h: qh, over: q.W - 2*q.pad > TW - 2*CM - IND - pw(qp) }); y = qh;
       for (let r = 0; r < nr; r++){
         const row = [], pics = []; for (let c = 0; c < nc; c++){ const i = r*nc + c, p = i < T.n ? pic('c' + i, cw - 2*CM - CIND, !!String(T.ch[i]||'').trim()) : null; pics.push(p); row.push(i < T.n ? cell(T.ch[i], al, cw - 2*CM - CIND - pw(p)) : null); }
@@ -3448,7 +3449,7 @@ const TBL = (() => {
         row.forEach((b, c) => { const x = T.rtl ? TW - (c+1)*cw : c*cw; cellBox(x, y, cw, h, fill); if (!b) return; const i = r*nc + c;
           o.circles.push({ cx: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + h/2 });
           o.texts.push({ t: (T.ar ? LET.ar : LET.en)[i], x: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + h/2, f: 'let8', anchor: 'middle' });
-          place(b, x, cw, y, h, CM + CIND); putPic(pics[c], x, cw, y, h, CM); o.hits.push({ key: i, x, y, w: cw, h, over: b.W - 2*b.pad > cw - 2*CM - CIND - pw(pics[c]) }); });
+          place(b, x, cw, y, h, CM + CIND); putPic(pics[c], x, cw, y, h, CM, String(T.ch[i]||'').trim() ? null : CM + CIND); o.hits.push({ key: i, x, y, w: cw, h, over: b.W - 2*b.pad > cw - 2*CM - CIND - pw(pics[c]) }); });
         y += h; }
     }
     o.W = TW; o.H = y; return o;
