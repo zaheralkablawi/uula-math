@@ -436,7 +436,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
 
     <section class="panel" aria-label="المعاينة والنسخ">
             <div class="tblbox" id="tblBox" hidden>
-        <div class="tblbar"><span class="ibg"><button type="button" class="ib" data-kind="mcq" data-tip="Ⓐ جدول اختيارات" aria-label="جدول اختيارات"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="15" height="14" rx="1.5"/><path d="M2.5 7.5h15" /><circle cx="14" cy="12.3" r="2"/><path d="M6 12.3h4.5"/></svg></button><button type="button" class="ib" data-kind="tf" data-tip="✓✗ صح وخطأ" aria-label="صح وخطأ"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="15" height="14" rx="1.5"/><path d="M2.5 7.7h15M2.5 12.3h15M6 3v14M9.5 3v14"/></svg></button><button type="button" class="ib" id="tblFrom" data-tip="⤓ المحدد ← جدول (جدول، نصوص، أو صورة ✨)" aria-label="تحويل المحدد إلى جدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="11" width="15" height="6.5" rx="1.5"/><path d="M10 2.5v6.5M7 6l3 3 3-3M2.5 14.2h15"/></svg></button></span><button type="button" class="ib" data-lay="col" data-tip="☰ خيار في كل صف" aria-label="خيار في كل صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 6.5h14M3 10h14M3 13.5h14"/></svg></button><button type="button" class="ib" data-lay="row" data-tip="▥ كل الخيارات في صف" aria-label="كل الخيارات في صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M6.5 8v9M10 8v9M13.5 8v9"/></svg></button><button type="button" class="ib" data-lay="grid" data-tip="⊞ خياران في كل صف" aria-label="خياران في كل صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M3 12.5h14M10 8v9"/></svg></button><select id="tblW" data-tip="↔ عرض الجدول (سم)" aria-label="عرض الجدول"><option value="1">16.5 سم</option><option value="0.9">14.9</option><option value="0.8">13.2</option><option value="0.75">12.4</option><option value="0.7">11.6</option><option value="0.66">10.9</option><option value="0.6">9.9</option><option value="0.5">8.3</option></select><select id="tblN" data-tip="عدد الخيارات" aria-label="العدد"></select><button type="button" class="ib tbllet" id="tblLet" data-tip="أ ↔ a حروف الخيارات" aria-label="حروف الخيارات">أب</button><button type="button" class="ib" id="tblDir" data-tip="⇄ اتجاه الجدول" aria-label="اتجاه الجدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M12 4l3 3-3 3"/><path d="M16 13H5M8 10l-3 3 3 3"/></svg></button><button type="button" class="ib tblq" id="tblQ" data-tip="Q الحمراء بدل رقم السؤال" aria-label="Q بدل الرقم">Q</button><input id="tblNum" class="tblnum" dir="ltr" inputmode="numeric" data-tip="رقم السؤال" aria-label="رقم السؤال"><span class="tblwhere" id="tblWhere"></span><button type="button" class="ib" id="tblClr" data-tip="🗑 تنظيف الجدول" aria-label="تنظيف الجدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.5 5.5l.8 11a1.5 1.5 0 0 0 1.5 1.4h4.4a1.5 1.5 0 0 0 1.5-1.4l.8-11"/></svg></button><button type="button" class="ib" id="tblX" data-tip="✕ رجوع للمعادلة" aria-label="رجوع للمعادلة"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+        <div class="tblbar"><span class="ibg"><button type="button" class="ib" data-kind="mcq" data-tip="Ⓐ جدول اختيارات" aria-label="جدول اختيارات"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="15" height="14" rx="1.5"/><path d="M2.5 7.5h15" /><circle cx="14" cy="12.3" r="2"/><path d="M6 12.3h4.5"/></svg></button><button type="button" class="ib" data-kind="tf" data-tip="✓✗ صح وخطأ" aria-label="صح وخطأ"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="15" height="14" rx="1.5"/><path d="M2.5 7.7h15M2.5 12.3h15M6 3v14M9.5 3v14"/></svg></button><button type="button" class="ib" id="tblFrom" data-tip="⤓ المحدد ← جدول (جدول، نصوص، أو صورة ✨)" aria-label="تحويل المحدد إلى جدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="11" width="15" height="6.5" rx="1.5"/><path d="M10 2.5v6.5M7 6l3 3 3-3M2.5 14.2h15"/></svg></button></span><button type="button" class="ib" data-lay="col" data-tip="☰ خيار في كل صف" aria-label="خيار في كل صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 6.5h14M3 10h14M3 13.5h14"/></svg></button><button type="button" class="ib" data-lay="row" data-tip="▥ كل الخيارات في صف" aria-label="كل الخيارات في صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M6.5 8v9M10 8v9M13.5 8v9"/></svg></button><button type="button" class="ib" data-lay="grid" data-tip="⊞ خياران في كل صف" aria-label="خياران في كل صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M3 12.5h14M10 8v9"/></svg></button><select id="tblW" data-tip="↔ عرض الجدول (سم)" aria-label="عرض الجدول"><option value="1">16.5 سم</option><option value="0.9">14.9</option><option value="0.8">13.2</option><option value="0.75">12.4</option><option value="0.7">11.6</option><option value="0.66">10.9</option><option value="0.6">9.9</option><option value="0.5">8.3</option></select><select id="tblN" data-tip="عدد الخيارات" aria-label="العدد"></select><button type="button" class="ib tbllet" id="tblLet" data-tip="أ ↔ a حروف الخيارات" aria-label="حروف الخيارات">أب</button><button type="button" class="ib" id="tblDir" data-tip="⇄ اتجاه الجدول" aria-label="اتجاه الجدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M12 4l3 3-3 3"/><path d="M16 13H5M8 10l-3 3 3 3"/></svg></button><button type="button" class="ib tblq" id="tblQ" data-tip="Q الحمراء بدل رقم السؤال" aria-label="Q بدل الرقم">Q</button><input id="tblNum" class="tblnum" dir="ltr" inputmode="numeric" data-tip="رقم السؤال" aria-label="رقم السؤال"><span class="tblwhere" id="tblWhere"></span><button type="button" class="ib" id="tblImg" data-tip="🖼 صورة في الخلية (المحددة في الشريحة أو من ملف)" aria-label="صورة في الخلية"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="12" rx="1.5"/><circle cx="7.5" cy="8" r="1.3"/><path d="M3.5 14.5l4-4 3 3 2-2 4 3.5"/></svg></button><input type="file" id="tblImgFile" accept="image/*" hidden><button type="button" class="ib" id="tblClr" data-tip="🗑 جدول جديد فارغ" aria-label="تنظيف الجدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.5 5.5l.8 11a1.5 1.5 0 0 0 1.5 1.4h4.4a1.5 1.5 0 0 0 1.5-1.4l.8-11"/></svg></button><button type="button" class="ib" id="tblX" data-tip="✕ رجوع للمعادلة" aria-label="رجوع للمعادلة"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
         <canvas id="tblCv" data-tip="اضغط خلية ثم اكتبها في المربع (Tab = التالية)"></canvas>
         <div class="tblwarn" id="tblWarn" hidden>⚠ كتابة لا تتسع في خليتها: أضف سطرًا (Enter) أو كبّر العرض</div>
       </div>
@@ -3278,7 +3278,8 @@ st.darkBg=0; $('darkBg').setAttribute('aria-pressed','false'); // opens in the n
 st.strokeMul=1;
 { const opts=[...$('size').options].map(o=>+o.value); if (!opts.includes(st.pt)) st.pt=opts.reduce((a,b)=>Math.abs(b-st.pt)<Math.abs(a-st.pt)?b:a); $('size').value=String(st.pt); } $('weight').value=st.weight;
 // ---- what's new: shown once after each update (change NEWS.id and the list with every release) ----
-const NEWS = { id:'2026-12-13a', items:[
+const NEWS = { id:'2026-12-13b', items:[
+  'صورة داخل خلية الجدول (🖼): حدّد الصورة في الشريحة أو اخترها من ملف، والصف يكبر ليتسع لها. و🗑 يبدأ جدولًا جديدًا فارغًا',
   'جدول اختيارات و«صح وخطأ» (من القائمة ☰) بتصميم المذكرة: صورة واحدة تعدّلها لاحقًا بزر ✎، وتحويل جدول أو صورة جدول جاهزة بزر ⤓، وعرض أصغر، وQ بدل الرقم',
   'شكل فِن بثلاث مجموعات مقلوب (دائرة في الأعلى ودائرتان تحتها): أضف سطر مقلوب داخل فن{…}',
   'صورة ← معادلة بالذكاء الاصطناعي: زر ✨ من صورة، أو الصق الصورة. كل مستخدم بذكائه ومفتاحه (Claude، Gemini، ChatGPT، أو على الجهاز)، والمفاتيح مشتركة مع UULA Shapes',
@@ -3377,8 +3378,8 @@ const TBL = (() => {
   const NUMF = '"Calibri Light", Calibri, Carlito, "UULA Sans", sans-serif';
   const LET = { ar: ['أ','ب','ج','د','هـ','و'], en: ['a','b','c','d','e','f'] };
   const MAXTF = 20, blank = k => Array.from({ length: k }, () => '');
-  const def = () => ({ kind:'mcq', lay:'col', n:4, ar:true, rtl:true, num:'1', q:'', ch:blank(6), tn:5, tf:blank(MAXTF), wf:1, mark:'num' });
-  const fix = d => { const t = Object.assign(def(), d || {}); t.ch = (t.ch || []).concat(blank(6)).slice(0, 6); t.tf = (t.tf || []).concat(blank(MAXTF)).slice(0, MAXTF); return t; };
+  const def = () => ({ kind:'mcq', lay:'col', n:4, ar:true, rtl:true, num:'1', q:'', ch:blank(6), tn:5, tf:blank(MAXTF), wf:1, mark:'num', img:{} });
+  const fix = d => { const t = Object.assign(def(), d || {}); t.ch = (t.ch || []).concat(blank(6)).slice(0, 6); t.tf = (t.tf || []).concat(blank(MAXTF)).slice(0, MAXTF); t.img = t.img && typeof t.img === 'object' ? t.img : {}; return t; };
   let T = fix(load('aeq-tbl', {})), on = false, cur = 'q', stash = '', S = null;
   const keep = () => save('aeq-tbl', T);
   const numOf = s => { const n = parseInt(String(s||'').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), 10); return isFinite(n) ? n : null; };
@@ -3410,7 +3411,7 @@ const TBL = (() => {
   }
   // the drawing as a list of plain parts, used both for the canvas and for the SVG
   function scene(){
-    const o = { fills: [], edges: new Map(), texts: [], circles: [], boxes: [], hits: [] }, al = T.rtl ? 'right' : 'left';
+    const o = { fills: [], edges: new Map(), texts: [], circles: [], boxes: [], hits: [], images: [] }, al = T.rtl ? 'right' : 'left';
     const TW = TFULL * (+T.wf > .2 && +T.wf <= 1 ? +T.wf : 1); // a narrower table (room for a picture beside it): the cells get narrower, the writing keeps its size
     const edge = (x1,y1,x2,y2) => o.edges.set([x1,y1,x2,y2].map(v => v.toFixed(2)).join(), [x1,y1,x2,y2]);
     const cellBox = (x,y,w,h,fill) => { o.fills.push({ x, y, w, h, c: fill }); edge(x,y,x+w,y); edge(x,y+h,x+w,y+h); edge(x,y,x,y+h); edge(x+w,y,x+w,y+h); };
@@ -3419,34 +3420,41 @@ const TBL = (() => {
     const place = (b, x, w, y, h, ind) => o.boxes.push({ b, x: T.rtl ? x + w - ind - (b.W - b.pad) : x + ind - b.pad, y: y + (h - b.H)/2 });
     const num = (t, x, w, y, h, m) => { if (t) o.texts.push({ t, x: T.rtl ? x + w - m : x + m, cy: y + h/2, f: 'num', anchor: T.rtl ? 'end' : 'start' }); };
     // the question's mark: its red number «n.», or the booklet's red Q (the editor's own Q, set where the number goes)
+    // a picture in a cell (a graph, a box plot…): at the cell's far end, centred; the writing keeps the rest of the cell, the row grows to fit it
+    const IMV = 4, IMG = 8, pic = (key, inner, hasText) => { const im = T.img[key]; if (!im || !im.src) return null; const k = Math.min(1, (hasText ? inner*.6 : inner) / im.w); return { src: im.src, w: im.w*k, h: im.h*k }; };
+    const putPic = (p, x, w, y, h, m) => { if (p) o.images.push({ src: p.src, x: T.rtl ? x + m : x + w - m - p.w, y: y + (h - p.h)/2, w: p.w, h: p.h }); };
+    const ph = p => p ? p.h + 2*IMV : 0, pw = p => p ? p.w + IMG : 0;
     const isQ = T.mark === 'q', withQ = c => isQ && !/^\s*Q\b/.test(c || '') ? 'Q ' + (c || '') : c, IND = isQ ? 0 : QIND;
     let y = 0;
     if (T.kind === 'tf'){
       const sw = TW - 2*TFL, L = T.ar ? LET.ar : LET.en;
-      for (let i = 0; i < T.tn; i++){ const b = cell(withQ(T.tf[i]), al, TW - 2*TFL - 2*TFM - IND), h = hgt(b), fill = i % 2 ? '#FFFFFF' : '#F1F1F1';
+      for (let i = 0; i < T.tn; i++){ const inner = TW - 2*TFL - 2*TFM - IND, p = pic('t' + i, inner, !!String(T.tf[i]||'').trim());
+        const b = cell(withQ(T.tf[i]), al, inner - pw(p)), h = Math.max(hgt(b), ph(p)), fill = i % 2 ? '#FFFFFF' : '#F1F1F1';
         const sx = T.rtl ? 2*TFL : 0, ax = T.rtl ? TFL : sw, bx = T.rtl ? 0 : sw + TFL; // the statement, أ next to it, ب at the far end
         cellBox(sx, y, sw, h, fill); cellBox(ax, y, TFL, h, fill); cellBox(bx, y, TFL, h, fill);
         const n = numOf(T.num); if (!isQ) num(n == null ? '' : (n + i) + '.', sx, sw, y, h, TFM);
-        place(b, sx, sw, y, h, TFM + IND);
+        place(b, sx, sw, y, h, TFM + IND); putPic(p, sx, sw, y, h, TFM);
         o.texts.push({ t: L[0], x: ax + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' }, { t: L[1], x: bx + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' });
-        o.hits.push({ key: i, x: 0, y, w: TW, h, over: b.W - 2*b.pad > sw - 2*TFM - IND });
+        o.hits.push({ key: i, x: 0, y, w: TW, h, over: b.W - 2*b.pad > sw - 2*TFM - IND - pw(p) });
         y += h; }
     } else {
       const nc = T.lay === 'row' ? T.n : T.lay === 'grid' ? 2 : 1, nr = Math.ceil(T.n / nc), cw = TW / nc;
-      const q = cell(withQ(T.q), al, TW - 2*CM - IND), qh = hgt(q);
-      cellBox(0, 0, TW, qh, QFILL); const nn = String(T.num||'').trim(); num(nn && !isQ ? nn + '.' : '', 0, TW, 0, qh, CM); place(q, 0, TW, 0, qh, CM + IND);
-      o.hits.push({ key: 'q', x: 0, y: 0, w: TW, h: qh, over: q.W - 2*q.pad > TW - 2*CM - IND }); y = qh;
+      const qp = pic('q', TW - 2*CM - IND, !!String(T.q||'').trim()), q = cell(withQ(T.q), al, TW - 2*CM - IND - pw(qp)), qh = Math.max(hgt(q), ph(qp));
+      cellBox(0, 0, TW, qh, QFILL); const nn = String(T.num||'').trim(); num(nn && !isQ ? nn + '.' : '', 0, TW, 0, qh, CM); place(q, 0, TW, 0, qh, CM + IND); putPic(qp, 0, TW, 0, qh, CM);
+      o.hits.push({ key: 'q', x: 0, y: 0, w: TW, h: qh, over: q.W - 2*q.pad > TW - 2*CM - IND - pw(qp) }); y = qh;
       for (let r = 0; r < nr; r++){
-        const row = []; for (let c = 0; c < nc; c++){ const i = r*nc + c; row.push(i < T.n ? cell(T.ch[i], al, cw - 2*CM - CIND) : null); }
-        const h = Math.max(...row.map(b => b ? hgt(b) : ROWH)), fill = r % 2 ? '#F1F1F1' : '#FFFFFF';
+        const row = [], pics = []; for (let c = 0; c < nc; c++){ const i = r*nc + c, p = i < T.n ? pic('c' + i, cw - 2*CM - CIND, !!String(T.ch[i]||'').trim()) : null; pics.push(p); row.push(i < T.n ? cell(T.ch[i], al, cw - 2*CM - CIND - pw(p)) : null); }
+        const h = Math.max(...row.map((b, c) => b ? Math.max(hgt(b), ph(pics[c])) : ROWH)), fill = r % 2 ? '#F1F1F1' : '#FFFFFF';
         row.forEach((b, c) => { const x = T.rtl ? TW - (c+1)*cw : c*cw; cellBox(x, y, cw, h, fill); if (!b) return; const i = r*nc + c;
           o.circles.push({ cx: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + h/2 });
           o.texts.push({ t: (T.ar ? LET.ar : LET.en)[i], x: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + h/2, f: 'let8', anchor: 'middle' });
-          place(b, x, cw, y, h, CM + CIND); o.hits.push({ key: i, x, y, w: cw, h, over: b.W - 2*b.pad > cw - 2*CM - CIND }); });
+          place(b, x, cw, y, h, CM + CIND); putPic(pics[c], x, cw, y, h, CM); o.hits.push({ key: i, x, y, w: cw, h, over: b.W - 2*b.pad > cw - 2*CM - CIND - pw(pics[c]) }); });
         y += h; }
     }
     o.W = TW; o.H = y; return o;
   }
+  const imgs = new Map(); // the cells' pictures, loaded once; the preview is drawn again when one arrives
+  const imgEl = src => { let el = imgs.get(src); if (!el){ el = new Image(); el.onload = () => draw(); el.src = src; imgs.set(src, el); } return el; };
   const FONTS = { num: ['300 ' + FS + 'px ' + NUMF, FS, RED], let8: ['400 ' + LFS + 'px "UULA Sans"', LFS, '#000000'], let11: ['400 ' + FS + 'px "UULA Sans"', FS, '#000000'] };
   const baseY = t => { const [f, px] = FONTS[t.f], m = base(f, px); return t.cy + (m.a - m.d)/2; };
   // canvas (s = pixels per table px); sel: outline the cell being written (and too-wide writing)
@@ -3459,6 +3467,7 @@ const TBL = (() => {
       g.textAlign = t.anchor === 'middle' ? 'center' : t.anchor === 'end' ? 'right' : 'left'; g.fillText(t.t, m + t.x, m + baseY(t)); }
     g.textAlign = 'left'; g.direction = 'ltr';
     for (const x of o.boxes){ x.b.paint(g, m + x.x, m + x.y, s); g.setTransform(s,0,0,s,0,0); }
+    for (const im of o.images){ const el = imgEl(im.src); if (el.complete && el.naturalWidth) g.drawImage(el, m + im.x, m + im.y, im.w, im.h); }
     if (sel){ const hl = (h, c) => { g.strokeStyle = c; g.lineWidth = 3/s; g.strokeRect(m + h.x + 1.5/s, m + h.y + 1.5/s, h.w - 3/s, h.h - 3/s); };
       o.hits.forEach(h => { if (h.over) hl(h, '#e8590c'); }); const c = o.hits.find(h => h.key === cur); if (c) hl(c, '#2f6fde'); }
   }
@@ -3469,25 +3478,35 @@ const TBL = (() => {
     for (const c of o.circles) out.push(`<circle cx="${n(m+c.cx)}" cy="${n(m+c.cy)}" r="${n(CIRD/2)}" fill="none" stroke="#000000" stroke-width="${n(BW)}"/>`);
     for (const t of o.texts){ const [, px, clr] = FONTS[t.f], num = t.f === 'num';
       out.push(`<text x="${n(m+t.x)}" y="${n(m+baseY(t))}" font-family="${num ? 'Calibri Light, Calibri, Carlito, UULA Sans' : 'UULA Sans'}"${num ? ' font-weight="300"' : ''} font-size="${n(px)}" fill="${clr}" direction="ltr" text-anchor="${t.anchor}">${esc(t.t)}</text>`); }
+    for (const im of o.images) out.push(`<image x="${n(m+im.x)}" y="${n(m+im.y)}" width="${n(im.w)}" height="${n(im.h)}" preserveAspectRatio="none" href="${im.src}"/>`);
     for (const x of o.boxes) out.push(`<g transform="translate(${n(m+x.x)} ${n(m+x.y)})">${x.b.svg}</g>`);
     const W = o.W + BW, H = o.H + BW;
     return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${n(W*.75)}pt" height="${n(H*.75)}pt" viewBox="0 0 ${n(W)} ${n(H)}" direction="ltr">${out.join('')}</svg>`, W, H };
   }
   // the finished picture: SVG + PNG (×6) and its size in px
   async function build(){
-    const o = scene(), { svg, W, H } = toSVG(o);
+    let o = scene(); if (o.images.length){ await Promise.all(o.images.map(im => imgEl(im.src).decode().catch(() => {}))); o = scene(); }
+    const { svg, W, H } = toSVG(o);
     const cv = document.createElement('canvas'), k = st.scale; cv.width = Math.ceil(W*k); cv.height = Math.ceil(H*k);
     paint(boldify(cv.getContext('2d')), k, o, false);
-    const blob = await new Promise(r => cv.toBlob(r, 'image/png')).then(b => withMeta(b, ''));
-    return { svg, blob, W, H };
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png')).then(b => withMeta(b, '')).then(b => withText(b, TKEY, JSON.stringify(T)));
+    return { svg: o.images.length ? null : svg, blob, W, H }; // with pictures: PNG only (the pictures and the whole table ride inside it)
   }
+  // the table's data inside its own PNG (pictures too), for «تعديل» when the slide's tag holds the table without its pictures
+  const TKEY = 'ArabicTbl';
+  async function withText(blob, key, text){ const buf = new Uint8Array(await blob.arrayBuffer()), c = pngChunk('tEXt', new TextEncoder().encode(key + '\0' + b64u(text)));
+    const out = new Uint8Array(buf.length + c.length); out.set(buf.subarray(0, 33), 0); out.set(c, 33); out.set(buf.subarray(33), 33 + c.length); return new Blob([out], { type:'image/png' }); }
+  async function readText(blob){ try { const b = new Uint8Array(await blob.arrayBuffer()); if (b[1] !== 0x50) return null; const dv = new DataView(b.buffer); let p = 8;
+    while (p + 8 < b.length){ const len = dv.getUint32(p), type = String.fromCharCode(...b.subarray(p+4, p+8));
+      if (type === 'tEXt'){ const t = new TextDecoder('latin1').decode(b.subarray(p+8, p+8+len)), z = t.indexOf('\0'); if (t.slice(0, z) === TKEY) return JSON.parse(ub64(t.slice(z+1))); }
+      if (type === 'IEND') break; p += 12 + len; } } catch(e){} return null; }
   // ----- the panel (☰ «جدول اختيارات»): it takes the place of the preview; the cell being written is in the writing box -----
   const box = $('tblBox'), cv = $('tblCv');
   const L = () => T.ar ? LET.ar : LET.en;
   function draw(){ if (!on) return; S = scene();
     const s = Math.max(1, (cv.clientWidth || 300) / (TFULL + BW)) * (window.devicePixelRatio || 1);
     cv.width = Math.ceil((S.W + BW) * s); cv.height = Math.ceil((S.H + BW) * s);
-    paint(boldify(cv.getContext('2d')), s, S, true);
+    paint(boldify(cv.getContext('2d')), s, S, true); $('tblImg').setAttribute('aria-pressed', String(!!T.img[imgKey()]));
     const n = numOf(T.num);
     $('tblWhere').textContent = T.kind === 'tf' ? 'العبارة ' + (n == null ? cur + 1 : n + cur) : cur === 'q' ? 'السؤال' : 'الخيار ' + L()[cur];
     $('tblWarn').hidden = !S.hits.some(h => h.over); }
@@ -3497,7 +3516,7 @@ const TBL = (() => {
     const sel = $('tblN'), lo = T.kind === 'tf' ? 1 : 2, hi = T.kind === 'tf' ? MAXTF : 6;
     sel.replaceChildren(...Array.from({ length: hi - lo + 1 }, (_, i) => new Option(String(lo + i))));
     sel.value = String(T.kind === 'tf' ? T.tn : T.n); sel.dataset.tip = T.kind === 'tf' ? 'عدد العبارات' : 'عدد الخيارات';
-    $('tblW').value = String(T.wf || 1); $('tblLet').textContent = T.ar ? 'أب' : 'ab'; $('tblDir').setAttribute('aria-pressed', String(!T.rtl)); $('tblNum').value = T.num || ''; $('tblQ').setAttribute('aria-pressed', String(T.mark === 'q')); $('tblNum').hidden = T.mark === 'q'; }
+    $('tblW').value = String(T.wf || 1); $('tblLet').textContent = T.ar ? 'أب' : 'ab'; $('tblDir').setAttribute('aria-pressed', String(!T.rtl)); $('tblNum').value = T.num || ''; $('tblQ').setAttribute('aria-pressed', String(T.mark === 'q')); $('tblImg').setAttribute('aria-pressed', String(!!T.img[imgKey()])); $('tblNum').hidden = T.mark === 'q'; }
   const keys = () => T.kind === 'tf' ? Array.from({ length: T.tn }, (_, i) => i) : ['q', ...Array.from({ length: T.n }, (_, i) => i)];
   const get = c => T.kind === 'tf' ? T.tf[c] : c === 'q' ? T.q : T.ch[c];
   function pick(c){ if (!keys().includes(c)) c = keys()[0]; cur = c;
@@ -3511,6 +3530,7 @@ const TBL = (() => {
     src.setRangeText(stash, 0, src.value.length, 'end'); snap(true); schedule(); if (window.__tblClosed) window.__tblClosed(); }
   // after inserting: a new empty table, numbered on
   function next(){ const n = numOf(T.num);
+    T.img = {};
     if (T.kind === 'tf'){ T.tf = blank(MAXTF); if (n != null) T.num = String(n + T.tn); }
     else { T.q = ''; T.ch = blank(6); if (n != null) T.num = String(n + 1); }
     keep(); bar(); pick(keys()[0]); }
@@ -3527,23 +3547,37 @@ const TBL = (() => {
   $('tblQ').addEventListener('click', () => { T.mark = T.mark === 'q' ? 'num' : 'q'; keep(); bar(); draw(); });
   $('tblNum').addEventListener('input', () => { T.num = $('tblNum').value.trim(); keep(); draw(); });
   $('tblX').addEventListener('click', close);
-  // 🗑 empty every cell (the layout, width, letters and number stay); pressed again within 6 s it brings them back
+  // 🗑 a fresh empty default table (kind, letters and direction stay; pictures and the edit link go); pressed again within 6 s it brings everything back
   let undo = null, undoT = 0; const clr = $('tblClr'), clrTip = clr.dataset.tip, clrSvg = clr.innerHTML;
   const unarm = () => { undo = null; clr.innerHTML = clrSvg; clr.dataset.tip = clrTip; clr.classList.remove('armed'); };
   clr.addEventListener('click', () => {
-    if (undo){ Object.assign(T, undo); unarm(); keep(); pick(keys()[0]); return; }
-    undo = { q: T.q, ch: T.ch.slice(), tf: T.tf.slice() }; T.q = ''; T.ch = blank(6); T.tf = blank(MAXTF); keep(); pick(keys()[0]);
+    if (undo){ const link = undo.__link; delete undo.__link; T = fix(undo); unarm(); keep(); bar(); pick(keys()[0]); if (link && window.__tblRelink) window.__tblRelink(link); return; }
+    undo = JSON.parse(JSON.stringify(T)); const link = window.__tblLink ? window.__tblLink() : null; undo.__link = link;
+    T = fix({ kind: T.kind, lay: T.lay, ar: T.ar, rtl: T.rtl }); if (window.__tblClosed) window.__tblClosed(); keep(); bar(); pick(keys()[0]); // a fresh table: default size, number 1, no pictures, not tied to an old one
     clr.innerHTML = '↶'; clr.dataset.tip = '↶ تراجع عن التنظيف'; clr.classList.add('armed'); clearTimeout(undoT); undoT = setTimeout(unarm, 6000); });
   $('tblFrom').addEventListener('click', () => { if (window.__tblFromSel) window.__tblFromSel(); else $('ocrFile').click(); });
   // Tab / ⇧Tab: next / previous cell
   src.addEventListener('keydown', e => { if (!on || e.key !== 'Tab' || e.altKey || e.metaKey || e.ctrlKey) return;
     if (!e.shiftKey && $('sugg') && $('sugg').offsetParent && $('sugg').children.length) return; // Tab still takes a suggestion
     e.preventDefault(); const order = keys(), i = order.indexOf(cur); pick(order[(i + (e.shiftKey ? order.length - 1 : 1)) % order.length]); }, true);
+  // 🖼 a picture in the cell being written: the picture selected on the slide, else a file; pressed on a cell that has one, it takes it away
+  const imgKey = () => T.kind === 'tf' ? 't' + cur : cur === 'q' ? 'q' : 'c' + cur;
+  const setImg = (src, w, h) => { const k = 240 / Math.max(w, 1); T.img[imgKey()] = { src, w: w > 240 ? 240 : w, h: w > 240 ? h*k : h }; keep(); bar(); draw(); }; // at most 180 pt wide at first
+  const fileImg = $('tblImgFile');
+  fileImg.addEventListener('change', () => { const f = fileImg.files[0]; fileImg.value = ''; if (!f) return; const r = new FileReader();
+    r.onload = () => { const im = new Image(); im.onload = () => setImg(String(r.result), im.naturalWidth*.75*4/3, im.naturalHeight*.75*4/3); im.src = String(r.result); }; r.readAsDataURL(f); });
+  $('tblImg').addEventListener('click', async () => {
+    if (T.img[imgKey()]){ delete T.img[imgKey()]; keep(); bar(); draw(); return; }
+    const got = window.__tblSlidePic ? await window.__tblSlidePic().catch(() => null) : null; // {src, w, h} in px
+    if (got) return setImg(got.src, got.w, got.h);
+    fileImg.click(); });
   // outside Office: «نسخ الصورة» copies the table
   $('copyImg').addEventListener('click', async e => { if (!on) return; e.stopImmediatePropagation();
     try { const { blob } = await build(); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); flash('نُسخ الجدول.'); } catch(er){ flash('تعذّر النسخ.', false); } }, true);
   new ResizeObserver(() => draw()).observe(cv);
-  return { get on(){ return on; }, open, close, next, build, data: () => JSON.parse(JSON.stringify(T)), draw };
+  return { get on(){ return on; }, open, close, next, build, data: () => JSON.parse(JSON.stringify(T)), draw, readText,
+    // for the slide's tag: the table without its pictures (they ride inside the PNG)
+    tagData: () => { const d = JSON.parse(JSON.stringify(T)); for (const k in d.img) d.img[k] = { w: d.img[k].w, h: d.img[k].h }; return d; } };
 })();
 window.__tbl = TBL;
 src.value = load('aeq-draft', null) ?? EXAMPLES[2][1];
