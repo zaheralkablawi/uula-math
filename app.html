@@ -4344,7 +4344,7 @@ if (window.Office) Office.onReady(info => {
     const off = xf && kidsOf(xf, 'off')[0], ext = xf && kidsOf(xf, 'ext')[0];
     return off && ext ? { left: +off.getAttribute('x')/E, top: +off.getAttribute('y')/E, width: +ext.getAttribute('cx')/E, height: +ext.getAttribute('cy')/E, xf } : null; }
   // shapes holding equations sit inside mc:AlternateContent (mc:Choice): take the shape itself
-  const shapesIn = par => [...par.children].flatMap(c => c.localName === 'AlternateContent' ? [...((kidsOf(c, 'Choice')[0] || kidsOf(c, 'Fallback')[0] || c).children)] : [c]).filter(c => /^(sp|pic|graphicFrame|grpSp)$/.test(c.localName));
+  const shapesIn = par => [...par.children].flatMap(c => c.localName === 'AlternateContent' ? [...((kidsOf(c, 'Choice')[0] || kidsOf(c, 'Fallback')[0] || c).children)] : [c]).filter(c => /^(sp|pic|graphicFrame|grpSp|cxnSp)$/.test(c.localName));
   const nvOf = el => { const nv = [...el.children].find(c => /^nv/.test(c.localName)); return nv && kidsOf(nv, 'cNvPr')[0]; };
   // the shapes inside a group, with their place on the slide
   function flatten(el, g){ if (el.localName !== 'grpSp') return [{ el, g }];
@@ -4392,6 +4392,12 @@ if (window.Office) Office.onReady(info => {
       const hit = tops.find(x => x.nv && String(x.nv.getAttribute('id')) === String(s.id) && x.nv.getAttribute('name') === s.name)
         || tops.filter(x => x.nv && x.nv.getAttribute('name') === s.name).sort((a,b) => near(a.g, s) - near(b.g, s))[0] || tops.slice().sort((a,b) => near(a.g, s) - near(b.g, s))[0];
       if (!hit || near(hit.g, s) > 40) continue;
+      // a group that mixes writing with a drawing (a number line of arrows, a figure…) and has no letter circles: one picture in its cell, as it looks
+      if (hit.el.localName === 'grpSp'){ const parts = flatten(hit.el, hit.g).map(x => x.el), txtOf = e => [...e.getElementsByTagNameNS(AN, 't')].map(t => t.textContent).join('').trim();
+        const prst = e => { const g = e.getElementsByTagNameNS(AN, 'prstGeom')[0]; return g ? g.getAttribute('prst') : ''; };
+        const drawn = parts.some(e => e.localName === 'cxnSp' || (e.localName === 'sp' && !txtOf(e) && !/^(rect)?$/.test(prst(e)))); // lines, arrows, dots
+        const circles = parts.some(e => e.localName === 'sp' && /ellipse/.test(prst(e)) && txtOf(e).length && txtOf(e).length <= 2);
+        if (drawn && !circles && !parts.some(e => e.localName === 'graphicFrame' && tableRows(e, hit.g))){ const src = await shapePng(s.id, hit.g.width); if (src){ loosePics.push({ el: hit.el, g: hit.g, s, src, group: true }); continue; } } } // no picture of it: its parts one by one
       for (const { el, g } of flatten(hit.el, hit.g)){
         if (el.localName === 'graphicFrame'){ const t = tableRows(el, g); if (t) tables.push(Object.assign(t, { g })); else loosePics.push({ el, g, s, top: hit.el === el }); continue; }
         if (el.localName === 'pic'){ const ids = [...el.getElementsByTagNameNS('*','svgBlip'), ...el.getElementsByTagNameNS('*','blip')].map(b => b.getAttribute('r:embed') || b.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed')).filter(Boolean);
@@ -4402,7 +4408,7 @@ if (window.Office) Office.onReady(info => {
         if (geom && /ellipse/.test(geom.getAttribute('prst')) && txt.length <= 2){ if (txt) items.push(Object.assign({ el, sub: 0, mark: txt }, g)); continue; } // a drawn letter circle
         ps.forEach((p, i) => { const code = OMML.paraLine(p); if (code) items.push(Object.assign({ el, sub: i, code, bu: paraNum(p) }, g)); }); } }
     const ids = info.shs.map(s => s.id), L = Math.min(...info.shs.map(s => s.left)), T = Math.min(...info.shs.map(s => s.top)), R = Math.max(...info.shs.map(s => s.left + s.width));
-    const out = { slide: info.slide, ids, box: { left: L, top: T, width: R - L }, pics: plainPics.length && !tables.length && !items.length };
+    const out = { slide: info.slide, ids, box: { left: L, top: T, width: R - L }, pics: plainPics.length && !tables.length && !items.length && !loosePics.some(lp => lp.group) };
     const tblPicEls = new Set(plainPics.map(x => x.el)); // selected plain pictures on a table: taken by the scan of the table below
     let d = null;
     if (tables.length){ const t = tables[0], rtl = isAr(t.rows.map(r => r.cells.map(c => c.code).join(' ')).join(' ')) || !t.rows.length;
@@ -4444,10 +4450,10 @@ if (window.Office) Office.onReady(info => {
       // the letter circles drawn over the table go with it
       const tb = t.g, inT = s => { const cx = s.left + s.width/2, cy = s.top + s.height/2; return cx > tb.left && cx < tb.left + tb.width && cy > tb.top && cy < tb.top + tb.height; };
       for (const s of info.all) if (!ids.includes(s.id) && s.width < 24 && s.height < 24 && /choice circle|oval|ellipse|بيضاوي/i.test(s.name || '') && inT(s)) out.ids.push(s.id);
-    } else if (items.length){
+    } else if (items.length || loosePics.some(lp => lp.group)){
       for (const lp of loosePics){ const g = lp.g, small = g.width <= 24 && g.height <= 24 && Math.abs(g.width - g.height) < 6;
-        if (small){ items.push(Object.assign({ el: lp.el, sub: 0, mark: '?', tiny: true }, g)); continue; } // Q or a drawn letter: told apart below
-        let src = lp.top ? await shapePng(lp.s.id, g.width) : null;
+        if (small && !lp.group){ items.push(Object.assign({ el: lp.el, sub: 0, mark: '?', tiny: true }, g)); continue; } // Q or a drawn letter: told apart below
+        let src = lp.src || (lp.top ? await shapePng(lp.s.id, g.width) : null);
         if (!src && lp.ids) for (const r of lp.ids){ const tg = target(r); if (!tg || !/\.(png|jpe?g|gif)$/i.test(tg)) continue; const by = await zipRef.bytes(tg); if (!by) continue;
           let bin = ''; for (let k = 0; k < by.length; k += 32768) bin += String.fromCharCode.apply(null, by.subarray(k, k + 32768));
           src = 'data:image/' + (/png$/i.test(tg) ? 'png' : /gif$/i.test(tg) ? 'gif' : 'jpeg') + ';base64,' + btoa(bin); break; }
@@ -4465,7 +4471,7 @@ if (window.Office) Office.onReady(info => {
       for (const x of seq){
         if (x.mark){ open = { code: '', row: x.row, el: null }; ch.push(open); if (ar == null && x.mark !== '?') ar = isAr(x.mark); continue; }
         if (x.img){ if (open && !open.code && !open.img){ open.img = x.img; open.el = x.el; continue; }
-          if (!ch.length && !qImg && (q.length || !marks)){ qImg = x.img; continue; }
+          if (!ch.length && !qImg){ qImg = x.img; continue; } // before the first choice: the question's picture
           open = { code: '', img: x.img, row: x.row, el: x.el }; ch.push(open); continue; }
         let c = x.code, start = false; const sm = stripMark(c);
         if (sm.code !== c || (x.bu && x.bu.alpha)){ start = true; c = sm.code; if (sm.en || (x.bu && x.bu.alpha && x.bu.en)) ar = false; else if (ar == null) ar = true; }
