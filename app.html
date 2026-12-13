@@ -3415,7 +3415,9 @@ const TBL = (() => {
     try { Object.assign(st, mine);
       if (maxW && c.trim()) try { c = wrap(c, maxW, x => render(x, new SvgCtx()).W - FS*.6); } catch(e){}
       const sv = new SvgCtx(); const { W, H } = render(c, sv);
-      return { W, H, pad: FS*.3, svg: sv.out.join(''), paint(g, x, y, s){ Object.assign(st, mine); g.save(); g.setTransform(s,0,0,s,x*s,y*s); try { render(c, g); } finally { g.restore(); Object.assign(st, k); } } };
+      const svg = sv.out.join(''); let bl = null; // the first line's baseline: the highest baseline of writing at full size
+      for (const m of svg.matchAll(/<text[^>]*?\sy="([\d.]+)"[^>]*?font-size="([\d.]+)"/g)) if (Math.abs(+m[2] - FS) < .2 && (bl == null || +m[1] < bl)) bl = +m[1];
+      return { W, H, pad: FS*.3, bl, svg, paint(g, x, y, s){ Object.assign(st, mine); g.save(); g.setTransform(s,0,0,s,x*s,y*s); try { render(c, g); } finally { g.restore(); Object.assign(st, k); } } };
     } catch(e){ return { W: FS, H: FS*1.6, pad: FS*.3, svg: '', paint(){} }; }
     finally { Object.assign(st, k); }
   }
@@ -3429,7 +3431,7 @@ const TBL = (() => {
     const L1 = (() => { const c = cell('س', al); return c.H - 2*c.pad; })(); // one line of writing
     // content box placed so its writing starts `ind` from the cell's start edge (right in rtl), centred in the row
     const place = (b, x, w, y, h, ind) => o.boxes.push({ b, x: T.rtl ? x + w - ind - (b.W - b.pad) : x + ind - b.pad, y: y + (h - b.H)/2 });
-    const num = (t, x, w, y, h, m, b) => { if (t && T.rtl) t = t.replace(/^(.*)\.$/, '.$1'); /* Arabic: read from the right, 9 then the dot (as in the booklet) */ if (t) o.texts.push({ t, x: T.rtl ? x + w - m : x + m, cy: b && b.H - 2*b.pad > L1*1.4 ? y + (h - b.H)/2 + b.pad + L1/2 : y + h/2, f: 'num', anchor: T.rtl ? 'end' : 'start' }); };
+    const num = (t, x, w, y, h, m, b) => { if (t && T.rtl) t = t.replace(/^(.*)\.$/, '.$1'); /* Arabic: read from the right, 9 then the dot (as in the booklet) */ if (t) o.texts.push({ t, x: T.rtl ? x + w - m : x + m, cy: b && b.H - 2*b.pad > L1*1.4 ? y + (h - b.H)/2 + b.pad + L1/2 : y + h/2, by: b && b.bl != null ? y + (h - b.H)/2 + b.bl : null, f: 'num', anchor: T.rtl ? 'end' : 'start' }); };
     // the question's mark: its red number «n.», or the booklet's red Q (the editor's own Q, set where the number goes)
     // a picture in a cell (a graph, a box plot…): at the cell's far end, centred; the writing keeps the rest of the cell, the row grows to fit it
     const IMV = 4, IMG = 8, pic = (key, inner, hasText) => { const im = T.img[key]; if (!im || !im.src) return null; const k = Math.min(1, (hasText ? inner*.6 : inner) / im.w); return { src: im.src, w: im.w*k, h: im.h*k }; };
@@ -3467,7 +3469,7 @@ const TBL = (() => {
   const imgs = new Map(); // the cells' pictures, loaded once; the preview is drawn again when one arrives
   const imgEl = src => { let el = imgs.get(src); if (!el){ el = new Image(); el.onload = () => draw(); el.src = src; imgs.set(src, el); } return el; };
   const FONTS = { num: ['300 ' + FS + 'px ' + NUMF, FS, RED], let8: ['400 ' + LFS + 'px "UULA Sans"', LFS, '#000000'], let11: ['400 ' + FS + 'px "UULA Sans"', FS, '#000000'] };
-  const baseY = t => { const [f, px] = FONTS[t.f], m = base(f, px); return t.cy + (m.a - m.d)/2; };
+  const baseY = t => { if (t.by != null) return t.by; const [f, px] = FONTS[t.f], m = base(f, px); return t.cy + (m.a - m.d)/2; };
   // canvas (s = pixels per table px); sel: outline the cell being written (and too-wide writing)
   function paint(g, s, o, sel){
     const m = BW/2; g.setTransform(s,0,0,s,0,0); g.clearRect(0, 0, o.W + BW + 1, o.H + BW + 1);
