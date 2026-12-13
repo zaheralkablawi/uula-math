@@ -3388,7 +3388,7 @@ const TBL = (() => {
   const NUMF = '"Calibri Light", Calibri, Carlito, "UULA Sans", sans-serif';
   const LET = { ar: ['أ','ب','ج','د','هـ','و'], en: ['a','b','c','d','e','f'] };
   const MAXTF = 20, blank = k => Array.from({ length: k }, () => '');
-  const def = () => ({ kind:'mcq', lay:'col', n:4, ar:true, rtl:true, num:'1', q:'', ch:blank(6), tn:5, tf:blank(MAXTF), wf:1, mark:'num', img:{} });
+  const def = () => ({ kind:'mcq', lay:'col', n:4, ar:true, rtl:true, num:'1', q:'', ch:blank(6), tn:1, tf:blank(MAXTF), wf:1, mark:'num', img:{} }); // a new true/false table starts with one row (طلب زاهر)
   const fix = d => { const t = Object.assign(def(), d || {}); t.ch = (t.ch || []).concat(blank(6)).slice(0, 6); t.tf = (t.tf || []).concat(blank(MAXTF)).slice(0, MAXTF); t.img = t.img && typeof t.img === 'object' ? t.img : {}; return t; };
   let T = fix(load('aeq-tbl', {})), on = false, cur = 'q', stash = '', S = null;
   const keep = () => save('aeq-tbl', T);
@@ -3541,14 +3541,14 @@ const TBL = (() => {
   // after inserting: a new empty table, numbered on
   function next(){ const n = numOf(T.num);
     T.img = {};
-    if (T.kind === 'tf'){ T.tf = blank(MAXTF); if (n != null) T.num = String(n + T.tn); }
+    if (T.kind === 'tf'){ T.tf = blank(MAXTF); if (n != null) T.num = String(n + T.tn); T.tn = 1; }
     else { T.q = ''; T.ch = blank(6); if (n != null) T.num = String(n + 1); }
     keep(); bar(); pick(keys()[0]); }
   window.__tblSync = text => { if (!on) return false; if (T.kind === 'tf') T.tf[cur] = text; else if (cur === 'q') T.q = text; else T.ch[cur] = text; keep(); draw(); return true; };
   cv.addEventListener('click', e => { if (!S) return; const r = cv.getBoundingClientRect(), k = (S.W + BW) / r.width;
     const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, h = S.hits.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
     if (h) pick(h.key); });
-  box.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { if (T.kind === b.dataset.kind) return; T.kind = b.dataset.kind; keep(); bar(); pick(keys()[0]); }));
+  box.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { if (T.kind === b.dataset.kind) return; T.kind = b.dataset.kind; if (T.kind === 'tf' && !T.tf.some(c => String(c||'').trim()) && !Object.keys(T.img||{}).some(k => k[0] === 't')) T.tn = 1; /* creating: one row */ keep(); bar(); pick(keys()[0]); }));
   box.querySelectorAll('[data-lay]').forEach(b => b.addEventListener('click', () => { T.lay = b.dataset.lay; keep(); bar(); draw(); }));
   $('tblN').addEventListener('change', () => { if (T.kind === 'tf') T.tn = +$('tblN').value; else T.n = +$('tblN').value; keep(); if (!keys().includes(cur)) pick(keys()[0]); else draw(); });
   $('tblW').addEventListener('change', () => { T.wf = +$('tblW').value; keep(); draw(); });
