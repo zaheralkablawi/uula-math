@@ -244,6 +244,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
 .about{font-size:.88rem;line-height:1.7}.about .ab-head{display:flex;align-items:center;gap:10px;justify-content:center;margin:2px 0 10px}.about .ab-head img{width:40px;height:40px}.about .ab-head div{line-height:1.25}.about .ab-head b{display:block;font-size:1.05rem}.about .ab-head span{color:var(--muted);font-size:.8rem}.about p{margin:6px 0}.about ul{margin:6px 0;padding-inline-start:1.2em}.about .ab-foot{text-align:center;color:var(--muted);font-size:.8rem;margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 .airow{display:inline-flex;align-items:center;gap:4px;margin-inline-start:auto}.airow .mini{gap:4px}#aiQuick{width:auto;max-width:150px;height:28px;min-height:28px;font-size:.74rem;color:var(--muted)}
 .aibox{display:grid;gap:8px;max-width:440px}.aibox .fld{display:grid;gap:3px;font-size:.8rem;color:var(--muted)}.aibox .in{display:flex;gap:4px}.aibox input{flex:1;min-width:0;height:30px;font:inherit;font-size:.82rem;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink)}.aibox .actions{justify-content:flex-start}#setMsg.bad{color:var(--warn)}#setMsg.good{color:var(--ok)}
+.tblbox{display:grid;gap:6px}.tblbox[hidden]{display:none!important}.tblbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.tblbar .ib[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}.tblbar select{width:auto;height:28px;min-height:28px;padding:0 4px;font-size:.85rem}.tbllet{width:auto;padding:0 6px;font:700 13px "UULA Sans",sans-serif}.tblnum{width:38px;height:28px;box-sizing:border-box;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:#e00000;font:600 13px -apple-system,"Segoe UI",sans-serif;text-align:center}.tblwhere{margin-inline-start:auto;font-size:.75rem;color:var(--muted)}#tblCv{width:100%;display:block;cursor:pointer;background:#fff;border-radius:4px}.tblwarn{font-size:.75rem;color:#b45309}
 </style>
 
 <div class="wrap">
@@ -252,6 +253,8 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
     <div class="appmenu">
       <button type="button" class="ib" id="menuBtn" aria-haspopup="true" aria-expanded="false" data-tip="القائمة" aria-label="القائمة"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h12M4 10h12M4 14h12"/></svg></button>
       <div class="menu" id="appMenu" role="menu" hidden>
+        <button type="button" role="menuitem" data-act="tbl">جدول اختيارات</button>
+        <div class="msep"></div>
         <button type="button" role="menuitem" data-act="help">تعليمات الكتابة</button>
         <button type="button" role="menuitem" data-act="keys">اختصارات لوحة المفاتيح</button>
         <button type="button" role="menuitem" data-act="news">ما الجديد</button>
@@ -432,7 +435,12 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
     </section>
 
     <section class="panel" aria-label="المعاينة والنسخ">
-            <div class="sheetbox" id="sheet"><img id="out" alt="المعادلة" draggable="true"></div>
+            <div class="tblbox" id="tblBox" hidden>
+        <div class="tblbar"><button type="button" class="ib" data-lay="col" data-tip="☰ خيار في كل صف" aria-label="خيار في كل صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 6.5h14M3 10h14M3 13.5h14"/></svg></button><button type="button" class="ib" data-lay="row" data-tip="▥ كل الخيارات في صف" aria-label="كل الخيارات في صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M6.5 8v9M10 8v9M13.5 8v9"/></svg></button><button type="button" class="ib" data-lay="grid" data-tip="⊞ خياران في كل صف" aria-label="خياران في كل صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M3 12.5h14M10 8v9"/></svg></button><select id="tblN" data-tip="عدد الخيارات" aria-label="عدد الخيارات"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select><button type="button" class="ib tbllet" id="tblLet" data-tip="أ ↔ a حروف الخيارات" aria-label="حروف الخيارات">أب</button><button type="button" class="ib" id="tblDir" data-tip="⇄ اتجاه الجدول" aria-label="اتجاه الجدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M12 4l3 3-3 3"/><path d="M16 13H5M8 10l-3 3 3 3"/></svg></button><input id="tblNum" class="tblnum" dir="ltr" inputmode="numeric" data-tip="رقم السؤال" aria-label="رقم السؤال"><span class="tblwhere" id="tblWhere"></span><button type="button" class="ib" id="tblX" data-tip="✕ رجوع للمعادلة" aria-label="رجوع للمعادلة"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+        <canvas id="tblCv" data-tip="اضغط خلية ثم اكتبها في المربع (Tab = التالية)"></canvas>
+        <div class="tblwarn" id="tblWarn" hidden>⚠ كتابة أعرض من خليتها: أضف سطرًا (Enter)</div>
+      </div>
+      <div class="sheetbox" id="sheet"><img id="out" alt="المعادلة" draggable="true"></div>
       <div class="actions">
         <button class="btn primary iconbtn" id="copyImg" type="button" title="نسخ الصورة (⌘⇧C)" aria-label="نسخ الصورة"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10.5" height="10.5" rx="2"/><path d="M7 15l2.6-2.8 2 2 1.6-1.6 2.3 2.4"/><circle cx="14" cy="10" r=".9" fill="currentColor"/><path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/></svg></button>
         <button class="ib" id="darkBg" type="button" aria-pressed="false" title="خلفية داكنة" aria-label="خلفية داكنة"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
@@ -1994,7 +2002,7 @@ function update(){
     curBlobPromise = new Promise(res => canvas.toBlob(b => res(b), 'image/png')).then(b => withMeta(b, s));
     curBlobPromise.then(b => { if (pngUrl) URL.revokeObjectURL(pngUrl); pngUrl = URL.createObjectURL(b); out.src = pngUrl; st.lastPng=b; });
     { const h=st.color.replace('#',''); const r=parseInt(h.slice(0,2),16), g2=parseInt(h.slice(2,4),16), b2=parseInt(h.slice(4,6),16); const light=(0.299*r+0.587*g2+0.114*b2) > 200; $('sheet').classList.toggle('dark', st.darkBg===1); $('sheet').classList.toggle('dark2', st.darkBg===2 || (!st.darkBg && light)); }
-    save('aeq-draft', text);
+    if (!(window.__tblSync && window.__tblSync(text))) save('aeq-draft', text); // جدول اختيارات: the text is the cell being written
   } catch(e){
     err.innerHTML=''; err.append(e.message+' ');
     src.classList.add('bad');
@@ -3218,7 +3226,8 @@ st.darkBg=0; $('darkBg').setAttribute('aria-pressed','false'); // opens in the n
 st.strokeMul=1;
 { const opts=[...$('size').options].map(o=>+o.value); if (!opts.includes(st.pt)) st.pt=opts.reduce((a,b)=>Math.abs(b-st.pt)<Math.abs(a-st.pt)?b:a); $('size').value=String(st.pt); } $('weight').value=st.weight;
 // ---- what's new: shown once after each update (change NEWS.id and the list with every release) ----
-const NEWS = { id:'2026-12-05a', items:[
+const NEWS = { id:'2026-12-13a', items:[
+  'جدول اختيارات (من القائمة ☰): السؤال والخيارات بحروف في دوائر، بتصميم المذكرة، يُدرج صورة واحدة وتعدّلها لاحقًا بزر ✎',
   'شكل فِن بثلاث مجموعات مقلوب (دائرة في الأعلى ودائرتان تحتها): أضف سطر مقلوب داخل فن{…}',
   'صورة ← معادلة بالذكاء الاصطناعي: زر ✨ من صورة، أو الصق الصورة. كل مستخدم بذكائه ومفتاحه (Claude، Gemini، ChatGPT، أو على الجهاز)، والمفاتيح مشتركة مع UULA Shapes',
   'نوع خط الدالة في التمثيل البياني: متصل، متقطع، منقط',
@@ -3289,6 +3298,7 @@ let showNews = ()=>{};
       add('إدراج في الشريحة', IS_MAC?'⌘ + Enter':'Ctrl + Enter'); add('تراجع / إعادة', IS_MAC?'⌘Z / ⇧⌘Z':'Ctrl+Z / Ctrl+Y'); add('قبول الاقتراح أثناء الكتابة','Tab');
       for (const [ins,k] of Object.entries(SHORT_BY_INS)) add(NAME[ins] || TOOLEL[ins]?.title || ins.replace('|',''), k);
       modal('اختصارات لوحة المفاتيح', t); }
+    else if (act==='tbl') window.__tbl.open();
     else if (act==='news') showNews();
     else if (act==='ai') openAISettings();
     else if (act==='about'){ const d=document.createElement('div'); d.className='about';
@@ -3300,6 +3310,162 @@ let showNews = ()=>{};
       modal('حول الأداة', d); }
   });
 })();
+// ---------- جدول اختيارات: a whole choice table built here and inserted as ONE picture (re-editable) ----------
+// Every size and colour is taken literally from Zaher's booklet table (EMU ÷ 9525 = px at 96 dpi; 1 pt = 4/3 px).
+const TBL = (() => {
+  const E = v => v/9525;
+  const TW = E(5943600), ROWH = E(255600), BW = E(6350), CM = E(91440), QIND = E(183600), CIND = E(180000), CIRD = E(129600), CIRR = E(72000);
+  const FS = 11*4/3, LFS = 8*4/3; // 11 pt text, 8 pt letter in its circle
+  const QFILL = '#CBD0D7', LINE = '#D9D9D9', ALT = ['#FFFFFF', '#F1F1F1'], RED = '#FF0000';
+  const NUMFONT = '300 ' + FS + 'px "Calibri Light", Calibri, Carlito, "UULA Sans", sans-serif';
+  const LET = { ar: ['أ','ب','ج','د','هـ','و'], en: ['a','b','c','d','e','f'] };
+  const def = () => ({ lay:'col', n:4, ar:true, rtl:true, num:'1', q:'', ch:['','','','','',''] });
+  let T = Object.assign(def(), load('aeq-tbl', {})), on = false, cur = 'q', stash = '', geo = null;
+  T.ch = (T.ch || []).concat(['','','','','','']).slice(0, 6);
+  const keep = () => save('aeq-tbl', T);
+  const cols = () => T.lay === 'row' ? T.n : T.lay === 'grid' ? 2 : 1;
+  // one cell's code drawn by the editor itself at 11 pt black: {W,H,pad,paint(g)}
+  function cell(code, align){
+    const k = { pt:st.pt, color:st.color, align:st.align, lsp:st.lsp, bg:st.bg };
+    Object.assign(st, { pt:11, color:'#000000', align, lsp:1, bg:null });
+    try { const c = String(code||'').trim() ? String(code) : ' ';
+      const sv = new SvgCtx(); const { W, H } = render(c, sv); const pad = FS*.3;
+      return { W, H, pad, svg: sv.out.join(''), paint(g, x, y, s){ Object.assign(st, { pt:11, color:'#000000', align, lsp:1, bg:null }); g.save(); g.setTransform(s,0,0,s,x*s,y*s); render(c, g); g.restore(); Object.assign(st, k); } };
+    } catch(e){ return { W:0, H:FS*1.6, pad:FS*.3, svg:'', bad:true, paint(){} }; }
+    finally { Object.assign(st, k); }
+  }
+  // the layout: rows, cells, every box in table px
+  function layout(){
+    const nc = cols(), nr = Math.ceil(T.n / nc), al = T.rtl ? 'right' : 'left';
+    const q = cell(T.q, al), cw = TW / nc;
+    const rows = [{ h: Math.max(ROWH, q.H - 2*q.pad), fill: QFILL }];
+    const cells = [];
+    for (let i = 0; i < T.n; i++){ const r = Math.floor(i / nc), c = i % nc, b = cell(T.ch[i], al);
+      const x = T.rtl ? TW - (c+1)*cw : c*cw;
+      cells.push({ i, r: r+1, x, w: cw, b, over: b.W - 2*b.pad > cw - 2*CM - CIND }); }
+    for (let r = 0; r < nr; r++){ const hs = cells.filter(z => z.r === r+1).map(z => z.b.H - 2*z.b.pad); rows.push({ h: Math.max(ROWH, ...hs), fill: ALT[r % 2] }); }
+    let y = 0; for (const R of rows){ R.y = y; y += R.h; }
+    return { rows, cells, q, H: y, W: TW, nc, qOver: q.W - 2*q.pad > TW - 2*CM - QIND };
+  }
+  const numText = () => { const n = String(T.num||'').trim(); return n ? n + '.' : ''; };
+  // draws on a canvas context (s = pixels per table px); sel: outline the cell being written
+  function paint(g, s, L, sel){
+    const m = BW/2; g.setTransform(s,0,0,s,0,0); g.clearRect(0,0,(L.W+BW)+1,(L.H+BW)+1);
+    const box = (x,y,w,h,fill) => { g.fillStyle = fill; g.fillRect(m+x, m+y, w, h); };
+    box(0, 0, TW, L.rows[0].h, QFILL);
+    for (const z of L.cells){ const R = L.rows[z.r]; box(z.x, R.y, z.w, R.h, R.fill); }
+    // empty cells of the last row (2×2 with an odd count, …) keep the row colour
+    const last = L.rows.length - 1, used = L.cells.filter(z => z.r === last).length;
+    if (last > 0 && used < L.nc){ const cw = TW / L.nc; for (let c = used; c < L.nc; c++) box(T.rtl ? TW-(c+1)*cw : c*cw, L.rows[last].y, cw, L.rows[last].h, L.rows[last].fill); }
+    g.strokeStyle = LINE; g.lineWidth = BW; g.beginPath();
+    for (const R of L.rows){ g.moveTo(m, m+R.y); g.lineTo(m+TW, m+R.y); } g.moveTo(m, m+L.H); g.lineTo(m+TW, m+L.H);
+    g.moveTo(m, m); g.lineTo(m, m+L.H); g.moveTo(m+TW, m); g.lineTo(m+TW, m+L.H);
+    for (let r = 1; r < L.rows.length; r++){ const R = L.rows[r], cw = TW / L.nc; for (let c = 1; c < L.nc; c++){ g.moveTo(m+c*cw, m+R.y); g.lineTo(m+c*cw, m+R.y+R.h); } }
+    g.stroke();
+    // question row: red number, then the question
+    const R0 = L.rows[0], nt = numText();
+    if (nt){ g.font = NUMFONT; g.fillStyle = RED; const mt = g.measureText(nt), a = mt.fontBoundingBoxAscent || FS*.75, d = mt.fontBoundingBoxDescent || FS*.25;
+      g.textAlign = 'left'; g.direction = 'ltr'; g.fillText(nt, m + (T.rtl ? TW - CM - mt.width : CM), m + R0.y + R0.h/2 + (a - d)/2); }
+    const qx = T.rtl ? TW - CM - QIND - (L.q.W - L.q.pad) : CM + QIND - L.q.pad;
+    L.q.paint(g, m + qx, m + R0.y + (R0.h - L.q.H)/2, s); g.setTransform(s,0,0,s,0,0);
+    for (const z of L.cells){ const R = L.rows[z.r], cy = m + R.y + R.h/2;
+      const cx = m + (T.rtl ? z.x + z.w - CIRR - CIRD/2 : z.x + CIRR + CIRD/2);
+      g.beginPath(); g.ellipse(cx, cy, CIRD/2, CIRD/2, 0, 0, Math.PI*2); g.strokeStyle = '#000000'; g.lineWidth = BW; g.stroke();
+      const lt = (T.ar ? LET.ar : LET.en)[z.i]; g.font = '400 ' + LFS + 'px "UULA Sans"'; g.fillStyle = '#000000'; g.textAlign = 'center'; g.direction = 'rtl';
+      const mt = g.measureText(lt), a = mt.fontBoundingBoxAscent || LFS*.8, d = mt.fontBoundingBoxDescent || LFS*.3; g.fillText(lt, cx, cy + (a - d)/2);
+      const bx = T.rtl ? z.x + z.w - CM - CIND - (z.b.W - z.b.pad) : z.x + CM + CIND - z.b.pad;
+      z.b.paint(g, m + bx, cy - z.b.H/2, s); g.setTransform(s,0,0,s,0,0); }
+    g.textAlign = 'left'; g.direction = 'ltr';
+    if (sel){ const hl = (x,y,w,h,c) => { g.strokeStyle = c; g.lineWidth = 2/s*1.5; g.strokeRect(m+x+1/s, m+y+1/s, w-2/s, h-2/s); };
+      for (const z of L.cells) if (z.over) hl(z.x, L.rows[z.r].y, z.w, L.rows[z.r].h, '#e8590c');
+      if (L.qOver) hl(0, 0, TW, R0.h, '#e8590c');
+      if (cur === 'q') hl(0, 0, TW, R0.h, '#2f6fde');
+      else { const z = L.cells.find(z => z.i === cur); if (z) hl(z.x, L.rows[z.r].y, z.w, L.rows[z.r].h, '#2f6fde'); } }
+  }
+  // the same drawing as SVG (text stays live when the booklet fonts are on this device)
+  function toSVG(L){
+    const n = SvgCtx.n, m = BW/2, o = [];
+    const rect = (x,y,w,h,f) => o.push(`<rect x="${n(m+x)}" y="${n(m+y)}" width="${n(w)}" height="${n(h)}" fill="${f}"/>`);
+    rect(0, 0, TW, L.rows[0].h, QFILL);
+    for (const z of L.cells){ const R = L.rows[z.r]; rect(z.x, R.y, z.w, R.h, R.fill); }
+    const last = L.rows.length - 1, used = L.cells.filter(z => z.r === last).length;
+    if (last > 0 && used < L.nc){ const cw = TW / L.nc; for (let c = used; c < L.nc; c++) rect(T.rtl ? TW-(c+1)*cw : c*cw, L.rows[last].y, cw, L.rows[last].h, L.rows[last].fill); }
+    let d = ''; const ln = (x1,y1,x2,y2) => { d += `M${n(m+x1)} ${n(m+y1)}L${n(m+x2)} ${n(m+y2)}`; };
+    for (const R of L.rows) ln(0, R.y, TW, R.y); ln(0, L.H, TW, L.H); ln(0, 0, 0, L.H); ln(TW, 0, TW, L.H);
+    for (let r = 1; r < L.rows.length; r++){ const R = L.rows[r], cw = TW / L.nc; for (let c = 1; c < L.nc; c++) ln(c*cw, R.y, c*cw, R.y+R.h); }
+    o.push(`<path d="${d}" fill="none" stroke="${LINE}" stroke-width="${n(BW)}"/>`);
+    const mc = document.createElement('canvas').getContext('2d');
+    const R0 = L.rows[0], nt = numText();
+    if (nt){ mc.font = NUMFONT; const mt = mc.measureText(nt), a = mt.fontBoundingBoxAscent || FS*.75, dd = mt.fontBoundingBoxDescent || FS*.25;
+      o.push(`<text x="${n(m + (T.rtl ? TW - CM : CM))}" y="${n(m + R0.h/2 + (a - dd)/2)}" font-family="Calibri Light, Calibri, Carlito, UULA Sans" font-weight="300" font-size="${n(FS)}" fill="${RED}" direction="ltr" text-anchor="${T.rtl ? 'end' : 'start'}">${nt.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>`); }
+    const qx = T.rtl ? TW - CM - QIND - (L.q.W - L.q.pad) : CM + QIND - L.q.pad;
+    o.push(`<g transform="translate(${n(m+qx)} ${n(m + (R0.h - L.q.H)/2)})">${L.q.svg}</g>`);
+    for (const z of L.cells){ const R = L.rows[z.r], cy = m + R.y + R.h/2;
+      const cx = m + (T.rtl ? z.x + z.w - CIRR - CIRD/2 : z.x + CIRR + CIRD/2);
+      o.push(`<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(CIRD/2)}" fill="none" stroke="#000000" stroke-width="${n(BW)}"/>`);
+      const lt = (T.ar ? LET.ar : LET.en)[z.i]; mc.font = '400 ' + LFS + 'px "UULA Sans"'; const mt = mc.measureText(lt), a = mt.fontBoundingBoxAscent || LFS*.8, dd = mt.fontBoundingBoxDescent || LFS*.3;
+      o.push(`<text x="${n(cx)}" y="${n(cy + (a - dd)/2)}" font-family="UULA Sans" font-size="${n(LFS)}" fill="#000000" text-anchor="middle">${lt}</text>`);
+      const bx = T.rtl ? z.x + z.w - CM - CIND - (z.b.W - z.b.pad) : z.x + CM + CIND - z.b.pad;
+      o.push(`<g transform="translate(${n(m+bx)} ${n(cy - z.b.H/2)})">${z.b.svg}</g>`); }
+    const W = L.W + BW, H = L.H + BW;
+    return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${n(W*.75)}pt" height="${n(H*.75)}pt" viewBox="0 0 ${n(W)} ${n(H)}" direction="ltr">${o.join('')}</svg>`, W, H };
+  }
+  // the finished picture: SVG + PNG (scale ×6) and its size in px
+  async function build(){
+    const L = layout(), { svg, W, H } = toSVG(L);
+    const cv = document.createElement('canvas'), k = st.scale; cv.width = Math.ceil(W*k); cv.height = Math.ceil(H*k);
+    paint(boldify(cv.getContext('2d')), k, L, false);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png')).then(b => withMeta(b, ''));
+    return { svg, blob, W, H };
+  }
+  // ----- the panel (from ☰ «جدول اختيارات»): it takes the place of the preview; the cell being written is in the writing box -----
+  const box = $('tblBox'), cv = $('tblCv');
+  function draw(){ if (!on) return; const L = layout(); geo = L;
+    const s = Math.max(1, (cv.clientWidth || 300) / (L.W + BW)) * (window.devicePixelRatio || 1) || 1;
+    cv.width = Math.ceil((L.W + BW) * s); cv.height = Math.ceil((L.H + BW) * s);
+    paint(boldify(cv.getContext('2d')), s, L, true);
+    $('tblWhere').textContent = cur === 'q' ? 'السؤال' : 'الخيار ' + (T.ar ? LET.ar : LET.en)[cur];
+    const over = L.qOver || L.cells.some(z => z.over); $('tblWarn').hidden = !over; }
+  function bar(){
+    box.querySelectorAll('[data-lay]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lay === T.lay)));
+    $('tblN').value = String(T.n); $('tblLet').textContent = T.ar ? 'أب' : 'ab';
+    $('tblDir').setAttribute('aria-pressed', String(!T.rtl)); $('tblNum').value = T.num || ''; }
+  function pick(c){ if (c !== 'q' && (c < 0 || c >= T.n)) c = 'q'; cur = c;
+    src.focus(); src.setRangeText(cur === 'q' ? T.q : T.ch[cur], 0, src.value.length, 'end'); snap(true); schedule(); draw(); }
+  function open(data){
+    if (!on){ stash = src.value; on = true; }
+    if (data){ T = Object.assign(def(), data); T.ch = (T.ch || []).concat(['','','','','','']).slice(0, 6); }
+    box.hidden = false; $('sheet').hidden = true; document.body.classList.add('tblmode'); bar(); pick('q');
+  }
+  function close(){ if (!on) return; on = false; box.hidden = true; $('sheet').hidden = false; document.body.classList.remove('tblmode');
+    src.setRangeText(stash, 0, src.value.length, 'end'); snap(true); schedule(); }
+  // after inserting: a new empty table, numbered on
+  function next(){ const n = parseInt(String(T.num).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), 10);
+    T.q = ''; T.ch = ['','','','','','']; if (isFinite(n)) T.num = String(n + 1); keep(); bar(); pick('q'); }
+  window.__tblSync = text => { if (!on) return false; if (cur === 'q') T.q = text; else T.ch[cur] = text; keep(); draw(); return true; };
+  cv.addEventListener('click', e => { if (!geo) return; const r = cv.getBoundingClientRect(), k = (geo.W + BW) / r.width;
+    const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+    if (y < geo.rows[0].h) return pick('q');
+    const z = geo.cells.find(z => { const R = geo.rows[z.r]; return x >= z.x && x <= z.x + z.w && y >= R.y && y <= R.y + R.h; });
+    if (z) pick(z.i); });
+  box.querySelectorAll('[data-lay]').forEach(b => b.addEventListener('click', () => { T.lay = b.dataset.lay; keep(); bar(); draw(); }));
+  $('tblN').addEventListener('change', () => { T.n = +$('tblN').value; if (cur !== 'q' && cur >= T.n) pick('q'); keep(); draw(); });
+  $('tblLet').addEventListener('click', () => { T.ar = !T.ar; keep(); bar(); draw(); });
+  $('tblDir').addEventListener('click', () => { T.rtl = !T.rtl; keep(); bar(); draw(); });
+  $('tblNum').addEventListener('input', () => { T.num = $('tblNum').value.trim(); keep(); draw(); });
+  $('tblX').addEventListener('click', close);
+  // Tab / ⇧Tab: next / previous cell
+  src.addEventListener('keydown', e => { if (!on || e.key !== 'Tab' || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (document.querySelector('#sugg:not(:empty)') && !e.shiftKey && $('sugg').offsetParent) return; // Tab still takes a suggestion
+    e.preventDefault(); const order = ['q', ...Array.from({ length: T.n }, (_, i) => i)], i = order.indexOf(cur);
+    pick(order[(i + (e.shiftKey ? order.length - 1 : 1)) % order.length]); }, true);
+  // outside Office: «نسخ الصورة» copies the table
+  $('copyImg').addEventListener('click', async e => { if (!on) return; e.stopImmediatePropagation();
+    try { const { blob } = await build(); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); flash('نُسخ الجدول.'); } catch(er){ flash('تعذّر النسخ.', false); } }, true);
+  new ResizeObserver(() => draw()).observe(cv);
+  return { get on(){ return on; }, open, close, next, build, data: () => JSON.parse(JSON.stringify(T)), draw };
+})();
+window.__tbl = TBL;
 src.value = load('aeq-draft', null) ?? EXAMPLES[2][1];
 snap(true);
 setColor('#000000');

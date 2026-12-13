@@ -62,13 +62,14 @@ let matchedVal = null, matchedPt = false; // the size was taken from a text box 
 const oldSpaces = (code, pt) => String(code).replace(/مسافة\{([^{}]*)\}/g, (m0, v) => { const n = parseFloat(String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫،,]/g, '.'));
   if (!isFinite(n)) return m0; const cm = Math.round(n * .25 * pt / 72 * 2.54 * 100) / 100; return 'مسافة{' + String(cm).replace('.', ',').replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) + '}'; });
 const eqMeta = code => encodeURIComponent(JSON.stringify({ v:1, sp:'cm', c:code, color:st.color, align:st.align, ls:st.lsp||1, pt:st.pt, weight:st.weight, m:matchedPt }));
+let insSize=null; // جدول اختيارات: the table's own size (px), not the last equation's
 const SLIDE_W=540; // UULA booklet slides are 540 pt wide; «outside on the right» starts just after that
 function officeInsert(data, type, place, fallback, meta){ return new Promise(done => officeInsert0(data, type, place, fallback ? () => fallback().then(done) : null, meta, done)); }
 async function slideIds(){ try { return await PowerPoint.run(async ctx => { const sl = ctx.presentation.getSelectedSlides(); sl.load('items/id'); await ctx.sync();
   if (!sl.items.length) return null; const sh = sl.items[0].shapes; sh.load('items/id'); await ctx.sync(); return sh.items.map(x => x.id); }); } catch(e){ return null; } }
 async function officeInsert0(data, type, place, fallback, meta, done){
   const before = (window.PowerPoint && typeof hasPPT==='function' && hasPPT()) ? await slideIds() : null; // the new picture = the shape that was not there before
-  const w=st.lastW*.75, h=st.lastH*.75; // points, so the size matches the font size (on a 540 pt wide booklet slide)
+  const w=(insSize?insSize.w:st.lastW)*.75, h=(insSize?insSize.h:st.lastH)*.75; insSize=null; // points, so the size matches the font size (on a 540 pt wide booklet slide)
   const opts = { coercionType: type, imageWidth: w, imageHeight: h };
   const info = place && place.info, outside = place && place.outside, keepId = place && place.center ? place.refId : null;
   if (place && !outside && typeof place.left !== 'number') place = null;
@@ -601,6 +602,8 @@ if (window.Office) Office.onReady(info => {
         setTimeout(()=>flash('حُوّلت المعادلة. راجعها ثم اضغط «تعديل».'), 50);
       }
       else { try { m = JSON.parse(decodeURIComponent(raw)); } catch(e){ return flash('تعذّرت قراءة الكود.', false); } }
+      if (m.tbl){ window.__tbl.open(m.tbl); editTarget = { id: pic.id, slide: pic.slide }; // جدول اختيارات: opens in its panel
+        $('insertDoc').classList.add('replacing'); $('insertDoc').dataset.tip = 'تعديل'; return; }
       if (m.color) setColor(m.color);
       if (m.align) setAlign(m.align); if (m.lf) setLf(m.lf); if (m.ls) setLsp(m.ls);
       if (m.pt) setSize(+m.pt, !!m.m);
@@ -716,7 +719,8 @@ if (window.Office) Office.onReady(info => {
   }
   $('insertDoc').addEventListener('click', () => { doInsert(); });
   async function doInsert(){
-    const blob = await (curBlobPromise || Promise.resolve(st.lastPng));
+    const tbl = window.__tbl && window.__tbl.on ? await window.__tbl.build() : null; // جدول اختيارات: the whole table as one picture
+    const blob = tbl ? tbl.blob : await (curBlobPromise || Promise.resolve(st.lastPng));
     const b64 = await new Promise(res => { const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
     let place = null;
     if (isPPT && editTarget){ const t = editTarget; editTarget = null; showMode();
@@ -732,6 +736,11 @@ if (window.Office) Office.onReady(info => {
       else {
       place = { center: true, refId: now.id || null };
       if (now.id){ try { await PowerPoint.run(async ctx => { if (ctx.presentation.setSelectedShapes) ctx.presentation.setSelectedShapes([]); await ctx.sync(); }); } catch(e){} } } }
+    if (tbl){ const meta = encodeURIComponent(JSON.stringify({ v:1, tbl: window.__tbl.data() })), keepM = matchedPt; matchedPt = false; // drawn for the 540 pt booklet slide
+      const ins = (d, t, fb) => { insSize = { w: tbl.W, h: tbl.H }; return officeInsert(d, t, place, fb, meta); };
+      const png = () => ins(b64, Office.CoercionType.Image, null);
+      const ok = svgOn && Office.CoercionType.XmlSvg ? await ins(tbl.svg, Office.CoercionType.XmlSvg, png) : await png();
+      matchedPt = keepM; if (ok) window.__tbl.next(); return ok; }
     pushHistory(src.value);
     const meta = eqMeta(src.value);
     const png = () => officeInsert(b64, Office.CoercionType.Image, place, null, meta);
