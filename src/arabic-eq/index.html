@@ -3419,7 +3419,7 @@ const TBL = (() => {
     const hgt = b => Math.max(ROWH, b.H - 2*b.pad);
     // content box placed so its writing starts `ind` from the cell's start edge (right in rtl), centred in the row
     const place = (b, x, w, y, h, ind) => o.boxes.push({ b, x: T.rtl ? x + w - ind - (b.W - b.pad) : x + ind - b.pad, y: y + (h - b.H)/2 });
-    const num = (t, x, w, y, h, m) => { if (t) o.texts.push({ t, x: T.rtl ? x + w - m : x + m, cy: y + h/2, f: 'num', anchor: T.rtl ? 'end' : 'start' }); };
+    const num = (t, x, w, y, h, m) => { if (t && T.rtl) t = t.replace(/^(.*)\.$/, '.$1'); /* Arabic: read from the right, 9 then the dot (as in the booklet) */ if (t) o.texts.push({ t, x: T.rtl ? x + w - m : x + m, cy: y + h/2, f: 'num', anchor: T.rtl ? 'end' : 'start' }); };
     // the question's mark: its red number «n.», or the booklet's red Q (the editor's own Q, set where the number goes)
     // a picture in a cell (a graph, a box plot…): at the cell's far end, centred; the writing keeps the rest of the cell, the row grows to fit it
     const IMV = 4, IMG = 8, pic = (key, inner, hasText) => { const im = T.img[key]; if (!im || !im.src) return null; const k = Math.min(1, (hasText ? inner*.6 : inner) / im.w); return { src: im.src, w: im.w*k, h: im.h*k }; };
