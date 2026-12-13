@@ -250,7 +250,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
 .about{font-size:.88rem;line-height:1.7}.about .ab-head{display:flex;align-items:center;gap:10px;justify-content:center;margin:2px 0 10px}.about .ab-head img{width:40px;height:40px}.about .ab-head div{line-height:1.25}.about .ab-head b{display:block;font-size:1.05rem}.about .ab-head span{color:var(--muted);font-size:.8rem}.about p{margin:6px 0}.about ul{margin:6px 0;padding-inline-start:1.2em}.about .ab-foot{text-align:center;color:var(--muted);font-size:.8rem;margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 .airow{display:inline-flex;align-items:center;gap:4px;margin-inline-start:auto}.airow .mini{gap:4px}#aiQuick{width:auto;max-width:150px;height:28px;min-height:28px;font-size:.74rem;color:var(--muted)}
 .aibox{display:grid;gap:8px;max-width:440px}.aibox .fld{display:grid;gap:3px;font-size:.8rem;color:var(--muted)}.aibox .in{display:flex;gap:4px}.aibox input{flex:1;min-width:0;height:30px;font:inherit;font-size:.82rem;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink)}.aibox .actions{justify-content:flex-start}#setMsg.bad{color:var(--warn)}#setMsg.good{color:var(--ok)}
-.tblbox{display:grid;gap:6px}.tblbox[hidden]{display:none!important}.tblbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.tblbar .ib[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}.tblbar select{width:auto;height:28px;min-height:28px;padding:0 4px;font-size:.85rem}.tbllet{width:auto;padding:0 6px;font:700 13px "UULA Sans",sans-serif}.tblnum{width:38px;height:28px;box-sizing:border-box;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:#e00000;font:600 13px -apple-system,"Segoe UI",sans-serif;text-align:center}.tblwhere{margin-inline-start:auto;font-size:.75rem;color:var(--muted)}#tblCv{width:100%;display:block;cursor:pointer;background:#fff;border-radius:4px}.tblwarn{font-size:.75rem;color:#b45309}
+.tblbox{display:grid;gap:6px}.tblbox[hidden]{display:none!important}.tblbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.tblbar .ib[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}.tblbar select{width:auto;height:28px;min-height:28px;padding:0 4px;font-size:.85rem}.tbllet{width:auto;padding:0 6px;font:700 13px "UULA Sans",sans-serif}.tblnum{width:38px;height:28px;box-sizing:border-box;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:#e00000;font:600 13px -apple-system,"Segoe UI",sans-serif;text-align:center}.tblwhere{margin-inline-start:auto;font-size:.75rem;color:var(--muted)}#tblCv{width:100%;display:block;cursor:pointer;background:#fff;border-radius:4px}.tblwarn{font-size:.75rem;color:#b45309}.tblq{color:#e00000;font:800 14px -apple-system,"Segoe UI",sans-serif}
 </style>
 
 <div class="wrap">
@@ -444,9 +444,9 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
 
     <section class="panel" aria-label="المعاينة والنسخ">
             <div class="tblbox" id="tblBox" hidden>
-        <div class="tblbar"><button type="button" class="ib" data-lay="col" data-tip="☰ خيار في كل صف" aria-label="خيار في كل صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 6.5h14M3 10h14M3 13.5h14"/></svg></button><button type="button" class="ib" data-lay="row" data-tip="▥ كل الخيارات في صف" aria-label="كل الخيارات في صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M6.5 8v9M10 8v9M13.5 8v9"/></svg></button><button type="button" class="ib" data-lay="grid" data-tip="⊞ خياران في كل صف" aria-label="خياران في كل صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M3 12.5h14M10 8v9"/></svg></button><select id="tblN" data-tip="عدد الخيارات" aria-label="عدد الخيارات"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select><button type="button" class="ib tbllet" id="tblLet" data-tip="أ ↔ a حروف الخيارات" aria-label="حروف الخيارات">أب</button><button type="button" class="ib" id="tblDir" data-tip="⇄ اتجاه الجدول" aria-label="اتجاه الجدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M12 4l3 3-3 3"/><path d="M16 13H5M8 10l-3 3 3 3"/></svg></button><input id="tblNum" class="tblnum" dir="ltr" inputmode="numeric" data-tip="رقم السؤال" aria-label="رقم السؤال"><span class="tblwhere" id="tblWhere"></span><button type="button" class="ib" id="tblX" data-tip="✕ رجوع للمعادلة" aria-label="رجوع للمعادلة"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+        <div class="tblbar"><span class="ibg"><button type="button" class="ib" data-kind="mcq" data-tip="Ⓐ جدول اختيارات" aria-label="جدول اختيارات"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="15" height="14" rx="1.5"/><path d="M2.5 7.5h15" /><circle cx="14" cy="12.3" r="2"/><path d="M6 12.3h4.5"/></svg></button><button type="button" class="ib" data-kind="tf" data-tip="✓✗ صح وخطأ" aria-label="صح وخطأ"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="15" height="14" rx="1.5"/><path d="M2.5 7.7h15M2.5 12.3h15M6 3v14M9.5 3v14"/></svg></button><button type="button" class="ib" id="tblFrom" data-tip="⤓ المحدد ← جدول (جدول، نصوص، أو صورة ✨)" aria-label="تحويل المحدد إلى جدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="11" width="15" height="6.5" rx="1.5"/><path d="M10 2.5v6.5M7 6l3 3 3-3M2.5 14.2h15"/></svg></button></span><button type="button" class="ib" data-lay="col" data-tip="☰ خيار في كل صف" aria-label="خيار في كل صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 6.5h14M3 10h14M3 13.5h14"/></svg></button><button type="button" class="ib" data-lay="row" data-tip="▥ كل الخيارات في صف" aria-label="كل الخيارات في صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M6.5 8v9M10 8v9M13.5 8v9"/></svg></button><button type="button" class="ib" data-lay="grid" data-tip="⊞ خياران في كل صف" aria-label="خياران في كل صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M3 12.5h14M10 8v9"/></svg></button><select id="tblW" data-tip="↔ عرض الجدول (سم)" aria-label="عرض الجدول"><option value="1">16.5 سم</option><option value="0.9">14.9</option><option value="0.8">13.2</option><option value="0.75">12.4</option><option value="0.7">11.6</option><option value="0.66">10.9</option><option value="0.6">9.9</option><option value="0.5">8.3</option></select><select id="tblN" data-tip="عدد الخيارات" aria-label="العدد"></select><button type="button" class="ib tbllet" id="tblLet" data-tip="أ ↔ a حروف الخيارات" aria-label="حروف الخيارات">أب</button><button type="button" class="ib" id="tblDir" data-tip="⇄ اتجاه الجدول" aria-label="اتجاه الجدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M12 4l3 3-3 3"/><path d="M16 13H5M8 10l-3 3 3 3"/></svg></button><button type="button" class="ib tblq" id="tblQ" data-tip="Q الحمراء بدل رقم السؤال" aria-label="Q بدل الرقم">Q</button><input id="tblNum" class="tblnum" dir="ltr" inputmode="numeric" data-tip="رقم السؤال" aria-label="رقم السؤال"><span class="tblwhere" id="tblWhere"></span><button type="button" class="ib" id="tblX" data-tip="✕ رجوع للمعادلة" aria-label="رجوع للمعادلة"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
         <canvas id="tblCv" data-tip="اضغط خلية ثم اكتبها في المربع (Tab = التالية)"></canvas>
-        <div class="tblwarn" id="tblWarn" hidden>⚠ كتابة أعرض من خليتها: أضف سطرًا (Enter)</div>
+        <div class="tblwarn" id="tblWarn" hidden>⚠ كتابة لا تتسع في خليتها: أضف سطرًا (Enter) أو كبّر العرض</div>
       </div>
       <div class="sheetbox" id="sheet"><img id="out" alt="المعادلة" draggable="true"></div>
       <div class="actions">
@@ -3104,7 +3104,57 @@ async function inkColor(file){
 }
 window.__aeqInk = inkColor;
 window.__aeqReadCode = aiCode; // used by the Office layer: several pictures, each in its own place
+const TABLE_PROMPT = OCR_PROMPT.replace(/\nIf the image holds no math and no text, reply exactly: NONE$/, '') + `
+
+THIS PICTURE IS ONE TABLE OF OBJECTIVE QUESTIONS from an Arabic booklet. These rules come first and replace "one output line for each line of the picture":
+First decide its type:
+- tf: true/false — one numbered statement per row, and at one end of each row two narrow columns with the letters أ ب (or a b, or صح خطأ).
+- col: a multiple-choice question, then its choices one under the other (one choice per row).
+- row: a multiple-choice question, then all its choices side by side in ONE row.
+- grid: a multiple-choice question, then its choices two per row (2×2).
+Reply in exactly this form, nothing else:
+TYPE: tf | col | row | grid
+LETTERS: ar (choice letters أ ب ج د) or en (a b c d)
+NUM: the number of the question (for tf: of the first statement), in Western digits, or nothing
+then each cell: a header line alone, then the cell's content lines written exactly as described above (V: lines left to right, blocks directly):
+#Q  the question (not for tf)
+#C  one for each choice, in letter order أ ب ج د (or a b c d), each followed by its content
+#S  one for each statement of a tf table, top to bottom
+Do NOT write the red question numbers, the circled letters, the أ ب columns or the row shading inside the cells: only what each cell says.`;
+// a table's picture → the cells of «جدول اختيارات» (type, letters and number too)
+function tableReply(text){
+  const d = { q:'', ch:[], tf:[] }, cells = []; let cur = null, buf = [];
+  const flush = () => { if (cur) cells.push({ k: cur, code: cleanOcr(buf.join('\n')) }); buf = []; };
+  for (const l of String(text||'').replace(/```[a-z]*/g,'').split('\n')){ let m;
+    if ((m = /^\s*TYPE\s*:\s*([a-z]+)/i.exec(l))){ const t = m[1].toLowerCase(); if (t === 'tf') d.kind = 'tf'; else { d.kind = 'mcq'; d.lay = ['col','row','grid'].includes(t) ? t : 'col'; } continue; }
+    if ((m = /^\s*LETTERS\s*:\s*([a-z]+)/i.exec(l))){ d.ar = !/^en/i.test(m[1]); continue; }
+    if ((m = /^\s*NUM\s*:\s*(.*)$/i.exec(l))){ const n = m[1].replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\D/g, ''); if (n) d.num = n; continue; }
+    if ((m = /^\s*#\s*([QCS])\s*$/i.exec(l))){ flush(); cur = m[1].toUpperCase(); continue; }
+    if (cur) buf.push(l); }
+  flush();
+  for (const c of cells){ if (c.k === 'Q') d.q = d.q ? d.q + '\n' + c.code : c.code; else if (c.k === 'C') d.ch.push(c.code); else d.tf.push(c.code); }
+  if (!d.kind) d.kind = d.tf.length && !d.ch.length ? 'tf' : 'mcq';
+  if (d.kind === 'tf'){ if (!d.tf.length) return null; d.tn = Math.min(20, d.tf.length); }
+  else { if (!d.ch.length && !d.q) return null; d.n = Math.max(2, Math.min(6, d.ch.length)); d.ch = d.ch.slice(0, 6); }
+  return d; }
+async function readTableImage(file){
+  if (ocrBusy) return;
+  if (!aiReady() && !sampleFn){ openAISettings('⚙️ اختر الذكاء الاصطناعي واكتب مفتاحك، ثم أعد المحاولة.'); return; }
+  ocrBusy = true;
+  try { $('ocrStatus').textContent = '⏳ يقرأ ' + (aiReady() ? PROV[AI.prov].name : 'Claude') + ' الجدول…';
+    let text;
+    if (aiReady()) text = await callAI(TABLE_PROMPT, await prepImage(file));
+    else { try { text = (await sampleFn(TABLE_PROMPT, { images: file })).text; }
+      catch(e){ if (e && (e.code==='not_granted' || e.code==='sampling_disabled' || e.code==='images_unavailable')){ sampleFn = null; aiBadge(); } throw new Error('تعذّرت قراءة الصورة.'); } }
+    const d = tableReply(text); if (!d) throw new Error('لم أجد جدولًا في الصورة.');
+    const keepNum = window.__tbl.data().num; window.__tbl.open(Object.assign(window.__tbl.data(), d, d.num ? {} : { num: keepNum }));
+    if (window.__tblReadFrom) await window.__tblReadFrom();
+    $('ocrStatus').textContent = '✓ قُرئ الجدول، راجعه.'; setTimeout(() => { if (!ocrBusy) $('ocrStatus').textContent = ''; }, 4000);
+  } catch(e){ $('ocrStatus').textContent = ''; flash((e && e.message) || 'تعذّرت قراءة الصورة، حاول مرة أخرى.', false); }
+  finally { ocrBusy = false; if (/^⏳/.test($('ocrStatus').textContent)) $('ocrStatus').textContent = ''; }
+}
 async function readEquationImage(file){
+  if (window.__tbl && window.__tbl.on) return readTableImage(file); // جدول اختيارات: the picture is a whole table
   if (ocrBusy) return;
   if (!aiReady() && !sampleFn){ openAISettings('⚙️ اختر الذكاء الاصطناعي واكتب مفتاحك، ثم أعد المحاولة.'); return; }
   ocrBusy=true;
@@ -3160,7 +3210,8 @@ async function pickImage(){
   if (ocrBusy) return;
   let blob=null;
   try { const r=await pptSelection();
-    if (r && r.items.length>1 && window.__aeqMultiPics){ // several pictures: one equation for all, or one for each picture in its place
+    window.__tblPick = r; // جدول اختيارات: the picture(s) to replace
+    if (r && r.items.length>1 && window.__aeqMultiPics && !(window.__tbl && window.__tbl.on)){ // several pictures: one equation for all, or one for each picture in its place
       if (!aiReady() && !sampleFn){ openAISettings('⚙️ اختر الذكاء الاصطناعي واكتب مفتاحك، ثم أعد المحاولة.'); return; }
       const how=await window.__aeqMultiPics(r.items.map(x=>Object.assign({}, x, { blob: b64Blob(x.b64) })));
       if (how!=='merge') return; }
@@ -3176,6 +3227,7 @@ $('toShapes').addEventListener('click', ()=>{
   location.href = /\/uula-toolkit\/tools\/[^/]+\//.test(location.pathname) ? '../shapes/app.html?v='+Date.now() : 'https://zaheralkablawi.github.io/uula-shapes/taskpane.html';
 });
 $('ocrBtn').addEventListener('click', pickImage);
+window.__aeqPickImage = pickImage;
 // ---- AI settings ----
 const setMsg=(t,c)=>{ $('setMsg').textContent=t||''; $('setMsg').className='hint '+(c||''); };
 function fillSet(p){ $('provSel').value=p; const P=PROV[p]; $('keyIn').value=AI.keyOf(p); $('keyIn').type='password'; $('modelIn').value=AI.modelOf(p); $('urlIn').value=AI.urlOf();
@@ -3236,7 +3288,7 @@ st.strokeMul=1;
 { const opts=[...$('size').options].map(o=>+o.value); if (!opts.includes(st.pt)) st.pt=opts.reduce((a,b)=>Math.abs(b-st.pt)<Math.abs(a-st.pt)?b:a); $('size').value=String(st.pt); } $('weight').value=st.weight;
 // ---- what's new: shown once after each update (change NEWS.id and the list with every release) ----
 const NEWS = { id:'2026-12-13a', items:[
-  'جدول اختيارات (من القائمة ☰): السؤال والخيارات بحروف في دوائر، بتصميم المذكرة، يُدرج صورة واحدة وتعدّلها لاحقًا بزر ✎',
+  'جدول اختيارات و«صح وخطأ» (من القائمة ☰) بتصميم المذكرة: صورة واحدة تعدّلها لاحقًا بزر ✎، وتحويل جدول أو صورة جدول جاهزة بزر ⤓، وعرض أصغر، وQ بدل الرقم',
   'شكل فِن بثلاث مجموعات مقلوب (دائرة في الأعلى ودائرتان تحتها): أضف سطر مقلوب داخل فن{…}',
   'صورة ← معادلة بالذكاء الاصطناعي: زر ✨ من صورة، أو الصق الصورة. كل مستخدم بذكائه ومفتاحه (Claude، Gemini، ChatGPT، أو على الجهاز)، والمفاتيح مشتركة مع UULA Shapes',
   'نوع خط الدالة في التمثيل البياني: متصل، متقطع، منقط',
@@ -3322,152 +3374,173 @@ let showNews = ()=>{};
 // ---------- جدول اختيارات: a whole choice table built here and inserted as ONE picture (re-editable) ----------
 // Every size and colour is taken literally from Zaher's booklet table (EMU ÷ 9525 = px at 96 dpi; 1 pt = 4/3 px).
 const TBL = (() => {
+  // Two tables of the booklet's objective questions, each drawn as ONE picture (re-editable). Every size and colour is
+  // taken literally from Zaher's file «موضوعي عربي.pptx» (EMU ÷ 9525 = px at 96 dpi; 1 pt = 4/3 px).
+  //  mcq = «جدول اختيارات»: gray question row, then the choices with their letters in drawn circles
+  //  tf  = «صح وخطأ»: one numbered statement per row, then two narrow columns أ ب
   const E = v => v/9525;
-  const TW = E(5943600), ROWH = E(255600), BW = E(6350), CM = E(91440), QIND = E(183600), CIND = E(180000), CIRD = E(129600), CIRR = E(72000);
+  const TFULL = E(5943600), ROWH = E(255600), BW = E(6350), CM = E(91440), QIND = E(183600), CIND = E(180000), CIRD = E(129600), CIRR = E(72000);
+  const TFL = E(609813), TFM = E(72000); // «صح وخطأ»: each letter column, and its cells' left/right margin
   const FS = 11*4/3, LFS = 8*4/3; // 11 pt text, 8 pt letter in its circle
-  const QFILL = '#CBD0D7', LINE = '#D9D9D9', ALT = ['#FFFFFF', '#F1F1F1'], RED = '#FF0000';
-  const NUMFONT = '300 ' + FS + 'px "Calibri Light", Calibri, Carlito, "UULA Sans", sans-serif';
+  const QFILL = '#CBD0D7', LINE = '#D9D9D9', RED = '#FF0000';
+  const NUMF = '"Calibri Light", Calibri, Carlito, "UULA Sans", sans-serif';
   const LET = { ar: ['أ','ب','ج','د','هـ','و'], en: ['a','b','c','d','e','f'] };
-  const def = () => ({ lay:'col', n:4, ar:true, rtl:true, num:'1', q:'', ch:['','','','','',''] });
-  let T = Object.assign(def(), load('aeq-tbl', {})), on = false, cur = 'q', stash = '', geo = null;
-  T.ch = (T.ch || []).concat(['','','','','','']).slice(0, 6);
+  const MAXTF = 20, blank = k => Array.from({ length: k }, () => '');
+  const def = () => ({ kind:'mcq', lay:'col', n:4, ar:true, rtl:true, num:'1', q:'', ch:blank(6), tn:5, tf:blank(MAXTF), wf:1, mark:'num' });
+  const fix = d => { const t = Object.assign(def(), d || {}); t.ch = (t.ch || []).concat(blank(6)).slice(0, 6); t.tf = (t.tf || []).concat(blank(MAXTF)).slice(0, MAXTF); return t; };
+  let T = fix(load('aeq-tbl', {})), on = false, cur = 'q', stash = '', S = null;
   const keep = () => save('aeq-tbl', T);
-  const cols = () => T.lay === 'row' ? T.n : T.lay === 'grid' ? 2 : 1;
-  // one cell's code drawn by the editor itself at 11 pt black: {W,H,pad,paint(g)}
-  function cell(code, align){
-    const k = { pt:st.pt, color:st.color, align:st.align, lsp:st.lsp, bg:st.bg };
-    Object.assign(st, { pt:11, color:'#000000', align, lsp:1, bg:null });
-    try { const c = String(code||'').trim() ? String(code) : ' ';
-      const sv = new SvgCtx(); const { W, H } = render(c, sv); const pad = FS*.3;
-      return { W, H, pad, svg: sv.out.join(''), paint(g, x, y, s){ Object.assign(st, { pt:11, color:'#000000', align, lsp:1, bg:null }); g.save(); g.setTransform(s,0,0,s,x*s,y*s); render(c, g); g.restore(); Object.assign(st, k); } };
-    } catch(e){ return { W:0, H:FS*1.6, pad:FS*.3, svg:'', bad:true, paint(){} }; }
+  const numOf = s => { const n = parseInt(String(s||'').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), 10); return isFinite(n) ? n : null; };
+  const mc = document.createElement('canvas').getContext('2d');
+  const base = (font, px) => { mc.font = font; const m = mc.measureText('أ1'); return { a: m.fontBoundingBoxAscent || px*.8, d: m.fontBoundingBoxDescent || px*.3 }; };
+  // one cell's code drawn by the editor itself at 11 pt black
+  // a line wider than its cell breaks at its spaces (never inside {…} or brackets): the writing keeps its size
+  function wrap(code, maxW, wid){
+    const lines = String(code).split('\n'); if (lines.some(l => (l.match(/\{/g) || []).length !== (l.match(/\}/g) || []).length)) return code; // a block over several lines
+    return lines.map(line => { if (!line.trim() || wid(line) <= maxW) return line;
+      const toks = []; let cur = '', d = 0, pd = 0;
+      for (const ch of line){ if (ch === '{') d++; else if (ch === '}') d--; else if (!d && (ch === '(' || ch === '[')) pd++; else if (!d && (ch === ')' || ch === ']')) pd = Math.max(0, pd - 1);
+        if (ch === ' ' && !d && !pd){ if (cur) toks.push(cur); cur = ''; } else cur += ch; }
+      if (cur) toks.push(cur);
+      const words = toks.flatMap(t => { const w = /^نص\{([^{}]*)\}$/.exec(t); return w && /\s/.test(w[1].trim()) ? w[1].trim().split(/\s+/).map(x => 'نص{' + x + '}') : [t]; });
+      const join = a => a.join(' ').replace(/\}\s+نص\{/g, (x, i, all) => /نص\{[^{}]*$/.test(all.slice(0, i + 1)) ? ' ' : x); // words of one line back in one نص{…}
+      const out = []; let L = [];
+      for (const w of words){ const c = L.concat(w); if (!L.length || wid(join(c)) <= maxW) L = c; else { out.push(join(L)); L = [w]; } }
+      if (L.length) out.push(join(L)); return out.join('\n'); }).join('\n'); }
+  function cell(code, align, maxW){
+    const k = { pt:st.pt, color:st.color, align:st.align, lsp:st.lsp, bg:st.bg }, mine = { pt:11, color:'#000000', align, lsp:1, bg:null };
+    let c = String(code||'').trim() ? String(code) : ' ';
+    try { Object.assign(st, mine);
+      if (maxW && c.trim()) try { c = wrap(c, maxW, x => render(x, new SvgCtx()).W - FS*.6); } catch(e){}
+      const sv = new SvgCtx(); const { W, H } = render(c, sv);
+      return { W, H, pad: FS*.3, svg: sv.out.join(''), paint(g, x, y, s){ Object.assign(st, mine); g.save(); g.setTransform(s,0,0,s,x*s,y*s); try { render(c, g); } finally { g.restore(); Object.assign(st, k); } } };
+    } catch(e){ return { W: FS, H: FS*1.6, pad: FS*.3, svg: '', paint(){} }; }
     finally { Object.assign(st, k); }
   }
-  // the layout: rows, cells, every box in table px
-  function layout(){
-    const nc = cols(), nr = Math.ceil(T.n / nc), al = T.rtl ? 'right' : 'left';
-    const q = cell(T.q, al), cw = TW / nc;
-    const rows = [{ h: Math.max(ROWH, q.H - 2*q.pad), fill: QFILL }];
-    const cells = [];
-    for (let i = 0; i < T.n; i++){ const r = Math.floor(i / nc), c = i % nc, b = cell(T.ch[i], al);
-      const x = T.rtl ? TW - (c+1)*cw : c*cw;
-      cells.push({ i, r: r+1, x, w: cw, b, over: b.W - 2*b.pad > cw - 2*CM - CIND }); }
-    for (let r = 0; r < nr; r++){ const hs = cells.filter(z => z.r === r+1).map(z => z.b.H - 2*z.b.pad); rows.push({ h: Math.max(ROWH, ...hs), fill: ALT[r % 2] }); }
-    let y = 0; for (const R of rows){ R.y = y; y += R.h; }
-    return { rows, cells, q, H: y, W: TW, nc, qOver: q.W - 2*q.pad > TW - 2*CM - QIND };
+  // the drawing as a list of plain parts, used both for the canvas and for the SVG
+  function scene(){
+    const o = { fills: [], edges: new Map(), texts: [], circles: [], boxes: [], hits: [] }, al = T.rtl ? 'right' : 'left';
+    const TW = TFULL * (+T.wf > .2 && +T.wf <= 1 ? +T.wf : 1); // a narrower table (room for a picture beside it): the cells get narrower, the writing keeps its size
+    const edge = (x1,y1,x2,y2) => o.edges.set([x1,y1,x2,y2].map(v => v.toFixed(2)).join(), [x1,y1,x2,y2]);
+    const cellBox = (x,y,w,h,fill) => { o.fills.push({ x, y, w, h, c: fill }); edge(x,y,x+w,y); edge(x,y+h,x+w,y+h); edge(x,y,x,y+h); edge(x+w,y,x+w,y+h); };
+    const hgt = b => Math.max(ROWH, b.H - 2*b.pad);
+    // content box placed so its writing starts `ind` from the cell's start edge (right in rtl), centred in the row
+    const place = (b, x, w, y, h, ind) => o.boxes.push({ b, x: T.rtl ? x + w - ind - (b.W - b.pad) : x + ind - b.pad, y: y + (h - b.H)/2 });
+    const num = (t, x, w, y, h, m) => { if (t) o.texts.push({ t, x: T.rtl ? x + w - m : x + m, cy: y + h/2, f: 'num', anchor: T.rtl ? 'end' : 'start' }); };
+    // the question's mark: its red number «n.», or the booklet's red Q (the editor's own Q, set where the number goes)
+    const isQ = T.mark === 'q', withQ = c => isQ && !/^\s*Q\b/.test(c || '') ? 'Q ' + (c || '') : c, IND = isQ ? 0 : QIND;
+    let y = 0;
+    if (T.kind === 'tf'){
+      const sw = TW - 2*TFL, L = T.ar ? LET.ar : LET.en;
+      for (let i = 0; i < T.tn; i++){ const b = cell(withQ(T.tf[i]), al, TW - 2*TFL - 2*TFM - IND), h = hgt(b), fill = i % 2 ? '#FFFFFF' : '#F1F1F1';
+        const sx = T.rtl ? 2*TFL : 0, ax = T.rtl ? TFL : sw, bx = T.rtl ? 0 : sw + TFL; // the statement, أ next to it, ب at the far end
+        cellBox(sx, y, sw, h, fill); cellBox(ax, y, TFL, h, fill); cellBox(bx, y, TFL, h, fill);
+        const n = numOf(T.num); if (!isQ) num(n == null ? '' : (n + i) + '.', sx, sw, y, h, TFM);
+        place(b, sx, sw, y, h, TFM + IND);
+        o.texts.push({ t: L[0], x: ax + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' }, { t: L[1], x: bx + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' });
+        o.hits.push({ key: i, x: 0, y, w: TW, h, over: b.W - 2*b.pad > sw - 2*TFM - IND });
+        y += h; }
+    } else {
+      const nc = T.lay === 'row' ? T.n : T.lay === 'grid' ? 2 : 1, nr = Math.ceil(T.n / nc), cw = TW / nc;
+      const q = cell(withQ(T.q), al, TW - 2*CM - IND), qh = hgt(q);
+      cellBox(0, 0, TW, qh, QFILL); const nn = String(T.num||'').trim(); num(nn && !isQ ? nn + '.' : '', 0, TW, 0, qh, CM); place(q, 0, TW, 0, qh, CM + IND);
+      o.hits.push({ key: 'q', x: 0, y: 0, w: TW, h: qh, over: q.W - 2*q.pad > TW - 2*CM - IND }); y = qh;
+      for (let r = 0; r < nr; r++){
+        const row = []; for (let c = 0; c < nc; c++){ const i = r*nc + c; row.push(i < T.n ? cell(T.ch[i], al, cw - 2*CM - CIND) : null); }
+        const h = Math.max(...row.map(b => b ? hgt(b) : ROWH)), fill = r % 2 ? '#F1F1F1' : '#FFFFFF';
+        row.forEach((b, c) => { const x = T.rtl ? TW - (c+1)*cw : c*cw; cellBox(x, y, cw, h, fill); if (!b) return; const i = r*nc + c;
+          o.circles.push({ cx: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + h/2 });
+          o.texts.push({ t: (T.ar ? LET.ar : LET.en)[i], x: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + h/2, f: 'let8', anchor: 'middle' });
+          place(b, x, cw, y, h, CM + CIND); o.hits.push({ key: i, x, y, w: cw, h, over: b.W - 2*b.pad > cw - 2*CM - CIND }); });
+        y += h; }
+    }
+    o.W = TW; o.H = y; return o;
   }
-  const numText = () => { const n = String(T.num||'').trim(); return n ? n + '.' : ''; };
-  // draws on a canvas context (s = pixels per table px); sel: outline the cell being written
-  function paint(g, s, L, sel){
-    const m = BW/2; g.setTransform(s,0,0,s,0,0); g.clearRect(0,0,(L.W+BW)+1,(L.H+BW)+1);
-    const box = (x,y,w,h,fill) => { g.fillStyle = fill; g.fillRect(m+x, m+y, w, h); };
-    box(0, 0, TW, L.rows[0].h, QFILL);
-    for (const z of L.cells){ const R = L.rows[z.r]; box(z.x, R.y, z.w, R.h, R.fill); }
-    // empty cells of the last row (2×2 with an odd count, …) keep the row colour
-    const last = L.rows.length - 1, used = L.cells.filter(z => z.r === last).length;
-    if (last > 0 && used < L.nc){ const cw = TW / L.nc; for (let c = used; c < L.nc; c++) box(T.rtl ? TW-(c+1)*cw : c*cw, L.rows[last].y, cw, L.rows[last].h, L.rows[last].fill); }
-    g.strokeStyle = LINE; g.lineWidth = BW; g.beginPath();
-    for (const R of L.rows){ g.moveTo(m, m+R.y); g.lineTo(m+TW, m+R.y); } g.moveTo(m, m+L.H); g.lineTo(m+TW, m+L.H);
-    g.moveTo(m, m); g.lineTo(m, m+L.H); g.moveTo(m+TW, m); g.lineTo(m+TW, m+L.H);
-    for (let r = 1; r < L.rows.length; r++){ const R = L.rows[r], cw = TW / L.nc; for (let c = 1; c < L.nc; c++){ g.moveTo(m+c*cw, m+R.y); g.lineTo(m+c*cw, m+R.y+R.h); } }
-    g.stroke();
-    // question row: red number, then the question
-    const R0 = L.rows[0], nt = numText();
-    if (nt){ g.font = NUMFONT; g.fillStyle = RED; const mt = g.measureText(nt), a = mt.fontBoundingBoxAscent || FS*.75, d = mt.fontBoundingBoxDescent || FS*.25;
-      g.textAlign = 'left'; g.direction = 'ltr'; g.fillText(nt, m + (T.rtl ? TW - CM - mt.width : CM), m + R0.y + R0.h/2 + (a - d)/2); }
-    const qx = T.rtl ? TW - CM - QIND - (L.q.W - L.q.pad) : CM + QIND - L.q.pad;
-    L.q.paint(g, m + qx, m + R0.y + (R0.h - L.q.H)/2, s); g.setTransform(s,0,0,s,0,0);
-    for (const z of L.cells){ const R = L.rows[z.r], cy = m + R.y + R.h/2;
-      const cx = m + (T.rtl ? z.x + z.w - CIRR - CIRD/2 : z.x + CIRR + CIRD/2);
-      g.beginPath(); g.ellipse(cx, cy, CIRD/2, CIRD/2, 0, 0, Math.PI*2); g.strokeStyle = '#000000'; g.lineWidth = BW; g.stroke();
-      const lt = (T.ar ? LET.ar : LET.en)[z.i]; g.font = '400 ' + LFS + 'px "UULA Sans"'; g.fillStyle = '#000000'; g.textAlign = 'center'; g.direction = 'rtl';
-      const mt = g.measureText(lt), a = mt.fontBoundingBoxAscent || LFS*.8, d = mt.fontBoundingBoxDescent || LFS*.3; g.fillText(lt, cx, cy + (a - d)/2);
-      const bx = T.rtl ? z.x + z.w - CM - CIND - (z.b.W - z.b.pad) : z.x + CM + CIND - z.b.pad;
-      z.b.paint(g, m + bx, cy - z.b.H/2, s); g.setTransform(s,0,0,s,0,0); }
+  const FONTS = { num: ['300 ' + FS + 'px ' + NUMF, FS, RED], let8: ['400 ' + LFS + 'px "UULA Sans"', LFS, '#000000'], let11: ['400 ' + FS + 'px "UULA Sans"', FS, '#000000'] };
+  const baseY = t => { const [f, px] = FONTS[t.f], m = base(f, px); return t.cy + (m.a - m.d)/2; };
+  // canvas (s = pixels per table px); sel: outline the cell being written (and too-wide writing)
+  function paint(g, s, o, sel){
+    const m = BW/2; g.setTransform(s,0,0,s,0,0); g.clearRect(0, 0, o.W + BW + 1, o.H + BW + 1);
+    for (const f of o.fills){ g.fillStyle = f.c; g.fillRect(m + f.x, m + f.y, f.w, f.h); }
+    g.strokeStyle = LINE; g.lineWidth = BW; g.beginPath(); for (const [x1,y1,x2,y2] of o.edges.values()){ g.moveTo(m+x1, m+y1); g.lineTo(m+x2, m+y2); } g.stroke();
+    g.strokeStyle = '#000000'; for (const c of o.circles){ g.beginPath(); g.ellipse(m + c.cx, m + c.cy, CIRD/2, CIRD/2, 0, 0, Math.PI*2); g.stroke(); }
+    for (const t of o.texts){ const [f, , clr] = FONTS[t.f]; g.font = f; g.fillStyle = clr; g.direction = t.f === 'num' ? 'ltr' : 'rtl';
+      g.textAlign = t.anchor === 'middle' ? 'center' : t.anchor === 'end' ? 'right' : 'left'; g.fillText(t.t, m + t.x, m + baseY(t)); }
     g.textAlign = 'left'; g.direction = 'ltr';
-    if (sel){ const hl = (x,y,w,h,c) => { g.strokeStyle = c; g.lineWidth = 2/s*1.5; g.strokeRect(m+x+1/s, m+y+1/s, w-2/s, h-2/s); };
-      for (const z of L.cells) if (z.over) hl(z.x, L.rows[z.r].y, z.w, L.rows[z.r].h, '#e8590c');
-      if (L.qOver) hl(0, 0, TW, R0.h, '#e8590c');
-      if (cur === 'q') hl(0, 0, TW, R0.h, '#2f6fde');
-      else { const z = L.cells.find(z => z.i === cur); if (z) hl(z.x, L.rows[z.r].y, z.w, L.rows[z.r].h, '#2f6fde'); } }
+    for (const x of o.boxes){ x.b.paint(g, m + x.x, m + x.y, s); g.setTransform(s,0,0,s,0,0); }
+    if (sel){ const hl = (h, c) => { g.strokeStyle = c; g.lineWidth = 3/s; g.strokeRect(m + h.x + 1.5/s, m + h.y + 1.5/s, h.w - 3/s, h.h - 3/s); };
+      o.hits.forEach(h => { if (h.over) hl(h, '#e8590c'); }); const c = o.hits.find(h => h.key === cur); if (c) hl(c, '#2f6fde'); }
   }
-  // the same drawing as SVG (text stays live when the booklet fonts are on this device)
-  function toSVG(L){
-    const n = SvgCtx.n, m = BW/2, o = [];
-    const rect = (x,y,w,h,f) => o.push(`<rect x="${n(m+x)}" y="${n(m+y)}" width="${n(w)}" height="${n(h)}" fill="${f}"/>`);
-    rect(0, 0, TW, L.rows[0].h, QFILL);
-    for (const z of L.cells){ const R = L.rows[z.r]; rect(z.x, R.y, z.w, R.h, R.fill); }
-    const last = L.rows.length - 1, used = L.cells.filter(z => z.r === last).length;
-    if (last > 0 && used < L.nc){ const cw = TW / L.nc; for (let c = used; c < L.nc; c++) rect(T.rtl ? TW-(c+1)*cw : c*cw, L.rows[last].y, cw, L.rows[last].h, L.rows[last].fill); }
-    let d = ''; const ln = (x1,y1,x2,y2) => { d += `M${n(m+x1)} ${n(m+y1)}L${n(m+x2)} ${n(m+y2)}`; };
-    for (const R of L.rows) ln(0, R.y, TW, R.y); ln(0, L.H, TW, L.H); ln(0, 0, 0, L.H); ln(TW, 0, TW, L.H);
-    for (let r = 1; r < L.rows.length; r++){ const R = L.rows[r], cw = TW / L.nc; for (let c = 1; c < L.nc; c++) ln(c*cw, R.y, c*cw, R.y+R.h); }
-    o.push(`<path d="${d}" fill="none" stroke="${LINE}" stroke-width="${n(BW)}"/>`);
-    const mc = document.createElement('canvas').getContext('2d');
-    const R0 = L.rows[0], nt = numText();
-    if (nt){ mc.font = NUMFONT; const mt = mc.measureText(nt), a = mt.fontBoundingBoxAscent || FS*.75, dd = mt.fontBoundingBoxDescent || FS*.25;
-      o.push(`<text x="${n(m + (T.rtl ? TW - CM : CM))}" y="${n(m + R0.h/2 + (a - dd)/2)}" font-family="Calibri Light, Calibri, Carlito, UULA Sans" font-weight="300" font-size="${n(FS)}" fill="${RED}" direction="ltr" text-anchor="${T.rtl ? 'end' : 'start'}">${nt.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>`); }
-    const qx = T.rtl ? TW - CM - QIND - (L.q.W - L.q.pad) : CM + QIND - L.q.pad;
-    o.push(`<g transform="translate(${n(m+qx)} ${n(m + (R0.h - L.q.H)/2)})">${L.q.svg}</g>`);
-    for (const z of L.cells){ const R = L.rows[z.r], cy = m + R.y + R.h/2;
-      const cx = m + (T.rtl ? z.x + z.w - CIRR - CIRD/2 : z.x + CIRR + CIRD/2);
-      o.push(`<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(CIRD/2)}" fill="none" stroke="#000000" stroke-width="${n(BW)}"/>`);
-      const lt = (T.ar ? LET.ar : LET.en)[z.i]; mc.font = '400 ' + LFS + 'px "UULA Sans"'; const mt = mc.measureText(lt), a = mt.fontBoundingBoxAscent || LFS*.8, dd = mt.fontBoundingBoxDescent || LFS*.3;
-      o.push(`<text x="${n(cx)}" y="${n(cy + (a - dd)/2)}" font-family="UULA Sans" font-size="${n(LFS)}" fill="#000000" text-anchor="middle">${lt}</text>`);
-      const bx = T.rtl ? z.x + z.w - CM - CIND - (z.b.W - z.b.pad) : z.x + CM + CIND - z.b.pad;
-      o.push(`<g transform="translate(${n(m+bx)} ${n(cy - z.b.H/2)})">${z.b.svg}</g>`); }
-    const W = L.W + BW, H = L.H + BW;
-    return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${n(W*.75)}pt" height="${n(H*.75)}pt" viewBox="0 0 ${n(W)} ${n(H)}" direction="ltr">${o.join('')}</svg>`, W, H };
+  function toSVG(o){
+    const n = SvgCtx.n, m = BW/2, out = [], esc = v => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    for (const f of o.fills) out.push(`<rect x="${n(m+f.x)}" y="${n(m+f.y)}" width="${n(f.w)}" height="${n(f.h)}" fill="${f.c}"/>`);
+    out.push(`<path d="${[...o.edges.values()].map(([x1,y1,x2,y2]) => `M${n(m+x1)} ${n(m+y1)}L${n(m+x2)} ${n(m+y2)}`).join('')}" fill="none" stroke="${LINE}" stroke-width="${n(BW)}"/>`);
+    for (const c of o.circles) out.push(`<circle cx="${n(m+c.cx)}" cy="${n(m+c.cy)}" r="${n(CIRD/2)}" fill="none" stroke="#000000" stroke-width="${n(BW)}"/>`);
+    for (const t of o.texts){ const [, px, clr] = FONTS[t.f], num = t.f === 'num';
+      out.push(`<text x="${n(m+t.x)}" y="${n(m+baseY(t))}" font-family="${num ? 'Calibri Light, Calibri, Carlito, UULA Sans' : 'UULA Sans'}"${num ? ' font-weight="300"' : ''} font-size="${n(px)}" fill="${clr}" direction="ltr" text-anchor="${t.anchor}">${esc(t.t)}</text>`); }
+    for (const x of o.boxes) out.push(`<g transform="translate(${n(m+x.x)} ${n(m+x.y)})">${x.b.svg}</g>`);
+    const W = o.W + BW, H = o.H + BW;
+    return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${n(W*.75)}pt" height="${n(H*.75)}pt" viewBox="0 0 ${n(W)} ${n(H)}" direction="ltr">${out.join('')}</svg>`, W, H };
   }
-  // the finished picture: SVG + PNG (scale ×6) and its size in px
+  // the finished picture: SVG + PNG (×6) and its size in px
   async function build(){
-    const L = layout(), { svg, W, H } = toSVG(L);
+    const o = scene(), { svg, W, H } = toSVG(o);
     const cv = document.createElement('canvas'), k = st.scale; cv.width = Math.ceil(W*k); cv.height = Math.ceil(H*k);
-    paint(boldify(cv.getContext('2d')), k, L, false);
+    paint(boldify(cv.getContext('2d')), k, o, false);
     const blob = await new Promise(r => cv.toBlob(r, 'image/png')).then(b => withMeta(b, ''));
     return { svg, blob, W, H };
   }
-  // ----- the panel (from ☰ «جدول اختيارات»): it takes the place of the preview; the cell being written is in the writing box -----
+  // ----- the panel (☰ «جدول اختيارات»): it takes the place of the preview; the cell being written is in the writing box -----
   const box = $('tblBox'), cv = $('tblCv');
-  function draw(){ if (!on) return; const L = layout(); geo = L;
-    const s = Math.max(1, (cv.clientWidth || 300) / (L.W + BW)) * (window.devicePixelRatio || 1) || 1;
-    cv.width = Math.ceil((L.W + BW) * s); cv.height = Math.ceil((L.H + BW) * s);
-    paint(boldify(cv.getContext('2d')), s, L, true);
-    $('tblWhere').textContent = cur === 'q' ? 'السؤال' : 'الخيار ' + (T.ar ? LET.ar : LET.en)[cur];
-    const over = L.qOver || L.cells.some(z => z.over); $('tblWarn').hidden = !over; }
+  const L = () => T.ar ? LET.ar : LET.en;
+  function draw(){ if (!on) return; S = scene();
+    const s = Math.max(1, (cv.clientWidth || 300) / (TFULL + BW)) * (window.devicePixelRatio || 1);
+    cv.width = Math.ceil((S.W + BW) * s); cv.height = Math.ceil((S.H + BW) * s);
+    paint(boldify(cv.getContext('2d')), s, S, true);
+    const n = numOf(T.num);
+    $('tblWhere').textContent = T.kind === 'tf' ? 'العبارة ' + (n == null ? cur + 1 : n + cur) : cur === 'q' ? 'السؤال' : 'الخيار ' + L()[cur];
+    $('tblWarn').hidden = !S.hits.some(h => h.over); }
   function bar(){
-    box.querySelectorAll('[data-lay]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lay === T.lay)));
-    $('tblN').value = String(T.n); $('tblLet').textContent = T.ar ? 'أب' : 'ab';
-    $('tblDir').setAttribute('aria-pressed', String(!T.rtl)); $('tblNum').value = T.num || ''; }
-  function pick(c){ if (c !== 'q' && (c < 0 || c >= T.n)) c = 'q'; cur = c;
-    src.focus(); src.setRangeText(cur === 'q' ? T.q : T.ch[cur], 0, src.value.length, 'end'); snap(true); schedule(); draw(); }
+    box.querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === T.kind)));
+    box.querySelectorAll('[data-lay]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.lay === T.lay)); b.hidden = T.kind === 'tf'; });
+    const sel = $('tblN'), lo = T.kind === 'tf' ? 1 : 2, hi = T.kind === 'tf' ? MAXTF : 6;
+    sel.replaceChildren(...Array.from({ length: hi - lo + 1 }, (_, i) => new Option(String(lo + i))));
+    sel.value = String(T.kind === 'tf' ? T.tn : T.n); sel.dataset.tip = T.kind === 'tf' ? 'عدد العبارات' : 'عدد الخيارات';
+    $('tblW').value = String(T.wf || 1); $('tblLet').textContent = T.ar ? 'أب' : 'ab'; $('tblDir').setAttribute('aria-pressed', String(!T.rtl)); $('tblNum').value = T.num || ''; $('tblQ').setAttribute('aria-pressed', String(T.mark === 'q')); $('tblNum').hidden = T.mark === 'q'; }
+  const keys = () => T.kind === 'tf' ? Array.from({ length: T.tn }, (_, i) => i) : ['q', ...Array.from({ length: T.n }, (_, i) => i)];
+  const get = c => T.kind === 'tf' ? T.tf[c] : c === 'q' ? T.q : T.ch[c];
+  function pick(c){ if (!keys().includes(c)) c = keys()[0]; cur = c;
+    src.focus(); src.setRangeText(get(cur) || '', 0, src.value.length, 'end'); snap(true); schedule(); draw(); }
   function open(data){
     if (!on){ stash = src.value; on = true; }
-    if (data){ T = Object.assign(def(), data); T.ch = (T.ch || []).concat(['','','','','','']).slice(0, 6); }
-    box.hidden = false; $('sheet').hidden = true; document.body.classList.add('tblmode'); bar(); pick('q');
+    if (data) T = fix(data);
+    box.hidden = false; $('sheet').hidden = true; document.body.classList.add('tblmode'); bar(); pick(keys()[0]);
   }
   function close(){ if (!on) return; on = false; box.hidden = true; $('sheet').hidden = false; document.body.classList.remove('tblmode');
-    src.setRangeText(stash, 0, src.value.length, 'end'); snap(true); schedule(); }
+    src.setRangeText(stash, 0, src.value.length, 'end'); snap(true); schedule(); if (window.__tblClosed) window.__tblClosed(); }
   // after inserting: a new empty table, numbered on
-  function next(){ const n = parseInt(String(T.num).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), 10);
-    T.q = ''; T.ch = ['','','','','','']; if (isFinite(n)) T.num = String(n + 1); keep(); bar(); pick('q'); }
-  window.__tblSync = text => { if (!on) return false; if (cur === 'q') T.q = text; else T.ch[cur] = text; keep(); draw(); return true; };
-  cv.addEventListener('click', e => { if (!geo) return; const r = cv.getBoundingClientRect(), k = (geo.W + BW) / r.width;
-    const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
-    if (y < geo.rows[0].h) return pick('q');
-    const z = geo.cells.find(z => { const R = geo.rows[z.r]; return x >= z.x && x <= z.x + z.w && y >= R.y && y <= R.y + R.h; });
-    if (z) pick(z.i); });
+  function next(){ const n = numOf(T.num);
+    if (T.kind === 'tf'){ T.tf = blank(MAXTF); if (n != null) T.num = String(n + T.tn); }
+    else { T.q = ''; T.ch = blank(6); if (n != null) T.num = String(n + 1); }
+    keep(); bar(); pick(keys()[0]); }
+  window.__tblSync = text => { if (!on) return false; if (T.kind === 'tf') T.tf[cur] = text; else if (cur === 'q') T.q = text; else T.ch[cur] = text; keep(); draw(); return true; };
+  cv.addEventListener('click', e => { if (!S) return; const r = cv.getBoundingClientRect(), k = (S.W + BW) / r.width;
+    const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, h = S.hits.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
+    if (h) pick(h.key); });
+  box.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { if (T.kind === b.dataset.kind) return; T.kind = b.dataset.kind; keep(); bar(); pick(keys()[0]); }));
   box.querySelectorAll('[data-lay]').forEach(b => b.addEventListener('click', () => { T.lay = b.dataset.lay; keep(); bar(); draw(); }));
-  $('tblN').addEventListener('change', () => { T.n = +$('tblN').value; if (cur !== 'q' && cur >= T.n) pick('q'); keep(); draw(); });
+  $('tblN').addEventListener('change', () => { if (T.kind === 'tf') T.tn = +$('tblN').value; else T.n = +$('tblN').value; keep(); if (!keys().includes(cur)) pick(keys()[0]); else draw(); });
+  $('tblW').addEventListener('change', () => { T.wf = +$('tblW').value; keep(); draw(); });
   $('tblLet').addEventListener('click', () => { T.ar = !T.ar; keep(); bar(); draw(); });
   $('tblDir').addEventListener('click', () => { T.rtl = !T.rtl; keep(); bar(); draw(); });
+  $('tblQ').addEventListener('click', () => { T.mark = T.mark === 'q' ? 'num' : 'q'; keep(); bar(); draw(); });
   $('tblNum').addEventListener('input', () => { T.num = $('tblNum').value.trim(); keep(); draw(); });
   $('tblX').addEventListener('click', close);
+  $('tblFrom').addEventListener('click', () => { if (window.__tblFromSel) window.__tblFromSel(); else $('ocrFile').click(); });
   // Tab / ⇧Tab: next / previous cell
   src.addEventListener('keydown', e => { if (!on || e.key !== 'Tab' || e.altKey || e.metaKey || e.ctrlKey) return;
-    if (document.querySelector('#sugg:not(:empty)') && !e.shiftKey && $('sugg').offsetParent) return; // Tab still takes a suggestion
-    e.preventDefault(); const order = ['q', ...Array.from({ length: T.n }, (_, i) => i)], i = order.indexOf(cur);
-    pick(order[(i + (e.shiftKey ? order.length - 1 : 1)) % order.length]); }, true);
+    if (!e.shiftKey && $('sugg') && $('sugg').offsetParent && $('sugg').children.length) return; // Tab still takes a suggestion
+    e.preventDefault(); const order = keys(), i = order.indexOf(cur); pick(order[(i + (e.shiftKey ? order.length - 1 : 1)) % order.length]); }, true);
   // outside Office: «نسخ الصورة» copies the table
   $('copyImg').addEventListener('click', async e => { if (!on) return; e.stopImmediatePropagation();
     try { const { blob } = await build(); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); flash('نُسخ الجدول.'); } catch(er){ flash('تعذّر النسخ.', false); } }, true);
@@ -3893,6 +3966,24 @@ async function readTags(ids){ // the saved code of each shape (joined back from 
 }
 
 
+// the selected slide's XML: from a one-slide export (b64), else from the whole file (slide number idx)
+async function slideXmlOf(info){
+  let xml = null, zipRef = null, slideName = '';
+  if (info.b64){ const z = zipOf(Uint8Array.from(atob(info.b64), c => c.charCodeAt(0))); const nm = Object.keys(z.files).find(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)); xml = nm && await z.text(nm); if (xml){ zipRef = z; slideName = nm; } }
+  if (!xml){ const z = zipOf(await wholeFile()); zipRef = z;
+    const pres = await z.text('ppt/presentation.xml'), rels = await z.text('ppt/_rels/presentation.xml.rels');
+    const rid = [...pres.matchAll(/<p:sldId\b[^>]*r:id="([^"]+)"/g)].map(m => m[1])[info.idx];
+    const tgt = rid && (rels.match(new RegExp('Id="'+rid+'"[^>]*Target="([^"]+)"')) || rels.match(new RegExp('Target="([^"]+)"[^>]*Id="'+rid+'"')) || [])[1];
+    if (tgt){ slideName = 'ppt/' + tgt.replace(/^\/?ppt\//,'').replace(/^\.\.\//,''); xml = await z.text(slideName); } }
+  return { xml, zipRef, slideName };
+}
+// a picture of this tool: its code is kept inside the image file itself (SVG metadata or PNG text)
+async function picCodeOf(ids, target, zipRef){ let code = null;
+  for (const rid of ids){ const t = target(rid); if (!t) continue; const by = await zipRef.bytes(t); if (!by) continue;
+    if (/\.svg$/i.test(t)){ const m = new TextDecoder().decode(by).match(/ArabicEq:([A-Za-z0-9+\/=]+)/); if (m){ try { code = decodeURIComponent(escape(atob(m[1]))); } catch(e){} } }
+    else { try { code = await readMeta(new Blob([by])); } catch(e){} }
+    if (code) break; }
+  return code; }
 // the current slide as pptx bytes (a one-slide export when PowerPoint allows it, else the whole file) and its index in those bytes
 async function nativeEq(pic){ const r = await nativeEqs([pic]); return r === null ? null : r[0]; }
 async function nativeEqs(pics){ // per shape: its equation, or false; null = could not read the slide
@@ -3909,13 +4000,7 @@ async function nativeEqs(pics){ // per shape: its equation, or false; null = cou
         const f = tr.getSubstring(i, 1).font; f.load('color'); await ctx.sync(); return f.color || null; } catch(e){ return null; } })());
       return { b64, idx: all.items.findIndex(x => x.id === slide.id), shs: shs.map((sh,i) => ({ id: sh.id, name: sh.name, left: sh.left, top: sh.top, width: sh.width, height: sh.height, color: clr[i] })) };
     });
-    let xml = null, zipRef = null, slideName = '';
-    if (info.b64){ const z = zipOf(Uint8Array.from(atob(info.b64), c => c.charCodeAt(0))); const nm = Object.keys(z.files).find(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)); xml = nm && await z.text(nm); if (xml){ zipRef = z; slideName = nm; } }
-    if (!xml){ const z = zipOf(await wholeFile()); zipRef = z;
-      const pres = await z.text('ppt/presentation.xml'), rels = await z.text('ppt/_rels/presentation.xml.rels');
-      const rid = [...pres.matchAll(/<p:sldId\b[^>]*r:id="([^"]+)"/g)].map(m => m[1])[info.idx];
-      const tgt = rid && (rels.match(new RegExp('Id="'+rid+'"[^>]*Target="([^"]+)"')) || rels.match(new RegExp('Target="([^"]+)"[^>]*Id="'+rid+'"')) || [])[1];
-      if (tgt){ slideName = 'ppt/' + tgt.replace(/^\/?ppt\//,'').replace(/^\.\.\//,''); xml = await z.text(slideName); } }
+    const { xml, zipRef, slideName } = await slideXmlOf(info);
     if (!xml) return null;
     const list = OMML.fromSlideXml(xml);
     try { // pictures of this tool: the code is kept inside the image file itself
@@ -3925,11 +4010,7 @@ async function nativeEqs(pics){ // per shape: its equation, or false; null = cou
       for (const pc of doc.getElementsByTagNameNS('*','pic')){
         const nv = pc.getElementsByTagNameNS('*','cNvPr')[0]; if (!nv) continue;
         const ids = [...pc.getElementsByTagNameNS('*','svgBlip'), ...pc.getElementsByTagNameNS('*','blip')].map(b => b.getAttribute('r:embed') || b.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed')).filter(Boolean);
-        let code = null;
-        for (const rid of ids){ const t = target(rid); if (!t) continue; const by = await zipRef.bytes(t); if (!by) continue;
-          if (/\.svg$/i.test(t)){ const m = new TextDecoder().decode(by).match(/ArabicEq:([A-Za-z0-9+\/=]+)/); if (m){ try { code = decodeURIComponent(escape(atob(m[1]))); } catch(e){} } }
-          else { try { code = await readMeta(new Blob([by])); } catch(e){} }
-          if (code) break; }
+        const code = await picCodeOf(ids, target, zipRef);
         if (code){ const off = pc.getElementsByTagNameNS('*','off')[0], ext = pc.getElementsByTagNameNS('*','ext')[0], E = 12700;
           list.push({ id: nv.getAttribute('id'), name: nv.getAttribute('name'), code, left: off ? +off.getAttribute('x')/E : 0, top: off ? +off.getAttribute('y')/E : 0, width: ext ? +ext.getAttribute('cx')/E : 0, height: ext ? +ext.getAttribute('cy')/E : 0 }); }
       }
@@ -4175,6 +4256,147 @@ if (window.Office) Office.onReady(info => {
     $('insertDoc').classList.add('replacing'); $('insertDoc').dataset.tip = 'تعديل';
     flash('قُرئت ' + used.length + ' من ' + list.length + '. راجعها ثم اضغط «تعديل».', used.length === list.length);
   }
+  // ===== جدول اختيارات ⤓: the selected table, text boxes and pictures of this tool → the table panel; «تعديل» then puts the picture in their place =====
+  const tnote = m => { status.style.color = 'var(--muted)'; status.textContent = m; setTimeout(() => { if (status.textContent === m) status.textContent = ''; }, 5000); };
+  const replaceAll = (ids, box, slide) => { if (!ids.length) return; editTarget = { id: ids[0], extra: ids.slice(1), slide, box, tbl: true };
+    $('insertDoc').classList.add('replacing'); $('insertDoc').dataset.tip = 'تعديل'; };
+  const kidsOf = (el, n) => [...el.children].filter(c => c.localName === n);
+  const AN = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+  // a choice's own letter typed at its start: أ) (ب) a- ⓐ … → removed; tells the letters too
+  const MARK = /^\s*(?:نص\{)?\s*[(\[]?\s*([أابجدوa-fA-F]|هـ|ه)\s*[)\].\-–:]\s*/;
+  const CIRC = /^\s*([ⓐ-ⓕ])\s*/;
+  function stripMark(code){ let m = CIRC.exec(code); if (m) return { code: code.slice(m[0].length), en: true };
+    m = MARK.exec(code); if (!m) return { code };
+    let rest = code.slice(m[0].length); if (/^نص\{/.test(code.trim()) && !/^\s*نص\{/.test(rest)) rest = /\}/.test(rest) && !/\{/.test(rest.split('}')[0]) ? 'نص{' + rest : rest; // the mark was inside a نص{…}
+    rest = rest.replace(/^نص\{\s*\}\s*/, '');
+    return { code: rest.trim(), en: /[a-f]/i.test(m[1]), ar: !/[a-f]/i.test(m[1]) }; }
+  // a typed number at the start: «12.» «١٢)» → removed, kept as the question number
+  function stripNum(code){ const m = /^\s*(?:نص\{)?\s*([0-9٠-٩]{1,3})\s*[.)\-–]\s*/.exec(code); if (!m) return { code };
+    let rest = code.slice(m[0].length); if (/^\s*نص\{/.test(code) && !/^\s*نص\{/.test(code.slice(m[0].length - 0)) && /^\s*نص\{\s*[0-9٠-٩]/.test(code)) rest = 'نص{' + rest;
+    return { code: rest.replace(/^نص\{\s*\}\s*/, '').trim(), num: m[1].replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)) }; }
+  const paraNum = p => { const pPr = p && kidsOf(p, 'pPr')[0], a = pPr && kidsOf(pPr, 'buAutoNum')[0]; if (!a) return null;
+    const t = a.getAttribute('type') || ''; if (/^arabic|^roman/i.test(t) || !/alpha|hebrew|thai|abjad/i.test(t)) return { num: String(+(a.getAttribute('startAt') || 1)) };
+    return { alpha: true, en: /alpha/i.test(t) && !/arabic/i.test(t) }; };
+  function geoOf(el){ const E = 12700; let xf = kidsOf(el, 'xfrm')[0];
+    if (!xf){ const pr = kidsOf(el, 'spPr')[0] || kidsOf(el, 'grpSpPr')[0]; xf = pr && kidsOf(pr, 'xfrm')[0]; }
+    const off = xf && kidsOf(xf, 'off')[0], ext = xf && kidsOf(xf, 'ext')[0];
+    return off && ext ? { left: +off.getAttribute('x')/E, top: +off.getAttribute('y')/E, width: +ext.getAttribute('cx')/E, height: +ext.getAttribute('cy')/E, xf } : null; }
+  // shapes holding equations sit inside mc:AlternateContent (mc:Choice): take the shape itself
+  const shapesIn = par => [...par.children].flatMap(c => c.localName === 'AlternateContent' ? [...((kidsOf(c, 'Choice')[0] || kidsOf(c, 'Fallback')[0] || c).children)] : [c]).filter(c => /^(sp|pic|graphicFrame|grpSp)$/.test(c.localName));
+  const nvOf = el => { const nv = [...el.children].find(c => /^nv/.test(c.localName)); return nv && kidsOf(nv, 'cNvPr')[0]; };
+  // the shapes inside a group, with their place on the slide
+  function flatten(el, g){ if (el.localName !== 'grpSp') return [{ el, g }];
+    const xf = g && g.xf, co = xf && kidsOf(xf, 'chOff')[0], ce = xf && kidsOf(xf, 'chExt')[0], E = 12700;
+    const cx = co ? +co.getAttribute('x')/E : g.left, cy = co ? +co.getAttribute('y')/E : g.top, kx = ce && +ce.getAttribute('cx') ? g.width / (+ce.getAttribute('cx')/E) : 1, ky = ce && +ce.getAttribute('cy') ? g.height / (+ce.getAttribute('cy')/E) : 1;
+    const out = []; for (const c of shapesIn(el)){ const cg = geoOf(c); if (!cg) continue;
+      const pg = Object.assign({}, cg, { left: g.left + (cg.left - cx)*kx, top: g.top + (cg.top - cy)*ky, width: cg.width*kx, height: cg.height*ky });
+      out.push(...flatten(c, pg)); } return out; }
+  const isAr = s => /[ء-ي]/.test(String(s).replace(/نص\{|\}/g, ''));
+  const LETTERS = /^(?:نص\{)?\s*(أ|ب|a|b|صح|خطأ|ص|خ)?\s*\}?$/;
+  // a PowerPoint table → its rows of cells (merged cells once, with their place on the slide)
+  function tableRows(gf, g){ const E = 12700, tbl = gf.getElementsByTagNameNS(AN, 'tbl')[0]; if (!tbl) return null;
+    const grid = tbl.getElementsByTagNameNS(AN, 'gridCol'), cols = [...grid].map(c => +c.getAttribute('w')/E), rows = []; let y = g.top;
+    for (const tr of kidsOf(tbl, 'tr')){ const h = +tr.getAttribute('h')/E, cells = []; let ci = 0;
+      for (const tc of kidsOf(tr, 'tc')){ const span = +(tc.getAttribute('gridSpan') || 1), x = g.left + cols.slice(0, ci).reduce((a,b) => a+b, 0), w = cols.slice(ci, ci + span).reduce((a,b) => a+b, 0); ci++;
+        if (tc.getAttribute('hMerge') === '1' || tc.getAttribute('vMerge') === '1') continue;
+        const ps = [...tc.getElementsByTagNameNS(AN, 'p')]; cells.push({ x, w, y, h, span, code: ps.map(OMML.paraLine).filter(Boolean).join('\n'), bu: paraNum(ps[0]) }); }
+      rows.push({ y, h, cells }); y += h; }
+    return { rows, ncol: cols.length }; }
+  // the rows of things on the slide, top to bottom; in each row the right one first (rtl)
+  function inRows(items, rtl){ const rows = [];
+    for (const it of items.slice().sort((a,b) => (a.top + a.height/2) - (b.top + b.height/2))){ const c = it.top + it.height/2;
+      const r = rows.find(r => c >= r.t && c <= r.b); if (r){ r.items.push(it); r.t = Math.min(r.t, it.top); r.b = Math.max(r.b, it.top + it.height); } else rows.push({ t: it.top, b: it.top + it.height, items: [it] }); }
+    rows.sort((a,b) => a.t - b.t); rows.forEach((r, i) => r.items.sort((a,b) => a.el === b.el ? a.sub - b.sub : rtl ? (b.left + b.width) - (a.left + a.width) : a.left - b.left));
+    rows.forEach((r, i) => r.items.forEach(x => x.row = i)); return rows.flatMap(r => r.items); }
+  async function readSelTable(){
+    const info = await PowerPoint.run(async ctx => {
+      const P = ctx.presentation, all = P.slides; all.load('items/id'); const sl = P.getSelectedSlides(); sl.load('items/id');
+      const sel = P.getSelectedShapes(); sel.load('items/id,items/name,items/type,items/left,items/top,items/width,items/height'); await ctx.sync();
+      if (!sel.items.length || !sl.items.length) return null;
+      const slide = sl.items[0], shs = slide.shapes; shs.load('items/id,items/name,items/type,items/left,items/top,items/width,items/height'); let b64 = null;
+      if (Office.context.requirements.isSetSupported('PowerPointApi','1.8')){ try { const ex = slide.exportAsBase64(); await ctx.sync(); b64 = ex.value; } catch(e){} }
+      await ctx.sync();
+      const o = x => ({ id: x.id, name: x.name, type: String(x.type), left: x.left, top: x.top, width: x.width, height: x.height });
+      return { b64, idx: all.items.findIndex(x => x.id === slide.id), slide: slide.id, shs: sel.items.map(o), all: shs.items.map(o) }; });
+    if (!info) return null;
+    const { xml, zipRef, slideName } = await slideXmlOf(info); if (!xml) return null;
+    const doc = new DOMParser().parseFromString(xml, 'application/xml'), tree = doc.getElementsByTagNameNS('*', 'spTree')[0]; if (!tree) return null;
+    const tops = shapesIn(tree).map(el => ({ el, nv: nvOf(el), g: geoOf(el) })).filter(x => x.g);
+    const near = (a, s) => Math.abs(a.left - s.left) + Math.abs(a.top - s.top) + Math.abs(a.width - s.width) + Math.abs(a.height - s.height);
+    const relName = slideName.replace(/slides\/(slide\d+\.xml)$/, 'slides/_rels/$1.rels'), rels = await zipRef.text(relName) || '';
+    const target = id => { const m = rels.match(new RegExp('Id="'+id+'"[^>]*Target="([^"]+)"')) || rels.match(new RegExp('Target="([^"]+)"[^>]*Id="'+id+'"')); return m && ('ppt/' + m[1].replace(/^\.\.\//,'').replace(/^\/?ppt\//,'')); };
+    const items = [], tables = [], plainPics = [];
+    for (const s of info.shs){
+      const hit = tops.find(x => x.nv && String(x.nv.getAttribute('id')) === String(s.id) && x.nv.getAttribute('name') === s.name)
+        || tops.filter(x => x.nv && x.nv.getAttribute('name') === s.name).sort((a,b) => near(a.g, s) - near(b.g, s))[0] || tops.slice().sort((a,b) => near(a.g, s) - near(b.g, s))[0];
+      if (!hit || near(hit.g, s) > 40) continue;
+      for (const { el, g } of flatten(hit.el, hit.g)){
+        if (el.localName === 'graphicFrame'){ const t = tableRows(el, g); if (t) tables.push(Object.assign(t, { g })); continue; }
+        if (el.localName === 'pic'){ const ids = [...el.getElementsByTagNameNS('*','svgBlip'), ...el.getElementsByTagNameNS('*','blip')].map(b => b.getAttribute('r:embed') || b.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed')).filter(Boolean);
+          const code = await picCodeOf(ids, target, zipRef); if (code) items.push(Object.assign({ el, sub: 0, code: code.trim(), pic: true }, g)); else plainPics.push(s); continue; }
+        if (el.localName !== 'sp') continue;
+        const geom = el.getElementsByTagNameNS(AN, 'prstGeom')[0], ps = [...el.getElementsByTagNameNS(AN, 'p')];
+        const txt = [...el.getElementsByTagNameNS(AN, 't')].map(t => t.textContent).join('').trim();
+        if (geom && /ellipse/.test(geom.getAttribute('prst')) && txt.length <= 2){ if (txt) items.push(Object.assign({ el, sub: 0, mark: txt }, g)); continue; } // a drawn letter circle
+        ps.forEach((p, i) => { const code = OMML.paraLine(p); if (code) items.push(Object.assign({ el, sub: i, code, bu: paraNum(p) }, g)); }); } }
+    const ids = info.shs.map(s => s.id), L = Math.min(...info.shs.map(s => s.left)), T = Math.min(...info.shs.map(s => s.top)), R = Math.max(...info.shs.map(s => s.left + s.width));
+    const out = { slide: info.slide, ids, box: { left: L, top: T, width: R - L }, pics: plainPics.length && !tables.length && !items.length };
+    let d = null;
+    if (tables.length){ const t = tables[0], rtl = isAr(t.rows.map(r => r.cells.map(c => c.code).join(' ')).join(' ')) || !t.rows.length;
+      // pictures of this tool lying on the table go into their cell; letter circles tell the letters
+      const tb0 = t.g, inside = g => { const cx = g.left + g.width/2, cy = g.top + g.height/2; return cx > tb0.left && cx < tb0.left + tb0.width && cy > tb0.top && cy < tb0.top + tb0.height; };
+      const used = new Set(items.map(it => it.el)); // equations of this tool lying on the table (selected or not) go into their cells, and away with the table
+      for (const x of tops) for (const { el, g } of flatten(x.el, x.g)){ if (el.localName !== 'pic' || used.has(el) || !inside(g)) continue;
+        const rid = [...el.getElementsByTagNameNS('*','svgBlip'), ...el.getElementsByTagNameNS('*','blip')].map(b => b.getAttribute('r:embed') || b.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','embed')).filter(Boolean);
+        const code = await picCodeOf(rid, target, zipRef); if (!code) continue; items.push(Object.assign({ el, sub: 0, code: code.trim(), pic: true }, g));
+        const nv = nvOf(el), o = info.all.find(s => nv && s.name === nv.getAttribute('name') && near(s, g) < 6); if (o && !out.ids.includes(o.id)) out.ids.push(o.id); }
+      const cellAt = (x, y) => { for (const r of t.rows) for (const c of r.cells) if (x >= c.x && x <= c.x + c.w && y >= r.y && y <= r.y + r.h) return c; return null; };
+      let ar = null;
+      for (const it of items){ const c = cellAt(it.left + it.width/2, it.top + it.height/2); if (it.mark){ ar = ar == null ? isAr(it.mark) : ar; continue; } if (c) c.code = c.code ? (rtl ? c.code + ' ' + it.code : it.code + ' ' + c.code) : it.code; }
+      const order = cs => cs.slice().sort((a,b) => rtl ? b.x - a.x : a.x - b.x);
+      const tf = t.ncol >= 3 && t.rows.every(r => r.cells.filter(c => LETTERS.test(c.code.trim())).length >= 2 || !r.cells.some(c => c.code.trim()));
+      if (tf){ const stm = [], num = [];
+        for (const r of t.rows){ const main = r.cells.slice().sort((a,b) => b.w - a.w)[0]; if (!main || !main.code.trim()) continue;
+          const s = stripNum(main.code); stm.push(s.code); num.push(main.bu && main.bu.num || s.num || null);
+          const lt = r.cells.find(c => c !== main && /^(?:نص\{)?\s*[ab]/i.test(c.code.trim())); if (lt) ar = false; }
+        if (stm.length) d = { kind: 'tf', tf: stm.slice(0, 20), tn: Math.min(20, stm.length), rtl, ar: ar == null ? rtl : ar, num: num[0] || undefined }; }
+      else { const rows = t.rows.filter(r => r.cells.some(c => c.code.trim())); let q = '', num = null, first = 0;
+        if (rows.length > 1 && rows[0].cells.filter(c => c.code.trim()).length === 1 && (rows[0].cells.length === 1 || rows[1].cells.length > 1 || rows[0].cells[0].span === t.ncol)){
+          const c = rows[0].cells.find(c => c.code.trim()), s = stripNum(c.code); q = s.code; num = c.bu && c.bu.num || s.num || null; first = 1; }
+        const ch = [], per = [];
+        for (const r of rows.slice(first)){ const cs = order(r.cells).filter(c => c.code.trim()); per.push(cs.length);
+          for (const c of cs){ const s = stripMark(c.code); ch.push(s.code); if (s.en) ar = false; else if (s.ar && ar == null) ar = true; if (c.bu && c.bu.alpha && ar == null) ar = !c.bu.en; } }
+        if (ch.length || q){ const mx = Math.max(0, ...per); d = { kind: 'mcq', q, ch: ch.slice(0, 6), n: Math.max(2, Math.min(6, ch.length)), lay: mx >= 3 ? 'row' : mx === 2 ? 'grid' : 'col', rtl, ar: ar == null ? rtl : ar, num: num || undefined }; } }
+      // the letter circles drawn over the table go with it
+      const tb = t.g, inT = s => { const cx = s.left + s.width/2, cy = s.top + s.height/2; return cx > tb.left && cx < tb.left + tb.width && cy > tb.top && cy < tb.top + tb.height; };
+      for (const s of info.all) if (!ids.includes(s.id) && s.width < 24 && s.height < 24 && /choice circle|oval|ellipse|بيضاوي/i.test(s.name || '') && inT(s)) out.ids.push(s.id);
+    } else if (items.length){ const rtl = isAr(items.map(x => x.code || x.mark || '').join(' ')); const seq = inRows(items, rtl);
+      const ch = []; let q = [], num = null, ar = null, open = null, marks = seq.some(x => x.mark) || seq.some(x => x.code && (MARK.test(x.code) || CIRC.test(x.code) || (x.bu && x.bu.alpha)));
+      for (const x of seq){
+        if (x.mark){ open = { code: '', row: x.row, el: null }; ch.push(open); if (ar == null) ar = isAr(x.mark); continue; }
+        let c = x.code, start = false; const sm = stripMark(c);
+        if (sm.code !== c || (x.bu && x.bu.alpha)){ start = true; c = sm.code; if (sm.en || (x.bu && x.bu.alpha && x.bu.en)) ar = false; else if (ar == null) ar = true; }
+        if (start){ open = { code: c, row: x.row, el: x.el }; ch.push(open); continue; }
+        if (open && !open.code){ open.code = c; open.el = x.el; continue; }
+        if (!ch.length && (!q.length || marks || x.el === seq[0].el)){ if (!q.length){ const s = stripNum(c); c = s.code; num = x.bu && x.bu.num || s.num || null; } q.push(c); continue; }
+        if (!marks && (!open || x.el !== open.el || x.pic)){ open = { code: c, row: x.row, el: x.el }; ch.push(open); continue; }
+        if (open) open.code += (x.el === open.el ? '\n' : ' ') + c; else q.push(c); }
+      if (ch.length || q.length){ const per = {}; ch.forEach(c => per[c.row] = (per[c.row] || 0) + 1); const mx = Math.max(0, ...Object.values(per));
+        const sameBox = ch.length > 1 && ch.every(c => c.el && c.el === ch[0].el);
+        d = { kind: 'mcq', q: q.join('\n'), ch: ch.map(c => c.code).slice(0, 6), n: Math.max(2, Math.min(6, ch.length)), lay: sameBox ? 'col' : mx >= 3 ? 'row' : mx === 2 ? 'grid' : 'col', rtl, ar: ar == null ? rtl : ar, num: num || undefined }; } }
+    out.data = d; return out; }
+  window.__tblFromSel = async () => {
+    if (!isPPT || !hasPPT()) return $('ocrFile').click();
+    tnote('⏳ …'); let r = null; try { r = await readSelTable(); } catch(e){ r = null; }
+    if (r && r.data){ const cur = window.__tbl.data(), d = r.data; if (d.num === undefined) delete d.num;
+      window.__tbl.open(Object.assign(cur, d)); replaceAll(r.ids, r.box, r.slide);
+      return tnote(d.kind === 'tf' ? '✓ قُرئت ' + d.tn + ' عبارات. راجعها ثم اضغط «تعديل».' : '✓ قُرئ السؤال و' + d.ch.length + ' خيارات. راجعها ثم اضغط «تعديل».'); }
+    if (r && r.pics) return window.__aeqPickImage(); // a picture of a table: the AI reads it
+    flash('📌 حدّد الجدول، أو السؤال وخياراته، أو صورة الجدول، ثم اضغط ⤓.', false); };
+  // after the AI read a selected picture of a table: «تعديل» puts the new table in its place
+  window.__tblReadFrom = async () => { const r = window.__tblPick; window.__tblPick = null; if (!r || !r.items || !r.items.length || !isPPT) return;
+    const now = await readSelection(); replaceAll(r.items.map(x => x.id), { left: r.L, top: r.T, width: r.R - r.L }, now.slide); };
+  window.__tblClosed = () => { if (editTarget && editTarget.tbl){ editTarget = null; showMode(); } };
   $('insertDoc').addEventListener('click', () => { doInsert(); });
   async function doInsert(){
     const tbl = window.__tbl && window.__tbl.on ? await window.__tbl.build() : null; // جدول اختيارات: the whole table as one picture
@@ -4194,6 +4416,7 @@ if (window.Office) Office.onReady(info => {
       else {
       place = { center: true, refId: now.id || null };
       if (now.id){ try { await PowerPoint.run(async ctx => { if (ctx.presentation.setSelectedShapes) ctx.presentation.setSelectedShapes([]); await ctx.sync(); }); } catch(e){} } } }
+    if (tbl && place){ place.text = false; place.old = false; } // the old table / boxes: the new picture takes their right edge and top
     if (tbl){ const meta = encodeURIComponent(JSON.stringify({ v:1, tbl: window.__tbl.data() })), keepM = matchedPt; matchedPt = false; // drawn for the 540 pt booklet slide
       const ins = (d, t, fb) => { insSize = { w: tbl.W, h: tbl.H }; return officeInsert(d, t, place, fb, meta); };
       const png = () => ins(b64, Office.CoercionType.Image, null);
