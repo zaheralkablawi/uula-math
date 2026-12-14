@@ -463,11 +463,13 @@
     setInterval(() => { if (!on) return; if (I.hidden) I.hidden = false; if (document.activeElement !== I && isQ() && I.value !== 'Q') I.value = 'Q';
       if (!isQ() && EN(I.value) !== I.value) I.dispatchEvent(new Event('input', {bubbles: true})); }, 250); })();
   // the font weight and font type lists show a symbol when closed; the arrow opens the full names (Zaher 2026-12-14)
-  (function fontFaces(){ const W = document.getElementById('weight'), F = document.getElementById('lf'); if (!W || !F){ setTimeout(fontFaces, 1000); return; }
-    const FS = {'': 'Aa', 'نسخ': 'ن', 'علا': 'ع', 'رموز': '∑'};
-    [[W, s => ({t: 'B', w: s.value})], [F, s => ({t: FS[s.value] || 'Aa', w: 400, f: s.value === 'نسخ' ? '"UULA Naskh"' : s.value === 'رموز' ? '"UULA Maz1","UULA Sans"' : '"UULA Sans"'})]].forEach(([s, face]) => {
+  // the size and spacing lists get the same face, so the whole row has one size, one arrow, one text size (Zaher 2026-12-14: «وحّد الأحجام»)
+  (function fontFaces(){ const W = document.getElementById('weight'), F = document.getElementById('lf'), Z = document.getElementById('size'), L = document.getElementById('lsp'); if (!W || !F || !Z || !L){ setTimeout(fontFaces, 1000); return; }
+    const FS = {'': 'Aa', 'نسخ': 'ن', 'علا': 'ع', 'رموز': '∑'}, opt = s => (s.options[s.selectedIndex] || {}).text || '';
+    [[Z, s => ({t: opt(s), w: 400})], [W, s => ({t: 'B', w: s.value})], [F, s => ({t: FS[s.value] || 'Aa', w: 400, f: s.value === 'نسخ' ? '"UULA Naskh"' : s.value === 'رموز' ? '"UULA Maz1","UULA Sans"' : '"UULA Sans"'})],
+     [L, s => ({t: opt(s).replace(/^↕\s*/, '') + ' ↕', w: 400})]].forEach(([s, face]) => {
       const box = document.createElement('span'), lab = document.createElement('span'), arr = document.createElement('span'); box.className = 'vsel'; lab.className = 'vsel-l'; arr.className = 'vsel-a';
-      arr.innerHTML = '<svg viewBox="0 0 10 6" width="10" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      arr.innerHTML = '<svg viewBox="0 0 10 6" width="9" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       s.before(box); box.append(s, lab, arr);
       const sync = () => { const f = face(s); if (lab.textContent !== f.t) lab.textContent = f.t; lab.style.fontWeight = f.w; lab.style.fontFamily = f.f || ''; };
       s.addEventListener('change', sync); s.addEventListener('input', sync); setInterval(sync, 400); sync(); }); })();

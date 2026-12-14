@@ -176,13 +176,17 @@ body.vis-on .tblbar #tblNum{display:inline-block!important;color:#e00;font-weigh
 /* weight and font type show a symbol when closed, the names when open (Zaher 2026-12-14) */
 .vsel{display:contents}
 body.vis-on .vsel{display:inline-block;position:relative;order:5;flex:1 1 0;min-width:0}
-body.vis-on .vsel>select{width:100%!important;color:transparent}
+body.vis-on .vsel>select{width:100%!important;color:transparent;-webkit-appearance:none;appearance:none;background-image:none}
 body.vis-on .vsel>select option{color:#1d2b3a}
-body.vis-on .vsel-l{position:absolute;inset:0 0 0 14px;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:15px;color:#1d3a55}
-body.vis-on .vsel-a{position:absolute;left:7px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none;color:#1d2b3a}
+body.vis-on .vsel-l{position:absolute;inset:0 0 0 14px;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:14px;color:#1d3a55;white-space:nowrap;overflow:hidden}
+body.vis-on .vsel-a{position:absolute;left:7px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none;color:var(--muted)}
 body:not(.vis-on) .vsel-l,body:not(.vis-on) .vsel-a{display:none}
 /* menu without «تعليمات الكتابة», «اختصارات لوحة المفاتيح», «ما الجديد» (Zaher 2026-12-14) */
 body.vis-on [data-act="help"],body.vis-on [data-act="keys"],body.vis-on [data-act="news"]{display:none!important}
+body.vis-on .symhead.tbar .fmtg .field>*{flex:1 1 0!important;width:0;max-width:none!important}
+body.vis-on .symhead.tbar .fmtg .colorbtn{width:100%;justify-content:center}
+body.vis-on .symhead.tbar .fmtg .alwrap #alignBtn{width:100%;max-width:none}
+body.vis-on .vsel-l{direction:ltr}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -5600,11 +5604,13 @@ window.__aeqGrid = (function(){
     setInterval(() => { if (!on) return; if (I.hidden) I.hidden = false; if (document.activeElement !== I && isQ() && I.value !== 'Q') I.value = 'Q';
       if (!isQ() && EN(I.value) !== I.value) I.dispatchEvent(new Event('input', {bubbles: true})); }, 250); })();
   // the font weight and font type lists show a symbol when closed; the arrow opens the full names (Zaher 2026-12-14)
-  (function fontFaces(){ const W = document.getElementById('weight'), F = document.getElementById('lf'); if (!W || !F){ setTimeout(fontFaces, 1000); return; }
-    const FS = {'': 'Aa', 'نسخ': 'ن', 'علا': 'ع', 'رموز': '∑'};
-    [[W, s => ({t: 'B', w: s.value})], [F, s => ({t: FS[s.value] || 'Aa', w: 400, f: s.value === 'نسخ' ? '"UULA Naskh"' : s.value === 'رموز' ? '"UULA Maz1","UULA Sans"' : '"UULA Sans"'})]].forEach(([s, face]) => {
+  // the size and spacing lists get the same face, so the whole row has one size, one arrow, one text size (Zaher 2026-12-14: «وحّد الأحجام»)
+  (function fontFaces(){ const W = document.getElementById('weight'), F = document.getElementById('lf'), Z = document.getElementById('size'), L = document.getElementById('lsp'); if (!W || !F || !Z || !L){ setTimeout(fontFaces, 1000); return; }
+    const FS = {'': 'Aa', 'نسخ': 'ن', 'علا': 'ع', 'رموز': '∑'}, opt = s => (s.options[s.selectedIndex] || {}).text || '';
+    [[Z, s => ({t: opt(s), w: 400})], [W, s => ({t: 'B', w: s.value})], [F, s => ({t: FS[s.value] || 'Aa', w: 400, f: s.value === 'نسخ' ? '"UULA Naskh"' : s.value === 'رموز' ? '"UULA Maz1","UULA Sans"' : '"UULA Sans"'})],
+     [L, s => ({t: opt(s).replace(/^↕\s*/, '') + ' ↕', w: 400})]].forEach(([s, face]) => {
       const box = document.createElement('span'), lab = document.createElement('span'), arr = document.createElement('span'); box.className = 'vsel'; lab.className = 'vsel-l'; arr.className = 'vsel-a';
-      arr.innerHTML = '<svg viewBox="0 0 10 6" width="10" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      arr.innerHTML = '<svg viewBox="0 0 10 6" width="9" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       s.before(box); box.append(s, lab, arr);
       const sync = () => { const f = face(s); if (lab.textContent !== f.t) lab.textContent = f.t; lab.style.fontWeight = f.w; lab.style.fontFamily = f.f || ''; };
       s.addEventListener('change', sync); s.addEventListener('input', sync); setInterval(sync, 400); sync(); }); })();
