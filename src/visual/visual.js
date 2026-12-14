@@ -228,7 +228,7 @@
     return out; }
   function blockAtStart(v, s){ BLK.lastIndex = s; const m = BLK.exec(v); if (!m || m.index !== s) return null; return findBlock(v, m.index + m[0].length); }
   const bp = document.createElement('div'); bp.id = 'visBlk'; bp.dir = 'rtl'; bp.hidden = true;
-  bp.innerHTML = '<div class="vbh"><b></b><span class="vbtip">⏎ سطر جديد · ↑↓ بين الأسطر · Tab الكلمة الرمادية التالية</span><button type="button" class="vbx" title="تم ✓ (Esc)">✓</button></div><div class="vbopts" hidden></div><div class="vbrows"></div><div class="vbsets" hidden><button type="button" data-vs="+" title="＋ مجموعة (حتى ثلاث)">＋ مجموعة</button><button type="button" data-vs="-" title="− آخر مجموعة">− مجموعة</button></div>';
+  bp.innerHTML = '<div class="vbh"><b></b><span class="vbtip">⏎ سطر جديد · ↑↓ بين الأسطر · Tab الكلمة الرمادية التالية</span><button type="button" class="vbx" title="تم ✓ (Esc)">✓</button></div><div class="vbopts" hidden></div><div class="vbrows"></div><div class="vbsets" hidden><button type="button" data-vs="+" title="＋ مجموعة (حتى ثلاث)">＋ مجموعة</button><button type="button" data-vs="-" title="− آخر مجموعة">− مجموعة</button><button type="button" data-vs="sol" title="＋ سطر حل (تظليل على الخط)">＋ حل</button></div>';
   const rowsEl = bp.querySelector('.vbrows'), optEl = bp.querySelector('.vbopts'); let B = null; // the open block
   // on/off lines of the drawings are check boxes, not typed lines (Zaher 2026-12-14)
   const OPTS = [[/^خط\.أعداد/, ['أرقام', 'علامات']], [/^(شبكة|تمثيل\.بياني)/, ['شبكة', 'أرقام']]];
@@ -255,7 +255,8 @@
     const rest = lines.filter(l => { const o = opts.find(w => optKey(w) === optKey(l)); if (o){ on0.add(o); return false; } return true; });
     for (const w of opts){ const lb = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'vbo'; c.value = w; c.checked = on0.has(w);
       lb.append(c, ' ' + w); optEl.append(lb); }
-    venn = /^فن/.test(blk.cmd); bp.querySelector('.vbsets').hidden = !venn; rowsEl.innerHTML = ''; rest.forEach(l => addRow(l)); if (!rest.length) addRow('');
+    venn = /^فن/.test(blk.cmd); const nl = /^خط\.أعداد/.test(blk.cmd), vs = bp.querySelector('.vbsets'); vs.hidden = !venn && !nl;
+    vs.querySelectorAll('[data-vs="+"],[data-vs="-"]').forEach(x => x.hidden = !venn); vs.querySelector('[data-vs="sol"]').hidden = !nl; /* one number-line tool: ＋ حل adds a solution line */ rowsEl.innerHTML = ''; rest.forEach(l => addRow(l)); if (!rest.length) addRow('');
     bp.hidden = false; dirty = true;
     if (focus){ const ins = rowsEl.querySelectorAll('input.vm'); const i = ins[Math.max(0, Math.min(row || 0, ins.length - 1))]; i.focus(); pickHint(i, 0, 1) || i.setSelectionRange(i.value.length, i.value.length); } }
   let venn = false; // فن: every set written as the students write it, ش = { … }
@@ -283,6 +284,7 @@
   bp.querySelector('.vbsets').addEventListener('mousedown', e => e.preventDefault());
   bp.querySelector('.vbsets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !B) return; const sets = [...rowsEl.querySelectorAll('.vbset')];
     const names = sets.map(w => w.querySelector('.nm').value.trim());
+    if (b.dataset.vs === 'sol'){ const ins = rowsEl.querySelectorAll('input.vm'); const i = addRow('الحل عدد ≤ س < عدد', ins[ins.length - 1]); writeBack(); i.focus(); pickHint(i, 0, 1); return; }
     if (b.dataset.vs === '+'){ if (sets.length >= 4) return; const nm = ['س', 'ص', 'ع', 'ل', 'م'].find(x => !names.includes(x)) || '';
       const i = addRow(nm + ' : العناصر', sets[sets.length - 1] && sets[sets.length - 1].querySelector('input.vm'), true); writeBack(); i.focus(); pickHint(i, 0, 1); }
     else { if (sets.length <= 2) return; sets[sets.length - 1].remove(); writeBack(); const l = rowsEl.querySelector('.vbset:last-of-type input.vm'); if (l) l.focus(); } });
@@ -366,7 +368,7 @@
   (function rcTick(){ rcSync(); requestAnimationFrame(rcTick); })();
 
   // one graph tool (Zaher 2026-12-14): the other graph buttons open the same editor, so they are hidden here
-  for (const v of ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}']) document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => x.classList.add('vis-merged'));
+  for (const v of ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}']) document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => x.classList.add('vis-merged'));
 
   // ---------- start ----------
   document.body.classList.toggle('vis-on', on); setMode(on);
