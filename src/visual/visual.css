@@ -56,3 +56,4 @@ body.vis-on #err{color:#8a94a3}
 #visBlk .vbset input.nm{width:42px;flex:none;text-align:center}
 #visBlk .vbset span{flex:none;color:#2e5f80;font-weight:700}
 #visBlk .vbset input.vm{flex:1}
+body.vis-on #ctxRow{display:none!important}
