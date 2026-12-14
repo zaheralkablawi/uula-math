@@ -3789,10 +3789,13 @@ const TBL = (() => {
     const putPic = (p, x, w, y, h, m, st) => { if (p) o.images.push({ src: p.src, x: st != null ? (T.rtl ? x + w - st - p.w : x + st) : T.rtl ? x + m : x + w - m - p.w, y: y + (h - p.h)/2, w: p.w, h: p.h }); };
     const ph = p => p ? p.h + 2*IMV : 0, pw = p => p ? p.w + IMG : 0;
     const isQ = T.mark === 'q', withQ = c => isQ && !/^\s*Q\b/.test(c || '') ? 'Q ' + (c || '') : c, IND = isQ ? 0 : QIND;
+    // the writing starts 0.2 cm after the number, whatever its digits (Zaher 2026-12-14: ١٤. had no room): never closer than the booklet's own indent
+    const NGAP = .2 / 2.54 * 96, mc = (scene.mc = scene.mc || document.createElement('canvas').getContext('2d'));
+    const indOf = t => { if (isQ || !t) return IND; mc.font = '700 ' + FS + 'px ' + NUMF; return Math.max(QIND, mc.measureText(T.rtl ? t.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : t).width + NGAP); };
     let y = 0;
     if (T.kind === 'tf'){
       const sw = TW - 2*TFL, L = T.ar ? LET.ar : LET.en;
-      for (let i = 0; i < T.tn; i++){ const inner = TW - 2*TFL - 2*TFM - IND, p = pic('t' + i, inner, !!String(T.tf[i]||'').trim());
+      for (let i = 0; i < T.tn; i++){ const n0 = numOf(T.num), IND = indOf(n0 == null ? '' : (n0 + i) + '.'), inner = TW - 2*TFL - 2*TFM - IND, p = pic('t' + i, inner, !!String(T.tf[i]||'').trim());
         const b = cell(withQ(T.tf[i]), al, inner - pw(p)), h = Math.max(hgt(b), ph(p)), fill = i % 2 ? '#FFFFFF' : '#F1F1F1';
         const sx = T.rtl ? 2*TFL : 0, ax = T.rtl ? TFL : sw, bx = T.rtl ? 0 : sw + TFL; // the statement, أ next to it, ب at the far end
         cellBox(sx, y, sw, h, fill); cellBox(ax, y, TFL, h, fill); cellBox(bx, y, TFL, h, fill);
@@ -3803,7 +3806,7 @@ const TBL = (() => {
         y += h; }
     } else {
       const nc = T.lay === 'row' ? T.n : T.lay === 'grid' ? 2 : 1, nr = Math.ceil(T.n / nc), cw = TW / nc;
-      const qp = pic('q', TW - 2*CM - IND, !!String(T.q||'').trim()), q = cell(withQ(T.q), al, TW - 2*CM - IND - pw(qp)), qh = Math.max(hgt(q), ph(qp));
+      const IND = indOf(String(T.num||'').trim() ? String(T.num).trim() + '.' : ''); const qp = pic('q', TW - 2*CM - IND, !!String(T.q||'').trim()), q = cell(withQ(T.q), al, TW - 2*CM - IND - pw(qp)), qh = Math.max(hgt(q), ph(qp));
       cellBox(0, 0, TW, qh, QFILL); const nn = String(T.num||'').trim(); num(nn && !isQ ? nn + '.' : '', 0, TW, 0, qh, CM, q); place(q, 0, TW, 0, qh, CM + IND); putPic(qp, 0, TW, 0, qh, CM, String(T.q||'').trim() ? null : CM + IND);
       o.hits.push({ key: 'q', x: 0, y: 0, w: TW, h: qh, over: q.W - 2*q.pad > TW - 2*CM - IND - pw(qp) }); y = qh;
       for (let r = 0; r < nr; r++){
