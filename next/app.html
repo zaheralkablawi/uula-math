@@ -5411,7 +5411,11 @@ window.__aeqGrid = (function(){
       src.dispatchEvent(new Event('input', {bubbles:true})); dirty = true; return; }
     if (k === 'ArrowLeft' || k === 'ArrowRight'){ const fwd = k === 'ArrowLeft' ? 1 : -1; // right to left
       if (!sel && a !== b) return go(fwd > 0 ? b : a);
-      return go(move(sel ? focusP : a, fwd)); }
+      const p0 = sel ? focusP : a; let q = move(p0, fwd);
+      if (fwd > 0 && v[p0] === '}' && (q === p0 || q > p0 + 1)){ // ← at the end of a subscript / power leaves it, like Tab (Zaher 2026-12-14)
+        let d = 0, o = p0; for (; o >= 0; o--){ if (v[o] === '}') d++; else if (v[o] === '{' && --d === 0) break; }
+        if (o > 0 && /[_^]/.test(v[o - 1])) q = p0 + 1; }
+      return go(q); }
     if (k === 'ArrowUp' || k === 'ArrowDown'){ const p = vmove(sel ? focusP : a, k === 'ArrowUp' ? -1 : 1); if (p !== (sel ? focusP : a)) return go(p); return; }
     if (k === 'Home' || k === 'End'){ const ls = v.lastIndexOf('\n', a - 1) + 1, le = (v.indexOf('\n', a) + 1 || v.length + 1) - 1;
       const inLine = S.stops.filter(s => s >= ls && s <= le); if (inLine.length) return go(k === 'Home' ? inLine[0] : inLine[inLine.length - 1]); return; }
