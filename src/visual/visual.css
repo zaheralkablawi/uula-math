@@ -52,3 +52,7 @@ body.vis-on #err{color:#8a94a3}
 #visGrid .vgtb{display:inline-flex;flex-direction:column;gap:1px}
 #visGrid .vgtb button{width:18px;height:15px;line-height:13px;font-size:.7rem;border:1px solid var(--line);background:#b9d0ee;border-radius:3px;padding:0;cursor:pointer}
 #visGrid .vgtk{display:flex;gap:14px;align-items:flex-start;position:relative;padding-top:10px;border-top:2px solid #2e5f80}
+#visBlk .vbset{display:flex;align-items:center;gap:4px;font-size:1rem}
+#visBlk .vbset input.nm{width:42px;flex:none;text-align:center}
+#visBlk .vbset span{flex:none;color:#2e5f80;font-weight:700}
+#visBlk .vbset input.vm{flex:1}

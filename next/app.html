@@ -57,6 +57,10 @@ body.vis-on #err{color:#8a94a3}
 #visGrid .vgtb{display:inline-flex;flex-direction:column;gap:1px}
 #visGrid .vgtb button{width:18px;height:15px;line-height:13px;font-size:.7rem;border:1px solid var(--line);background:#b9d0ee;border-radius:3px;padding:0;cursor:pointer}
 #visGrid .vgtk{display:flex;gap:14px;align-items:flex-start;position:relative;padding-top:10px;border-top:2px solid #2e5f80}
+#visBlk .vbset{display:flex;align-items:center;gap:4px;font-size:1rem}
+#visBlk .vbset input.nm{width:42px;flex:none;text-align:center}
+#visBlk .vbset span{flex:none;color:#2e5f80;font-weight:700}
+#visBlk .vbset input.vm{flex:1}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -5054,15 +5058,23 @@ window.__aeqGrid = (function(){
       GR.open(gk, src.value.slice(blk.b0, blk.b1), row, writeBody, () => closeBlock(true)); return; }
     B = {s: blk.s, cmd: blk.cmd}; const v = src.value, lines = linesOf(v.slice(blk.b0, blk.b1));
     bp.querySelector('b').textContent = (BNAME.find(([r]) => r.test(blk.cmd)) || [0, blk.cmd])[1];
-    rowsEl.innerHTML = ''; lines.forEach(l => addRow(l)); if (!lines.length) addRow('');
+    venn = /^فن/.test(blk.cmd); rowsEl.innerHTML = ''; lines.forEach(l => addRow(l)); if (!lines.length) addRow('');
     bp.hidden = false; dirty = true;
-    if (focus){ const ins = rowsEl.querySelectorAll('input'); const i = ins[Math.max(0, Math.min(row || 0, ins.length - 1))]; i.focus(); pickHint(i, 0, 1) || i.setSelectionRange(i.value.length, i.value.length); } }
-  function addRow(val, after){ const i = document.createElement('input'); i.type = 'text'; i.dir = 'rtl'; i.value = val; i.spellcheck = false; i.autocomplete = 'off';
-    if (after) after.after(i); else rowsEl.append(i); return i; }
+    if (focus){ const ins = rowsEl.querySelectorAll('input.vm'); const i = ins[Math.max(0, Math.min(row || 0, ins.length - 1))]; i.focus(); pickHint(i, 0, 1) || i.setSelectionRange(i.value.length, i.value.length); } }
+  let venn = false; // فن: every set written as the students write it, ش = { … }
+  const SETLINE = /^\s*([\u0621-\u064A]{1,3}'?)\s*[:=]\s*\{?\s*(.*?)\s*\}?\s*$/, NOTSET = /^(ظلل|مقلوب|التظليل)$/;
+  function addRow(val, after, asSet){ const mk = () => { const i = document.createElement('input'); i.type = 'text'; i.dir = 'rtl'; i.spellcheck = false; i.autocomplete = 'off'; return i; };
+    const i = mk(); i.className = 'vm'; let node = i; const m = venn && SETLINE.exec(val);
+    if (venn && (asSet || (m && !NOTSET.test(m[1])))){ node = document.createElement('div'); node.className = 'vbset';
+      const nm = mk(); nm.className = 'nm'; nm.value = m ? m[1] : ''; nm.title = 'اسم المجموعة'; i.value = m ? m[2] : '';
+      const a = document.createElement('span'); a.textContent = '= {'; const b = document.createElement('span'); b.textContent = '}';
+      node.append(nm, a, i, b); } else i.value = val;
+    const at = after && (after.closest('.vbset') || after); if (at) at.after(node); else rowsEl.append(node); return i; }
+  const lineOf = i => { const w = i.closest('.vbset'); return w ? (w.querySelector('.nm').value.trim() + ' : ' + i.value) : i.value; };
   function closeBlock(toSrc){ if (!B) return; const blk = blockAtStart(src.value, B.s); B = null; bp.hidden = true; dirty = true; if (GR) GR.close();
     if (toSrc){ src.focus(); if (blk){ src.setSelectionRange(blk.b1 + 1, blk.b1 + 1); } } }
   function writeBack(){ if (!B) return; const blk = blockAtStart(src.value, B.s); if (!blk){ closeBlock(false); return; }
-    const body = '\n' + [...rowsEl.querySelectorAll('input')].map(i => i.value).join('\n') + '\n';
+    const body = '\n' + [...rowsEl.querySelectorAll('input.vm')].map(lineOf).join('\n') + '\n';
     src.setRangeText(body, blk.b0, blk.b1, 'preserve'); src.setSelectionRange(blk.b0 + 1, blk.b0 + 1);
     const f = document.activeElement, a = f && f.selectionStart, b = f && f.selectionEnd;
     src.dispatchEvent(new Event('input', {bubbles: true}));
@@ -5072,10 +5084,11 @@ window.__aeqGrid = (function(){
   let lastIn = null;
   rowsEl.addEventListener('input', e => { lastIn = e.target; const a = lastIn.selectionStart, b = lastIn.selectionEnd; writeBack(); if (document.activeElement !== lastIn){ lastIn.focus(); lastIn.setSelectionRange(a, b); } });
   rowsEl.addEventListener('focusin', e => { if (e.target.matches('input')){ const i = e.target; lastIn = i; setTimeout(() => { if (i.selectionStart === i.selectionEnd && i.selectionStart === i.value.length) pickHint(i, 0, 1); }, 0); } });
-  rowsEl.addEventListener('keydown', e => { const i = e.target; if (!i.matches('input') || e.isComposing) return;
-    const ins = [...rowsEl.querySelectorAll('input')], k = ins.indexOf(i);
-    if (e.key === 'Enter'){ e.preventDefault(); const a = i.selectionStart, rest = i.value.slice(i.selectionEnd); i.value = i.value.slice(0, a); const n = addRow(rest, i); n.focus(); n.setSelectionRange(0, 0); writeBack(); }
-    else if (e.key === 'Backspace' && !i.value && ins.length > 1){ e.preventDefault(); const pv = ins[k - 1] || ins[k + 1]; i.remove(); pv.focus(); pv.setSelectionRange(pv.value.length, pv.value.length); writeBack(); }
+  rowsEl.addEventListener('keydown', e => { const i0 = e.target; if (!i0.matches('input') || e.isComposing) return;
+    if (i0.matches('.nm')){ if (e.key === 'Enter' || e.key === 'Tab' && !e.shiftKey){ e.preventDefault(); const v = i0.parentNode.querySelector('.vm'); v.focus(); pickHint(v, 0, 1); } return; } // the set's name: Enter goes to its elements
+    const i = i0, ins = [...rowsEl.querySelectorAll('input.vm')], k = ins.indexOf(i);
+    if (e.key === 'Enter'){ e.preventDefault(); const a = i.selectionStart, rest = i.value.slice(i.selectionEnd); i.value = i.value.slice(0, a); const n = addRow(rest, i, !!i.closest('.vbset')); if (n.closest('.vbset')){ const nm = n.closest('.vbset').querySelector('.nm'); nm.focus(); } else { n.focus(); n.setSelectionRange(0, 0); } writeBack(); }
+    else if (e.key === 'Backspace' && !i.value && ins.length > 1){ e.preventDefault(); const pv = ins[k - 1] || ins[k + 1]; (i.closest('.vbset') || i).remove(); pv.focus(); pv.setSelectionRange(pv.value.length, pv.value.length); writeBack(); }
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown'){ const n = ins[k + (e.key === 'ArrowUp' ? -1 : 1)]; e.preventDefault(); if (n){ n.focus(); const c = Math.min(i.selectionStart, n.value.length); n.setSelectionRange(c, c); } else if (e.key === 'ArrowUp') closeBlock(true); else closeBlock(true); }
     else if (e.key === 'Tab'){ e.preventDefault(); const d = e.shiftKey ? -1 : 1; if (pickHint(i, d > 0 ? i.selectionEnd : i.selectionStart, d)) return;
       for (let j = k + d; j >= 0 && j < ins.length; j += d){ if (pickHint(ins[j], d > 0 ? 0 : ins[j].value.length, d)){ ins[j].focus(); return; } } }
