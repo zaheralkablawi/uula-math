@@ -395,6 +395,13 @@
   const H_KEY = 'aeqv-h', setH = h => { if (h){ box.style.height = h + 'px'; box.style.maxHeight = 'none'; } else { box.style.height = ''; box.style.maxHeight = ''; }
     dirty = true; window.dispatchEvent(new Event('resize')); };
   setH(+localStorage.getItem(H_KEY) || 0);
+  // code mode (Zaher 2026-12-14: «اريد امكانية تكبير شاشة الكود»): the same grip sizes the code box (--codeh, aeqv-ch)
+  const kzW = () => { const w = document.querySelector('.wrap'); return (w && parseFloat(w.style.zoom)) || 1; };
+  const CH_KEY = 'aeqv-ch', setCH = h => document.body.style.setProperty('--codeh', (h || 44) + 'px'); setCH(+localStorage.getItem(CH_KEY) || 0);
+  grip.addEventListener('pointerdown', e => { if (document.body.classList.contains('vis-on')) return; e.preventDefault(); e.stopImmediatePropagation(); const y0 = e.clientY, h0 = src.getBoundingClientRect().height / kzW(); grip.classList.add('on');
+    const mv = ev => setCH(Math.round(Math.max(44, Math.min(window.innerHeight * .8, h0 + (ev.clientY - y0) / kzW()))));
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', () => { document.removeEventListener('pointermove', mv); grip.classList.remove('on'); localStorage.setItem(CH_KEY, Math.round(src.getBoundingClientRect().height / kzW())); src.focus(); }, {once: true}); });
+  grip.addEventListener('dblclick', e => { if (document.body.classList.contains('vis-on')) return; e.stopImmediatePropagation(); localStorage.removeItem(CH_KEY); setCH(0); });
   grip.addEventListener('pointerdown', e => { e.preventDefault(); const y0 = e.clientY, h0 = box.getBoundingClientRect().height; grip.classList.add('on');
     const mv = ev => { const h = Math.round(Math.max(90, Math.min(window.innerHeight * .85, h0 + ev.clientY - y0))); box.style.height = h + 'px'; box.style.maxHeight = 'none'; dirty = true; };
     const up = () => { document.removeEventListener('pointermove', mv); grip.classList.remove('on'); localStorage.setItem(H_KEY, Math.round(box.getBoundingClientRect().height)); setH(+localStorage.getItem(H_KEY)); src.focus(); };
