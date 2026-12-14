@@ -770,8 +770,8 @@ class P {
               if (/[;<>≤≥⩽⩾]|[أا]رقام|علامات/.test(body)){ const key=w=>w.replace(/\s+/g,'').replace(/[أإآ]/g,'ا'), REL=/[≤≥<>⩽⩾]/, num=w=>{ const v=parseFloat(toLatinDigits(w||'').replace(/\s+/g,'').replace(/[−–]/g,'-').replace(/[٫،,]/g,'.')); return isNaN(v)?null:v; };
                 let lo=null, hi=null, lab='', nums=false, ticks=false; const sol=[];
                 for (const it of body.split(/[;؛]/).map(x=>x.trim()).filter(Boolean)){ const k=key(it);
-                  if (/^ال?حل/.test(k)){ // الحل −٢ < س ≤ ٣ أو س > ٥ : shaded part with open / closed dots
-                    for (const sg of it.replace(/^\s*ال?حل\s*:?/,'').split(/\s+أو\s+|[،,](?![٠-٩0-9])/)){ const q=sg.split(/([≤≥<>⩽⩾=])/).map(x=>x.trim()); const cl=o=>/[≤≥⩽⩾=]/.test(o), up=o=>/[<≤⩽]/.test(o);
+                  if (/^(ال?حل|تظليل)/.test(k)){ // تظليل (Zaher 2026-12-14) = الحل: −٢ < س ≤ ٣ أو س > ٥ : shaded part with open / closed dots
+                    for (const sg of it.replace(/^\s*(ال?حل|تظليل)\s*:?/,'').split(/\s+أو\s+|[،,](?![٠-٩0-9])/)){ const q=sg.split(/([≤≥<>⩽⩾=])/).map(x=>x.trim()); const cl=o=>/[≤≥⩽⩾=]/.test(o), up=o=>/[<≤⩽]/.test(o);
                       let S=null; if (q.length>=5){ const a=num(q[0]), c=num(q[4]); if (a!=null && c!=null){ S=up(q[1]) ? {lo:a,hi:c,lc:cl(q[1]),hc:cl(q[3])} : {lo:c,hi:a,lc:cl(q[3]),hc:cl(q[1])}; } }
                       else if (q.length===3){ const a=num(q[0]), b=num(q[2]), o=q[1];
                         if (o==='='){ const v=a??b; if (v!=null) S={lo:v,hi:v,lc:true,hc:true}; }

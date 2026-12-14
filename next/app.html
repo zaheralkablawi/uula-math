@@ -911,8 +911,8 @@ class P {
               if (/[;<>≤≥⩽⩾]|[أا]رقام|علامات/.test(body)){ const key=w=>w.replace(/\s+/g,'').replace(/[أإآ]/g,'ا'), REL=/[≤≥<>⩽⩾]/, num=w=>{ const v=parseFloat(toLatinDigits(w||'').replace(/\s+/g,'').replace(/[−–]/g,'-').replace(/[٫،,]/g,'.')); return isNaN(v)?null:v; };
                 let lo=null, hi=null, lab='', nums=false, ticks=false; const sol=[];
                 for (const it of body.split(/[;؛]/).map(x=>x.trim()).filter(Boolean)){ const k=key(it);
-                  if (/^ال?حل/.test(k)){ // الحل −٢ < س ≤ ٣ أو س > ٥ : shaded part with open / closed dots
-                    for (const sg of it.replace(/^\s*ال?حل\s*:?/,'').split(/\s+أو\s+|[،,](?![٠-٩0-9])/)){ const q=sg.split(/([≤≥<>⩽⩾=])/).map(x=>x.trim()); const cl=o=>/[≤≥⩽⩾=]/.test(o), up=o=>/[<≤⩽]/.test(o);
+                  if (/^(ال?حل|تظليل)/.test(k)){ // تظليل (Zaher 2026-12-14) = الحل: −٢ < س ≤ ٣ أو س > ٥ : shaded part with open / closed dots
+                    for (const sg of it.replace(/^\s*(ال?حل|تظليل)\s*:?/,'').split(/\s+أو\s+|[،,](?![٠-٩0-9])/)){ const q=sg.split(/([≤≥<>⩽⩾=])/).map(x=>x.trim()); const cl=o=>/[≤≥⩽⩾=]/.test(o), up=o=>/[<≤⩽]/.test(o);
                       let S=null; if (q.length>=5){ const a=num(q[0]), c=num(q[4]); if (a!=null && c!=null){ S=up(q[1]) ? {lo:a,hi:c,lc:cl(q[1]),hc:cl(q[3])} : {lo:c,hi:a,lc:cl(q[3]),hc:cl(q[1])}; } }
                       else if (q.length===3){ const a=num(q[0]), b=num(q[2]), o=q[1];
                         if (o==='='){ const v=a??b; if (v!=null) S={lo:v,hi:v,lc:true,hc:true}; }
@@ -5284,7 +5284,7 @@ window.__aeqGrid = (function(){
     return out; }
   function blockAtStart(v, s){ BLK.lastIndex = s; const m = BLK.exec(v); if (!m || m.index !== s) return null; return findBlock(v, m.index + m[0].length); }
   const bp = document.createElement('div'); bp.id = 'visBlk'; bp.dir = 'rtl'; bp.hidden = true;
-  bp.innerHTML = '<div class="vbh"><b></b><span class="vbtip">⏎ سطر جديد · ↑↓ بين الأسطر · Tab الكلمة الرمادية التالية</span><button type="button" class="vbx" title="تم ✓ (Esc)">✓</button></div><div class="vbopts" hidden></div><div class="vbrows"></div><div class="vbsets" hidden><button type="button" data-vs="+" title="＋ مجموعة (حتى ثلاث)">＋ مجموعة</button><button type="button" data-vs="-" title="− آخر مجموعة">− مجموعة</button><button type="button" data-vs="sol" title="＋ سطر حل (تظليل على الخط)">＋ حل</button></div>';
+  bp.innerHTML = '<div class="vbh"><b></b><span class="vbtip">⏎ سطر جديد · ↑↓ بين الأسطر · Tab الكلمة الرمادية التالية</span><button type="button" class="vbx" title="تم ✓ (Esc)">✓</button></div><div class="vbopts" hidden></div><div class="vbrows"></div><div class="vbsets" hidden><button type="button" data-vs="+" title="＋ مجموعة (حتى ثلاث)">＋ مجموعة</button><button type="button" data-vs="-" title="− آخر مجموعة">− مجموعة</button><button type="button" data-vs="sol" title="＋ تظليل على الخط">＋ تظليل</button></div>';
   const rowsEl = bp.querySelector('.vbrows'), optEl = bp.querySelector('.vbopts'); let B = null; // the open block
   // on/off lines of the drawings are check boxes, not typed lines (Zaher 2026-12-14)
   const OPTS = [[/^خط\.أعداد/, ['أرقام', 'علامات']], [/^(شبكة|تمثيل\.بياني)/, ['شبكة', 'أرقام']]];
@@ -5340,7 +5340,7 @@ window.__aeqGrid = (function(){
   bp.querySelector('.vbsets').addEventListener('mousedown', e => e.preventDefault());
   bp.querySelector('.vbsets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !B) return; const sets = [...rowsEl.querySelectorAll('.vbset')];
     const names = sets.map(w => w.querySelector('.nm').value.trim());
-    if (b.dataset.vs === 'sol'){ const ins = rowsEl.querySelectorAll('input.vm'); const i = addRow('الحل عدد ≤ س < عدد', ins[ins.length - 1]); writeBack(); i.focus(); pickHint(i, 0, 1); return; }
+    if (b.dataset.vs === 'sol'){ const ins = rowsEl.querySelectorAll('input.vm'); const i = addRow('تظليل عدد ≤ س < عدد', ins[ins.length - 1]); writeBack(); i.focus(); pickHint(i, 0, 1); return; }
     if (b.dataset.vs === '+'){ if (sets.length >= 4) return; const nm = ['س', 'ص', 'ع', 'ل', 'م'].find(x => !names.includes(x)) || '';
       const i = addRow(nm + ' : العناصر', sets[sets.length - 1] && sets[sets.length - 1].querySelector('input.vm'), true); writeBack(); i.focus(); pickHint(i, 0, 1); }
     else { if (sets.length <= 2) return; sets[sets.length - 1].remove(); writeBack(); const l = rowsEl.querySelector('.vbset:last-of-type input.vm'); if (l) l.focus(); } });
@@ -5497,7 +5497,7 @@ window.__aeqGrid = (function(){
   { const q = v => '[data-ins="' + v.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"]', st = document.createElement('style');
     st.textContent = 'body.vis-on :is(' + MERGED.map(q).join(',') + '){display:none!important}\n'
       + 'body.vis-on .p2sec [data-ins]{order:99}\n' + TORDER.map((v, k) => 'body.vis-on .p2sec ' + q(v) + '{order:' + (k + 1) + '}').join('\n') + '\n'
-      + 'body.vis-on .p2sec.vis-tools .p2strip .p2chip:not(.vis-all){display:none}';
+      + 'body.vis-on .p2sec.vis-tools .p2strip .p2chip{display:none}';
     document.head.appendChild(st);
     const toolsAll = () => { const sec = document.querySelector('.p2sec'); if (!sec) return; const chips = sec.querySelectorAll('.p2strip .p2chip'); if (!chips.length) return;
       sec.classList.add('vis-tools'); chips[0].classList.add('vis-all'); if (on && chips[0].getAttribute('aria-pressed') !== 'true') chips[0].click(); };
