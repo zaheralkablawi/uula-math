@@ -608,13 +608,13 @@
   function sync(){
     if (box.hidden || !window.__tbl || !window.__tbl.rows) return;
     const R = window.__tbl.rows(); if (!R || !cv.clientHeight) return;
-    const k = cv.clientHeight / (R.H + .67), o = cv.offsetTop, sig = cv.clientHeight + '|' + o + '|' + JSON.stringify(R.rows);
+    const k = cv.clientHeight / (R.H + .67), o = cv.offsetTop, sig = cv.clientHeight + '|' + o + '|' + R.cur + '|' + JSON.stringify(R.rows);
     if (sig === last) return; last = sig;
     { const wv = document.getElementById('tblW'); hl.textContent = '↔ ' + ((R.W + .67) / 96 * 2.54).toFixed(2) + '   ↕ ' + ((R.H + .67) / 96 * 2.54).toFixed(2); if (hlOn) hl.classList.add('on'); }
     while (lay.children.length > R.rows.length) lay.lastChild.remove();
     R.rows.forEach((r, i) => { let g = lay.children[i];
       if (!g){ g = document.createElement('div'); g.className = 'vrowg'; g.append(mk(g, 3, '＋'), mk(g, -3, '−')); lay.appendChild(g); }
-      g.dataset.k = r.key; g.style.top = (o + (r.y + .33) * k) + 'px'; g.style.height = r.h * k + 'px'; });
+      g.dataset.k = r.key; g.hidden = r.key !== R.cur; g.style.top = (o + (r.y + .33) * k) + 'px'; g.style.height = r.h * k + 'px'; });
   }
   setInterval(sync, 150);
   // ☰= every row as tall as the tallest one (Zaher 2026-12-14)

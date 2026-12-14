@@ -304,6 +304,7 @@ body.vis-lay .visact>* svg{width:17px!important;height:17px!important}
 body.vis-lay .tblbar #tblW,body.vis-lay .tblbar #tblH{width:28px!important;min-width:28px;height:28px;padding:0!important;color:transparent!important;text-shadow:none;border-color:rgb(217,223,231);border-radius:7px;background-position:center!important;background-size:16px!important;overflow:hidden}
 body.vis-lay .tblbar #tblW option,body.vis-lay .tblbar #tblH option{color:#111}
 body.vis-lay .tblbar #tblW:hover,body.vis-lay .tblbar #tblH:hover{border-color:#1f71de}
+.vrowg[hidden]{display:none!important} /* only beside the selected row (Zaher 2026-12-14) */
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3990,7 +3991,7 @@ const TBL = (() => {
     try { const { blob } = await build(); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); flash('نُسخ الجدول.'); } catch(er){ flash('تعذّر النسخ.', false); } }, true);
   new ResizeObserver(() => draw()).observe(cv);
   return { get on(){ return on; }, open, close, next, build, data: () => JSON.parse(JSON.stringify(T)), draw, readText,
-    rows: () => S ? { W: S.W, H: S.H, rows: S.rows.map(r => Object.assign({}, r)) } : null, cv, // each row's place, for the ＋/− beside it
+    rows: () => S ? { W: S.W, H: S.H, rows: S.rows.map(r => Object.assign({}, r)), cur: (() => { const h = S.hits.find(x => x.key === cur); const r = h && S.rows.find(r => h.y + h.h / 2 >= r.y && h.y + h.h / 2 < r.y + r.h); return r ? r.key : null; })() } : null, cv, // each row's place, for the ＋/− beside it
     rowStep: (k, d) => { T.rv = T.rv || {}; const v = Math.max(-12, Math.min(60, (+T.rv[k] || 0) + d)); if (v) T.rv[k] = v; else delete T.rv[k]; keep(); draw(); },
     // for the slide's tag: the table without its pictures (they ride inside the PNG)
     tagData: () => { const d = JSON.parse(JSON.stringify(T)); for (const k in d.img) d.img[k] = { w: d.img[k].w, h: d.img[k].h }; return d; } };
@@ -5928,13 +5929,13 @@ window.__aeqGrid = (function(){
   function sync(){
     if (box.hidden || !window.__tbl || !window.__tbl.rows) return;
     const R = window.__tbl.rows(); if (!R || !cv.clientHeight) return;
-    const k = cv.clientHeight / (R.H + .67), o = cv.offsetTop, sig = cv.clientHeight + '|' + o + '|' + JSON.stringify(R.rows);
+    const k = cv.clientHeight / (R.H + .67), o = cv.offsetTop, sig = cv.clientHeight + '|' + o + '|' + R.cur + '|' + JSON.stringify(R.rows);
     if (sig === last) return; last = sig;
     { const wv = document.getElementById('tblW'); hl.textContent = '↔ ' + ((R.W + .67) / 96 * 2.54).toFixed(2) + '   ↕ ' + ((R.H + .67) / 96 * 2.54).toFixed(2); if (hlOn) hl.classList.add('on'); }
     while (lay.children.length > R.rows.length) lay.lastChild.remove();
     R.rows.forEach((r, i) => { let g = lay.children[i];
       if (!g){ g = document.createElement('div'); g.className = 'vrowg'; g.append(mk(g, 3, '＋'), mk(g, -3, '−')); lay.appendChild(g); }
-      g.dataset.k = r.key; g.style.top = (o + (r.y + .33) * k) + 'px'; g.style.height = r.h * k + 'px'; });
+      g.dataset.k = r.key; g.hidden = r.key !== R.cur; g.style.top = (o + (r.y + .33) * k) + 'px'; g.style.height = r.h * k + 'px'; });
   }
   setInterval(sync, 150);
   // ☰= every row as tall as the tallest one (Zaher 2026-12-14)
