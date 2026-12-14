@@ -17,3 +17,38 @@ body.vis-on #err{color:#8a94a3}
 #visBlk .vbrows{display:flex;flex-direction:column;gap:3px}
 #visBlk input{width:100%;box-sizing:border-box;font:inherit;font-size:.95rem;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;direction:rtl}
 #visBlk input:focus{outline:2px solid var(--accent);outline-offset:0}
+#visGrid{margin-top:6px;border:1px solid var(--accent);border-radius:10px;padding:6px 8px;background:#f6f9ff;--vgc:30px;overflow-x:auto}
+#visGrid .vgh{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:.85rem}
+#visGrid .vgh b{color:var(--accent)}
+#visGrid .vgb{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+#visGrid .vgb i{font-style:normal;padding:0 5px;color:#5d6878}
+#visGrid .vgb button{border:0;border-inline-start:1px solid var(--line);background:#b9d0ee;width:24px;height:24px;cursor:pointer;font-weight:700}
+#visGrid .vgtip{flex:1;color:#8a94a3;font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#visGrid .vbx{border:1px solid var(--line);background:#fff;border-radius:8px;width:28px;height:26px;cursor:pointer;color:var(--accent)}
+#visGrid .vgg{display:grid;gap:5px 6px;align-items:center;justify-content:start;width:max-content;margin-inline-start:auto}
+#visGrid input.vgc{width:var(--vgc);height:var(--vgc);box-sizing:border-box;text-align:center;font:inherit;font-size:1.05rem;border:1.5px solid #1d3a55;border-radius:4px;background:#fff;color:#111;padding:0;direction:ltr;caret-color:transparent}
+#visGrid input.vgc.carry{width:24px;height:24px;justify-self:center;background:#dce8f7;border-color:#8fb0d8;font-size:.8rem}
+#visGrid input.vgc:focus{outline:2px solid var(--accent);background:#eaf2ff}
+#visGrid input.vgc.st{background:linear-gradient(to top right,transparent 46%,#fe00fe 47%,#fe00fe 53%,transparent 54%),#fff}
+#visGrid input.vgc.carry.st{background:linear-gradient(to top right,transparent 44%,#fe00fe 45%,#fe00fe 55%,transparent 56%),#dce8f7}
+#visGrid input.vgc.top{border-top-width:3px}
+#visGrid .vgop{width:var(--vgc);height:var(--vgc);border:1.5px solid #1d3a55;border-radius:4px;background:#2e5f80;color:#fff;font-size:1.1rem;font-weight:700;cursor:pointer;padding:0}
+#visGrid .vgop:disabled{cursor:default}
+#visGrid .vgop:empty{background:#fff;border-style:dashed;border-color:#b5c3d3}
+#visGrid .vgln{width:22px;height:22px;border:1px dashed #b5c3d3;border-top:3px dashed #b5c3d3;border-radius:3px;background:#fff;cursor:pointer;padding:0}
+#visGrid .vgln.on{border:1px solid #9fb2c6;border-top:3px solid #2e5f80}
+#visGrid .vgline{height:0;border-top:2px solid #2e5f80;margin:1px 0}
+#visGrid input.vgdiv{width:56px;height:var(--vgc);box-sizing:border-box;text-align:center;font:inherit;font-size:1.05rem;border:1.5px solid #1d3a55;border-radius:4px;border-right-width:3px}
+#visGrid input.vgn{width:58px;height:30px;box-sizing:border-box;text-align:center;font:inherit;font-size:1.05rem;border:1.5px solid #1d3a55;border-radius:4px;background:#fff;padding:0 2px}
+#visGrid input.vgn:focus{outline:2px solid var(--accent);background:#eaf2ff}
+#visGrid .vgl{display:flex;flex-direction:column;gap:0;width:max-content;margin-inline-start:auto;margin-inline-end:20px}
+#visGrid .vglr{display:flex;gap:0;align-items:stretch}
+#visGrid .vglr input.num{border-left-width:3px;border-left-color:#2e5f80;border-radius:0;margin:2px 0}
+#visGrid .vglr input.fac{border-radius:0;margin:2px 0 2px 6px}
+#visGrid .vglr+.vglr input.fac{}
+#visGrid .vgt{display:flex;justify-content:center;overflow-x:auto;padding:4px 0}
+#visGrid .vgtn{display:flex;flex-direction:column;align-items:center;gap:6px}
+#visGrid .vgtv{display:flex;align-items:center;gap:2px}
+#visGrid .vgtb{display:inline-flex;flex-direction:column;gap:1px}
+#visGrid .vgtb button{width:18px;height:15px;line-height:13px;font-size:.7rem;border:1px solid var(--line);background:#b9d0ee;border-radius:3px;padding:0;cursor:pointer}
+#visGrid .vgtk{display:flex;gap:14px;align-items:flex-start;position:relative;padding-top:10px;border-top:2px solid #2e5f80}

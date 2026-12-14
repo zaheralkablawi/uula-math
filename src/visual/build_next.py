@@ -3,7 +3,7 @@
 import os, re
 H = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(H))
 doc = open(f'{ROOT}/build/app.html').read()
-js = open(f'{H}/visual.js').read(); css = open(f'{H}/visual.css').read()
+js = open(f'{H}/grid.js').read() + '\n' + open(f'{H}/visual.js').read(); css = open(f'{H}/visual.css').read()
 K = 'window.__aeq = { render, parse, st, makeSVG, canvas };'
 assert doc.count(K) == 1, 'hook line changed in the source'
 doc = doc.replace(K, K + ' window.__aeqIn = { update, HINTW };', 1)

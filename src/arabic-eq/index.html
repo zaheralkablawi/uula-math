@@ -938,6 +938,7 @@ const lw = sz => Math.max(.6, sz*(0.034 + 0.000042*curW())*(st.strokeMul||1));
 const HINTW=new Set(['القاعدة','الشرط','العبارة','الكتابة','الحدث','الاحتمال','العناصر','الدالة','عدد.أو.حرف','لون','عدد','بسط','مقام','اكتب.هنا','حروف','الناتج','المقسوم','المقسوم.عليه']); // placeholder words: drawn grey until replaced
 const HINTDOT=['عدد.أو.حرف','اكتب.هنا','المقسوم.عليه'];
 function txtBox(n, sz, ctx){
+  if (n.s==='\u2800') return { w: TABULAR ? cellW(sz) : sz*.3, a:sz*.62, d:sz*.12, draw(){} }; // ⠀ an empty digit column (written by the visual column editor)
   if (n.k==='word' && !n.plain && HINTW.has(n.s)){ const b=txtBox({...n, s:n.s.replace(/\./g,' '), plain:true}, sz, ctx), d0=b.draw; b.draw=(g,x,y)=>{ g.save(); g.globalAlpha=.4; d0(g,x,y); g.restore(); }; return b; }
   let s=n.s, sym = n.k==='bin'||n.k==='rel'||n.k==='sym'||n.k==='comma';
   if (MIRROR[s] && (n.k==='rel'||n.k==='sym')) s=MIRROR[s];
@@ -1235,9 +1236,9 @@ function ldiv2Box(n, sz){
   const steps=[]; let k=-1;
   const body=[]; for (const r of rows.slice(2)){ if (/^=/.test(r) && r.replace(/^=\s*/,'')){ body.push('='); body.push(r.replace(/^=\s*/,'')); } else body.push(r); }
   body.forEach((r,i)=>{
-    if (/^[-−]/.test(r)){ k++; const x=r.replace(/^[-−]\s*/,''); steps.push({kind:'sub', b:box(x,false), col:c0+k, ph:HINTW.has(x.trim())}); }
+    if (/^[-−]/.test(r)){ k++; const x=r.replace(/^[-−]\s*/,''); steps.push({kind:'sub', b:box(x,false), col:c0+k, ph:HINTW.has(x.trim())||x.includes('\u2800')}); } // ⠀ columns written out: the row sits under the whole dividend
     else if (/^=/.test(r)){ steps.push({kind:'rule'}); }
-    else if (r){ const more=body.slice(i+1).some(x=>/^[-−]/.test(x)); steps.push({kind:'res', b:box(r,false), col: more ? c0+k+1 : c0+Math.max(k,0), ph:HINTW.has(r.trim())}); }
+    else if (r){ const more=body.slice(i+1).some(x=>/^[-−]/.test(x)); steps.push({kind:'res', b:box(r,false), col: more ? c0+k+1 : c0+Math.max(k,0), ph:HINTW.has(r.trim())||r.includes('\u2800')}); }
   });
   const divW=db.w+sz*.35, nW=Math.max(nDig*cw, nb.w), qx0=divW+sz*.12;
   mc.font=fontStr(sz); const mW=mc.measureText('−').width, hasSub=steps.some(s=>s.kind==='sub');
@@ -1250,7 +1251,7 @@ function ldiv2Box(n, sz){
     const put=(b,xx,yy)=>b.draw(g,xx,yy);
     put(db, x+sz*.12, y); put(nb, nL, y);
     stroke(g,t,()=>{ g.moveTo(nR+sz*.12, barY); g.lineTo(xb, barY); g.lineTo(xb, under); g.lineTo(x, under); });
-    put(qb, qLeft ? nL : nR-qb.w, barY-gap-qb.d);
+    put(qb, qLeft && !qs.includes('\u2800') ? nL : nR-qb.w, barY-gap-qb.d);
     let yy=y;
     for (const s of steps){
       if (s.kind==='rule'){ const ly=yy+sz*.3; stroke(g,t,()=>{ g.moveTo(xb-sz*.05, ly); g.lineTo(nR+sz*.12+(hasSub?mW*.8:0), ly); }); yy+=sz*.12; continue; }
@@ -1279,7 +1280,11 @@ function vertBox(n, sz){
   return { w, a, d, draw(g,x,y){
     const R = L ? x+w-sz*.05 : x+digitsW+sz*.05; // right edge of the digit columns
     if (carry){ g.save(); g.font=fontStr(small); g.direction='ltr'; g.textAlign='center';
-      const chars=[...mathDigits(toAr(carry))]; for (let i=0;i<chars.length;i++){ const col=chars.length-1-i; if(chars[i]!==' ') g.fillText(chars[i], R-(col+.5)*cw, y-sz*.72); } g.restore(); }
+      const chars=[]; let grp=null; for (const ch of mathDigits(toAr(carry))){ // ٢̶ = a struck carry digit; {١٣} = two digits over one column
+        if (grp!=null){ if (ch==='}'){ chars.push({c:grp}); grp=null; } else grp+=ch; continue; }
+        if (ch==='{') grp=''; else if (ch==='\u0336' && chars.length) chars[chars.length-1].s=true; else chars.push({c:ch}); }
+      for (let i=0;i<chars.length;i++){ const col=chars.length-1-i, c=chars[i].c; if (c===' '||c==='\u2800') continue; const cx=R-(col+.5)*cw, cy=y-sz*.72; g.fillText(c, cx, cy);
+        if (chars[i].s){ const old=g.fillStyle, hw=small*(.32+.28*(c.length-1)); g.fillStyle=STRIKE_COLOR; stroke(g,t*.9,()=>{ g.moveTo(cx-hw, cy+small*.08); g.lineTo(cx+hw, cy-small*.7); }); g.fillStyle=old; } } g.restore(); }
     rows.forEach((r,i)=>{
       const yy=y+i*lh; r.b.draw(g, CM && !r.hint ? R-maxRest-r.intW : R-r.b.w, yy); // with decimals: the commas under each other
       if (r.op){ g.font=fontStr(sz); g.direction='ltr'; g.textAlign='left'; g.fillText(r.op, L ? x+sz*.02 : R+sz*.18, yy); g.textAlign='start'; }

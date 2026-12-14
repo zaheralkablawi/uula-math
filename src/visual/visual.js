@@ -224,7 +224,18 @@
   const rowsEl = bp.querySelector('.vbrows'); let B = null; // the open block
   const hintRe = () => window.__aeqIn ? new RegExp('(' + [...window.__aeqIn.HINTW].sort((a, b) => b.length - a.length).map(w => w.replace(/\./g, '\\.')).join('|') + ')', 'g') : /$^/g;
   function linesOf(body){ const t = body.replace(/^\s*\n|\n\s*$/g, ''); return (t.includes('\n') ? t.split('\n') : t.split(/[;؛]/)).map(x => x.trim()); }
+  const GR = window.__aeqGrid; let lastGIn = null;
+  if (GR){ GR.el.addEventListener('focusin', e => { if (e.target.matches('input')) lastGIn = e.target; });
+    GR.el.addEventListener('focusout', () => setTimeout(() => { if (B && B.grid && !GR.el.contains(document.activeElement) && document.activeElement !== src) closeBlock(false); }, 0)); }
+  function writeBody(body){ if (!B) return; const blk = blockAtStart(src.value, B.s); if (!blk){ closeBlock(false); return; }
+    const f = document.activeElement, a = f && f.selectionStart, b = f && f.selectionEnd;
+    src.setRangeText(body, blk.b0, blk.b1, 'preserve'); src.setSelectionRange(blk.b0 + 1, blk.b0 + 1);
+    src.dispatchEvent(new Event('input', {bubbles: true}));
+    if (f && f !== document.activeElement && f.isConnected){ f.focus(); try { f.setSelectionRange(a, b); } catch(e){} } }
   function openBlock(blk, row, focus){
+    const gk = GR && GR.kindOf(blk.cmd);
+    if (gk){ B = {s: blk.s, cmd: blk.cmd, grid: true}; bp.hidden = true; dirty = true; lastGIn = null;
+      GR.open(gk, src.value.slice(blk.b0, blk.b1), row, writeBody, () => closeBlock(true)); return; }
     B = {s: blk.s, cmd: blk.cmd}; const v = src.value, lines = linesOf(v.slice(blk.b0, blk.b1));
     bp.querySelector('b').textContent = (BNAME.find(([r]) => r.test(blk.cmd)) || [0, blk.cmd])[1];
     rowsEl.innerHTML = ''; lines.forEach(l => addRow(l)); if (!lines.length) addRow('');
@@ -232,7 +243,7 @@
     if (focus){ const ins = rowsEl.querySelectorAll('input'); const i = ins[Math.max(0, Math.min(row || 0, ins.length - 1))]; i.focus(); pickHint(i, 0, 1) || i.setSelectionRange(i.value.length, i.value.length); } }
   function addRow(val, after){ const i = document.createElement('input'); i.type = 'text'; i.dir = 'rtl'; i.value = val; i.spellcheck = false; i.autocomplete = 'off';
     if (after) after.after(i); else rowsEl.append(i); return i; }
-  function closeBlock(toSrc){ if (!B) return; const blk = blockAtStart(src.value, B.s); B = null; bp.hidden = true; dirty = true;
+  function closeBlock(toSrc){ if (!B) return; const blk = blockAtStart(src.value, B.s); B = null; bp.hidden = true; dirty = true; if (GR) GR.close();
     if (toSrc){ src.focus(); if (blk){ src.setSelectionRange(blk.b1 + 1, blk.b1 + 1); } } }
   function writeBack(){ if (!B) return; const blk = blockAtStart(src.value, B.s); if (!blk){ closeBlock(false); return; }
     const body = '\n' + [...rowsEl.querySelectorAll('input')].map(i => i.value).join('\n') + '\n';
@@ -257,8 +268,10 @@
   bp.addEventListener('focusout', () => setTimeout(() => { if (B && !bp.contains(document.activeElement) && document.activeElement !== src) closeBlock(false); }, 0));
   function blockTick(){
     if (bp.parentNode !== src.parentNode || !(src.compareDocumentPosition(bp) & Node.DOCUMENT_POSITION_FOLLOWING)) src.after(bp); // moving it every frame would take the focus away
+    if (GR && (GR.el.parentNode !== src.parentNode || !(src.compareDocumentPosition(GR.el) & Node.DOCUMENT_POSITION_FOLLOWING))) bp.after(GR.el);
     if (!on){ if (B) closeBlock(false); return; }
     if (document.activeElement === src){ const blk = findBlock(src.value, src.selectionStart);
+      if (blk && B && B.s === blk.s && B.grid){ const t = lastGIn && lastGIn.isConnected ? lastGIn : GR.el.querySelector('input'); if (t){ t.focus(); } return; }
       if (blk && B && B.s === blk.s && lastIn && lastIn.isConnected){ const a = lastIn.selectionStart, b = lastIn.selectionEnd; lastIn.focus(); lastIn.setSelectionRange(a, b); return; } // the writing box took the focus back: return it to the line
       if (blk){ const v = src.value, line = v.slice(blk.b0, src.selectionStart).replace(/^\s*\n/, '').split('\n').length - 1; openBlock(blk, line, true); }
       else if (B) closeBlock(false); } }

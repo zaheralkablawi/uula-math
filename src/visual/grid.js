@@ -1,0 +1,194 @@
+// UULA Arabic Math — visual version: a box for every digit in vertical sums, multiplication and long division
+// (Zaher's design 2026-12-14): a light carry row on top, a cell per digit, any cell can be struck (double click or /),
+// ＋/− for columns and rows, the operator in its own box on the right. The grid writes the same code as before
+// (عمودي{…}, ضرب.رأسي{…}, قسمة{…}): ⠀ (U+2800) is an empty column, شطب{٥} a struck digit, ٥̶ a struck carry digit.
+window.__aeqGrid = (function(){
+  const BL = '⠀', STK = '̶';
+  const el = document.createElement('div'); el.id = 'visGrid'; el.dir = 'rtl'; el.hidden = true;
+  let G = null, onChange = null, onClose = null;
+
+  // ---------- code -> model ----------
+  function cellsOf(str){ // a typed row -> [{c, s}] left to right
+    const out = []; let i = 0; str = str.trim();
+    while (i < str.length){ const m = /^شطب\{([^{}]*)\}(?:\{[^{}]*\})?/.exec(str.slice(i));
+      if (m){ out.push({c: m[1].trim(), s: true}); i += m[0].length; continue; }
+      const gm = /^\{([^{}]*)\}/.exec(str.slice(i)); if (gm){ out.push({c: gm[1], s: false}); i += gm[0].length; continue; } // {١٣}: two digits in one (carry) box
+      const ch = str[i]; i++; if (ch === ' ') continue; if (ch === STK){ if (out.length) out[out.length - 1].s = true; continue; }
+      out.push({c: ch === BL ? '' : ch, s: false}); }
+    return out; }
+  const isHint = t => /^(عدد|الناتج|المقسوم|المقسوم\.عليه)$/.test(t.trim()) || !t.trim();
+  const blank = n => Array.from({length: n}, () => ({c: '', s: false}));
+  function fromCode(kind, body){
+    const lines = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n|[;؛]/).map(x => x.trim());
+    const g = {kind, n: 3, carry: blank(0), top: [], bot: [], q: [], num: [], div: ''};
+    const row = t => isHint(t) ? [] : cellsOf(t);
+    const opOf = l => /^[−\-+×÷*]/.test(l) ? l[0].replace('-', '−').replace('*', '×') : '';
+    const strip = l => l.replace(/^[−\-+×÷*]\s*/, '');
+    const walk = rest => { let pend = false; for (const l of rest){ if (!l) continue;
+        if (l === '='){ pend = true; continue; } let line = pend; pend = false; let t = l; if (/^=/.test(t)){ line = true; t = t.slice(1).trim(); }
+        g.bot.push({line, op: opOf(t), cells: row(strip(t))}); }
+      if (pend) g.bot.push({line: true, op: '', cells: []}); };
+    if (kind === 'div'){
+      g.q = row(lines[0] || ''); const [a, b = ''] = (lines[1] || '').split('&'); g.num = row(a || ''); g.div = isHint(b) ? '' : b.trim();
+      walk(lines.slice(2)); if (!g.bot.length) g.bot.push({line: false, op: '−', cells: []}, {line: true, op: '', cells: []});
+    } else {
+      let i = 0; if (/^\^/.test(lines[0] || '')){ g.carry = cellsOf(lines[0].slice(1).replace(/ /g, BL)); i = 1; }
+      for (; i < lines.length && lines[i] && !/^=/.test(lines[i]); i++) g.top.push({op: opOf(lines[i]), cells: row(strip(lines[i]))});
+      walk(lines.slice(i));
+      while (g.top.length < 2) g.top.push({op: '', cells: []});
+      const last = g.top[g.top.length - 1]; if (!last.op) last.op = kind === 'mul' ? '×' : '+';
+      if (!g.bot.length) g.bot.push({line: true, op: '', cells: []});
+    }
+    g.n = Math.max(3, g.carry.length, g.q.length, g.num.length, ...g.top.map(o => o.cells.length), ...g.bot.map(o => o.cells.length));
+    fit(g); return g; }
+  function pad(r, n){ r = r.slice(-n); return blank(n - r.length).concat(r); } // right aligned
+  function fit(g){ const n = g.n; g.carry = pad(g.carry, n); g.q = pad(g.q, n); g.num = pad(g.num, n);
+    g.top.forEach(o => o.cells = pad(o.cells, n)); g.bot.forEach(o => o.cells = pad(o.cells, n)); }
+
+  // ---------- model -> code ----------
+  const cellCode = x => !x.c ? BL : x.s ? 'شطب{' + x.c + '}' : x.c;
+  function rowCode(r, full){ let a = r.map(cellCode).join('');
+    if (!full && r.some(x => x.c)) a = a.replace(new RegExp('^' + BL + '+'), ''); // an empty row stays (as blank columns); the empty columns on the left are not needed (rows are right aligned)
+    return a; }
+  function toCode(g){
+    const L = [];
+    if (g.kind === 'div'){ const full = r => { const t = rowCode(r, true); return t.includes(BL) ? t : BL + t; }; // ⠀ marks a row written column by column
+      L.push(full(g.q), rowCode(g.num, false) + ' & ' + (g.div || ''));
+      for (const r of g.bot){ if (r.line) L.push('='); L.push((r.op === '−' ? '−' : '') + full(r.cells)); }
+      return '\n' + L.join('\n') + '\n'; }
+    if (g.carry.some(x => x.c)) L.push('^' + g.carry.map(x => (!x.c ? ' ' : x.c.length > 1 ? '{' + x.c + '}' : x.c) + (x.c && x.s ? STK : '')).join('').replace(/^ +/, ''));
+    g.top.forEach(o => L.push((o.op || '') + rowCode(o.cells, false)));
+    for (const r of g.bot){ if (r.line) L.push('='); L.push((r.op || '') + rowCode(r.cells, false)); }
+    return '\n' + L.join('\n') + '\n'; }
+
+  // ---------- view ----------
+  const TIP = {cols: '▥ عمود: ＋ يسارًا · − الأيسر', rows: '☰ صف تحت: ＋ · −', op: 'اضغط لتغيير العملية', cell: 'رقم واحد · نقرتان أو / للشطب'};
+  let lastK = null;
+  function render(focusKey){
+    focusKey = focusKey || lastK; // rebuilding the boxes must not lose the focus (that would close the editor)
+    const g = G, n = g.n; el.innerHTML = '';
+    const head = document.createElement('div'); head.className = 'vgh';
+    const title = {add: 'جمع وطرح رأسي', mul: 'ضرب رأسي', div: 'قسمة مطولة'}[g.kind];
+    head.innerHTML = '<b>' + title + '</b><span class="vgb" title="' + TIP.cols + '"><i>▥</i><button data-a="c+">＋</button><button data-a="c-">−</button></span>'
+      + '<span class="vgb" title="' + TIP.rows + '"><i>☰</i><button data-a="r+">＋</button><button data-a="r-">−</button></span><span class="vgtip">⌫ يمسح · نقرتان أو / للشطب</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+    el.append(head);
+    const grid = document.createElement('div'); grid.className = 'vgg'; grid.dir = 'ltr';
+    grid.style.gridTemplateColumns = 'auto repeat(' + n + ', var(--vgc)) auto';
+    el.append(grid);
+    const opCell = (txt, key, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vgop ' + (cls || ''); b.textContent = txt || ''; if (key) b.dataset.op = key; if (!key) b.disabled = true; b.title = key ? TIP.op : ''; return b; };
+    const empty = () => document.createElement('span');
+    const line = () => { const d = document.createElement('div'); d.className = 'vgline'; d.style.gridColumn = '1 / -1'; return d; };
+    const cells = (arr, key, cls) => arr.forEach((x, j) => { const i = document.createElement('input'); i.className = 'vgc ' + (cls || '') + (x.s ? ' st' : ''); i.value = x.c; i.maxLength = 2; i.dataset.k = key + ':' + j; i.inputMode = 'numeric'; i.title = TIP.cell; grid.append(i); });
+    const lineBtn = (r, k) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vgln' + (r.line ? ' on' : ''); b.dataset.ln = k; b.title = '▔ خط فوق هذا الصف'; return b; };
+    const bottom = () => g.bot.forEach((r, k) => {
+      if (r.line) grid.append(line());
+      grid.append(lineBtn(r, k)); cells(r.cells, 'b' + k); grid.append(opCell(r.op, 'b' + k)); });
+    if (g.kind === 'div'){
+      grid.append(empty()); cells(g.q, 'q'); grid.append(empty());
+      const dv = document.createElement('input'); dv.className = 'vgdiv'; dv.value = g.div; dv.dataset.k = 'div'; dv.dir = 'ltr'; dv.title = 'المقسوم عليه';
+      grid.append(dv); cells(g.num, 'num', 'top'); grid.append(empty());
+      bottom();
+    } else {
+      grid.append(empty()); cells(g.carry, 'carry', 'carry'); grid.append(empty());
+      g.top.forEach((o, k) => { grid.append(empty()); cells(o.cells, 't' + k); grid.append(k === g.top.length - 1 ? opCell(o.op, g.kind === 'add' ? 't' + k : null) : empty()); });
+      bottom();
+    }
+    if (focusKey){ const f = el.querySelector('[data-k="' + focusKey + '"]') || el.querySelector('input.vgc'); if (f){ f.focus(); f.select(); } }
+  }
+  function arrOf(k){ const g = G; const [a] = k.split(':');
+    if (a === 'q') return g.q; if (a === 'num') return g.num; if (a === 'carry') return g.carry; if (a === 'res') return g.res;
+    const m = /^([tb])(\d+)$/.exec(a); if (!m) return null; return (m[1] === 't' ? g.top : g.bot)[+m[2]].cells; }
+  const commit = () => { if (onChange) onChange(G.kind === 'ladder' ? ladderCode(G) : G.kind === 'tree' ? treeCode(G) : toCode(G)); };
+  const keyAt = (k, dj) => { const [a, j] = k.split(':'); const nj = +j + dj; return nj >= 0 && nj < G.n ? a + ':' + nj : null; };
+  function move(from, dr, dc){ const all = [...el.querySelectorAll('input.vgc')];
+    const cur = el.querySelector('[data-k="' + from + '"]'); if (!cur) return;
+    if (dc){ const k = keyAt(from, dc); const t = k && el.querySelector('[data-k="' + k + '"]'); if (t){ t.focus(); t.select(); } return; }
+    const keys = [...new Set(all.map(i => i.dataset.k.split(':')[0]))], ri = keys.indexOf(from.split(':')[0]) + dr;
+    if (ri < 0 || ri >= keys.length) return; const t = el.querySelector('[data-k="' + keys[ri] + ':' + from.split(':')[1] + '"]'); if (t){ t.focus(); t.select(); } }
+
+  el.addEventListener('input', e => { const i = e.target; if (!i.dataset.k) return;
+    if (G.kind === 'ladder' || G.kind === 'tree'){ const p = i.selectionStart; i.value = ar(i.value); i.setSelectionRange(p, p);
+      if (G.kind === 'ladder'){ const m = /^l(\d+):(\d)$/.exec(i.dataset.k); G.rows[+m[1]][+m[2]] = i.value.trim(); } else nodeAt(i.dataset.k.slice(1)).v = i.value.trim();
+      commit(); return; }
+    if (i.dataset.k === 'div'){ G.div = i.value.trim().replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); commit(); return; }
+    const arr = arrOf(i.dataset.k), j = +i.dataset.k.split(':')[1]; let v = i.value;
+    if (v.includes('/')){ v = v.replace(/\//g, ''); arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); }
+    v = i.classList.contains('carry') ? [...v].slice(-2).join('') : [...v].pop() || ''; v = v.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); i.value = v; arr[j].c = v; if (!v) arr[j].s = false, i.classList.remove('st');
+    commit(); if (v && e.inputType !== 'deleteContentBackward' && !(i.classList.contains('carry') && v.length < 2 && /^[١1]$/.test(v))) move(i.dataset.k, 0, 1); }); // a carry box waits after ١ (it may become ١٣) // the next digit goes in the box on the right (numbers are read left to right)
+  el.addEventListener('dblclick', e => { const i = e.target; if (!i.matches || !i.matches('input.vgc')) return; const arr = arrOf(i.dataset.k), j = +i.dataset.k.split(':')[1];
+    if (!arr[j].c) return; arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); commit(); });
+  el.addEventListener('keydown', e => { const i = e.target;
+    if (G && (G.kind === 'ladder' || G.kind === 'tree')){ if (e.key === 'Escape'){ e.preventDefault(); onClose && onClose(); return; }
+      if (G.kind === 'ladder' && i.dataset && i.dataset.k && (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp')){ e.preventDefault(); const m = /^l(\d+):(\d)$/.exec(i.dataset.k);
+        let r = +m[1] + (e.key === 'ArrowUp' ? -1 : 1); if (e.key === 'Enter' && r >= G.rows.length){ G.rows.push(['', '']); renderLadder('l' + r + ':0'); commit(); return; }
+        const t = el.querySelector('[data-k="l' + r + ':' + m[2] + '"]'); if (t){ t.focus(); t.select(); } }
+      return; } if (!i.dataset || !i.dataset.k || i.dataset.k === 'div') { if (e.key === 'Escape'){ e.preventDefault(); onClose && onClose(); } return; }
+    const k = i.dataset.k;
+    if (e.key === 'ArrowLeft'){ e.preventDefault(); move(k, 0, -1); } else if (e.key === 'ArrowRight'){ e.preventDefault(); move(k, 0, 1); }
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown'){ e.preventDefault(); move(k, e.key === 'ArrowUp' ? -1 : 1, 0); }
+    else if (e.key === 'Backspace' && !i.value){ e.preventDefault(); move(k, 0, -1); }
+    else if (e.key === 'Escape'){ e.preventDefault(); onClose && onClose(); } });
+  el.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.k) lastK = e.target.dataset.k; if (e.target.select) setTimeout(() => e.target.select && e.target.select(), 0); });
+  el.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const g = G, a = b.dataset.a;
+    if (a === 'x'){ onClose && onClose(); return; }
+    if (g.kind === 'ladder'){ if (a === 'r+') g.rows.push(['', '']); if (a === 'r-' && g.rows.length > 1) g.rows.pop(); renderLadder(lastK); commit(); return; }
+    if (g.kind === 'tree'){ const t = b.dataset.t; if (!t) return; const n = nodeAt(t.slice(1));
+      if (t[0] === '+') n.k.push({v: '', k: []}, {v: '', k: []}); else n.k = []; renderTree(t[0] === '+' ? 'n' + (t.slice(1) ? t.slice(1) + '.' : '.') + (n.k.length - 2) : 'n' + t.slice(1)); commit(); return; }
+    if (b.dataset.op){ const k = b.dataset.op, o = (k[0] === 't' ? g.top : g.bot)[+k.slice(1)];
+      const cyc = k[0] === 't' ? ['+', '−'] : g.kind === 'div' ? ['', '−'] : ['', '+', '−']; o.op = cyc[(cyc.indexOf(o.op) + 1) % cyc.length]; b.textContent = o.op; commit(); return; }
+    if (b.dataset.ln){ const r = g.bot[+b.dataset.ln]; r.line = !r.line; render(); commit(); return; }
+    if (a === 'x'){ onClose && onClose(); return; }
+    if (a === 'c+'){ g.n = Math.min(12, g.n + 1); fit(g); }
+    if (a === 'c-'){ const n = g.n - 1; if (n < 1) return; g.n = n; fit(g); }
+    if (a === 'r+'){ const prev = g.bot[g.bot.length - 1]; g.bot.push({line: false, op: g.kind === 'div' && prev && !prev.op ? '−' : '', cells: blank(g.n)}); } // a new row under the others
+    if (a === 'r-'){ if (g.bot.length > 1) g.bot.pop(); }
+    render(); commit(); });
+
+
+  // ---------- factor ladder (تحليل.رأسي) and factor tree (تحليل.شجرة): boxes too ----------
+  function ladderFrom(body){ const rows = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n|[;؛]/).map(x => x.trim()).filter(Boolean)
+      .map(r => { const k = r.search(/[|│]/); const [a, b] = k < 0 ? [r, ''] : [r.slice(0, k), r.slice(k + 1)]; return [a, b].map(t => isHint(t) ? '' : t.trim()); });
+    return {kind: 'ladder', rows: rows.length ? rows : [['', ''], ['', '']]}; }
+  const ladderCode = g => '\n' + g.rows.map(r => (r[0] || '') + ' | ' + (r[1] || '')).join('\n') + '\n';
+  function treeFrom(body){ const L = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n/).map(x => x.trim()).filter(Boolean);
+    let s, k; const node = () => { while (s[k] === ' ') k++; let v = ''; while (k < s.length && !/[()*×∗·]/.test(s[k])) v += s[k++]; v = v.trim(); const n = {v: isHint(v) ? '' : v, k: []};
+      while (s[k] === ' ') k++; if (s[k] === '('){ k++; for (;;){ n.k.push(node()); while (s[k] === ' ') k++; if (/[*×∗·]/.test(s[k])){ k++; continue; } if (s[k] === ')') k++; break; } } return n; };
+    const root = {v: isHint(L[0] || '') ? '' : (L[0] || '').trim(), k: []};
+    for (const l of L.slice(1)){ s = l; k = 0; root.k.push(node()); }
+    return {kind: 'tree', root}; }
+  const nodeCode = n => (n.v || '') + (n.k.length ? ' (' + n.k.map(nodeCode).join(' * ') + ')' : '');
+  const treeCode = g => '\n' + [g.root.v || ''].concat(g.root.k.map(nodeCode)).join('\n') + '\n';
+  const ar = v => v.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  function renderLadder(fk){ const g = G; el.innerHTML = '';
+    const head = document.createElement('div'); head.className = 'vgh';
+    head.innerHTML = '<b>تحليل بالأعمدة</b><span class="vgb" title="☰ صف: ＋ · −"><i>☰</i><button data-a="r+">＋</button><button data-a="r-">−</button></span><span class="vgtip">العدد يمينًا والعامل يسارًا</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+    el.append(head); const box = document.createElement('div'); box.className = 'vgl'; el.append(box);
+    g.rows.forEach((r, i) => { const row = document.createElement('div'); row.className = 'vglr';
+      r.forEach((v, j) => { const inp = document.createElement('input'); inp.className = 'vgn ' + (j ? 'fac' : 'num'); inp.value = v; inp.dataset.k = 'l' + i + ':' + j; inp.dir = 'ltr'; inp.title = j ? 'العامل' : 'العدد'; row.append(inp); });
+      box.append(row); });
+    const f = fk && el.querySelector('[data-k="' + fk + '"]'); (f || el.querySelector('input')).focus(); }
+  function renderTree(fk){ const g = G; el.innerHTML = '';
+    const head = document.createElement('div'); head.className = 'vgh';
+    head.innerHTML = '<b>تحليل بالشجرة</b><span class="vgtip">＋ يفرّع العدد إلى عاملين · − يحذف فروعه</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+    el.append(head); const box = document.createElement('div'); box.className = 'vgt'; el.append(box);
+    const paths = []; const make = (n, path) => { const w = document.createElement('div'); w.className = 'vgtn';
+      const top = document.createElement('div'); top.className = 'vgtv';
+      const inp = document.createElement('input'); inp.className = 'vgn'; inp.value = n.v; inp.dataset.k = 'n' + path; inp.dir = 'ltr'; top.append(inp);
+      const bt = document.createElement('span'); bt.className = 'vgtb';
+      bt.innerHTML = '<button data-t="+' + path + '" title="＋ فرعان">＋</button>' + (n.k.length ? '<button data-t="-' + path + '" title="− حذف الفروع">−</button>' : ''); top.append(bt); w.append(top);
+      if (n.k.length){ const kids = document.createElement('div'); kids.className = 'vgtk'; n.k.forEach((c, i) => kids.append(make(c, path + '.' + i))); w.append(kids); }
+      return w; };
+    box.append(make(g.root, ''));
+    const f = fk && el.querySelector('[data-k="' + fk + '"]'); (f || el.querySelector('input')).focus(); }
+  const nodeAt = path => { let n = G.root; for (const i of path.split('.').filter(x => x !== '')) n = n.k[+i]; return n; };
+  return {
+    el, kindOf: cmd => /^تحليل\.ر/.test(cmd) ? 'ladder' : /^تحليل\.شجرة/.test(cmd) ? 'tree' : /^عمودي/.test(cmd) ? 'add' : /^ضرب/.test(cmd) ? 'mul' : /^قسمة/.test(cmd) ? 'div' : null,
+    open(kind, body, row, change, close){ lastK = null; onChange = change; onClose = close; el.hidden = false;
+      if (kind === 'ladder'){ G = ladderFrom(body); renderLadder('l' + Math.max(0, Math.min(row || 0, G.rows.length - 1)) + ':0'); return; }
+      if (kind === 'tree'){ G = treeFrom(body); renderTree('n'); return; }
+      G = fromCode(kind, body); render(kind === 'div' ? 'num:0' : 't0:0'); },
+    close(){ el.hidden = true; G = null; },
+    get open_(){ return !!G; }, toCode: () => G && toCode(G), fromCode, model: () => G
+  };
+})();
