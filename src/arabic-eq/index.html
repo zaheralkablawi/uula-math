@@ -1277,7 +1277,7 @@ function vertBox(n, sz){
   const CM=rows.some(r=>r.comma), NR=rows.filter(r=>!r.hint), maxInt=Math.max(0,...NR.map(r=>r.intW)), maxRest=Math.max(0,...NR.map(r=>r.b.w-r.intW));
   const digitsW=Math.max(CM ? Math.max(maxInt+maxRest, ...rows.map(r=>r.b.w)) : Math.max(...rows.map(r=>r.b.w)), ...carries.map(c=>c.length*cw), 0);
   const opW=sz*.6, w=digitsW+opW+sz*.1, L=n.opLeft;
-  const top = carries.length*small*1.1, last=rows.length-1;
+  const top = carries.length ? sz*.33 + small*.8 + (carries.length-1)*small*1.2 : 0, last=rows.length-1, cy0=Math.max(sz*.95, rows[0].b.a+small*.25); // the carries sit clear above the tallest digit (Zaher 2026-12-14)
   const a = Math.max(sz*.62, rows[0].b.a) + top, d = last*lh + Math.max(sz*.2, rows[last].b.d) + (rules.has(last)?sz*.4:0) + sz*.15;
   return { w, a, d, draw(g,x,y){
     const R = L ? x+w-sz*.05 : x+digitsW+sz*.05; // right edge of the digit columns
@@ -1285,7 +1285,7 @@ function vertBox(n, sz){
       const chars=[]; let grp=null; for (const ch of mathDigits(toAr(carry))){ // ٢̶ = a struck carry digit; {١٣} = two digits over one column
         if (grp!=null){ if (ch==='}'){ chars.push({c:grp}); grp=null; } else grp+=ch; continue; }
         if (ch==='{') grp=''; else if (ch==='\u0336' && chars.length) chars[chars.length-1].s=true; else chars.push({c:ch}); }
-      for (let i=0;i<chars.length;i++){ const col=chars.length-1-i, c=chars[i].c; if (c===' '||c==='\u2800') continue; const cx=R-(col+.5)*cw, cy=y-sz*.72-lv*small*1.1; g.fillText(c, cx, cy);
+      for (let i=0;i<chars.length;i++){ const col=chars.length-1-i, c=chars[i].c; if (c===' '||c==='\u2800') continue; const cx=R-(col+.5)*cw, cy=y-cy0-lv*small*1.2; g.fillText(c, cx, cy);
         if (chars[i].s){ const old=g.fillStyle, hw=small*(.32+.28*(c.length-1)); g.fillStyle=STRIKE_COLOR; stroke(g,t*.9,()=>{ g.moveTo(cx-hw, cy+small*.08); g.lineTo(cx+hw, cy-small*.7); }); g.fillStyle=old; } } g.restore(); });
     rows.forEach((r,i)=>{
       const yy=y+i*lh; r.b.draw(g, CM && !r.hint ? R-maxRest-r.intW : R-r.b.w, yy); // with decimals: the commas under each other
