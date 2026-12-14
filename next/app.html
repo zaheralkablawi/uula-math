@@ -209,6 +209,8 @@ body.vis-on .p2sec.vis-editing .p2items button{outline:1px dashed #8fb0d8;outlin
 body.vis-on .p2items button.vis-hx{opacity:.3;outline:1.5px dashed #e0322b!important}
 #visGrid .vgst{display:inline-flex;align-items:center;justify-content:center;padding:0 3px}
 #visGrid .vgst svg{display:block}
+/* an empty digit box is faded until a digit is written in it (Zaher 2026-12-14) */
+#visGrid input.vgc:placeholder-shown:not(:focus):not(.vpk){opacity:.35}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -4952,7 +4954,7 @@ window.__aeqGrid = (function(){
     const opCell = (txt, key, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vgop ' + (cls || ''); b.textContent = txt || ''; if (key) b.dataset.op = key; if (!key) b.disabled = true; b.title = key ? TIP.op : ''; return b; };
     const empty = () => document.createElement('span');
     const line = () => { const d = document.createElement('div'); d.className = 'vgline'; d.style.gridColumn = '1 / -1'; return d; };
-    const cells = (arr, key, cls) => arr.forEach((x, j) => { const i = document.createElement('input'); i.className = 'vgc ' + (cls || '') + (x.s ? ' st' : ''); i.value = x.c; if (x.col) i.style.color = x.col; i.maxLength = 2; i.dataset.k = key + ':' + j; i.inputMode = 'numeric'; i.title = TIP.cell; grid.append(i); });
+    const cells = (arr, key, cls) => arr.forEach((x, j) => { const i = document.createElement('input'); i.className = 'vgc ' + (cls || '') + (x.s ? ' st' : ''); i.value = x.c; i.placeholder = ' '; if (x.col) i.style.color = x.col; i.maxLength = 2; i.dataset.k = key + ':' + j; i.inputMode = 'numeric'; i.title = TIP.cell; grid.append(i); });
     const lineBtn = (r, k) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vgln' + (r.line ? ' on' : ''); b.dataset.ln = k; b.title = '▔ خط فوق هذا الصف'; return b; };
     const csBtn = (key, on) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vgcs' + (on ? ' on' : ''); b.dataset.cs = key; b.title = on ? '− إزالة مربعات إعادة التسمية فوق هذا الصف' : '＋ مربعات إعادة التسمية فوق هذا الصف'; b.textContent = on ? '⌄' : '⌃'; return b; };
     const csRows = (cs, key, first) => { for (let lv = cs.length - 1; lv >= 0; lv--){ grid.append(first ? first() : empty()); cells(cs[lv], key + '_' + lv, 'carry'); grid.append(empty()); } };
