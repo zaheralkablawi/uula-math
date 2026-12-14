@@ -1265,7 +1265,8 @@ function vertBox(n, sz){
   const lines=n.rows.split(/[;؛]/).map(x=>x.replace(/\s+$/,'')).filter(x=>x.trim());
   if (!lines.length) return {w:sz,a:sz*.6,d:sz*.2,draw(){}};
   const cw=cellW(sz), t=lw(sz), lh=(sz*.62+sz*.2)*1.3, small=sz*.55;
-  let carry=null; if (lines[0].trim().startsWith('^')){ carry=lines.shift().replace('^',''); }
+  const carries=[]; while (lines.length && lines[0].trim().startsWith('^')) carries.unshift(lines.shift().replace('^','')); // several ^ lines: one more row of carries above (the first line is the highest)
+  const carry=carries.length ? carries[0] : null;
   // every = is a horizontal line: "=" alone, or "=٣٧" (line, then the number under it)
   const rows=[], rules=new Set();
   for (const x of lines){ const m=/^\s*=\s*(.*)$/.exec(x);
@@ -1274,18 +1275,18 @@ function vertBox(n, sz){
   if (!rows.length) return {w:sz,a:sz*.6,d:sz*.2,draw(){}};
   if (!lines.some(x=>/^\s*=/.test(x)) && rows.length>1) rules.add(rows.length-2); // no = at all: line above the last row
   const CM=rows.some(r=>r.comma), NR=rows.filter(r=>!r.hint), maxInt=Math.max(0,...NR.map(r=>r.intW)), maxRest=Math.max(0,...NR.map(r=>r.b.w-r.intW));
-  const digitsW=Math.max(CM ? Math.max(maxInt+maxRest, ...rows.map(r=>r.b.w)) : Math.max(...rows.map(r=>r.b.w)), carry?carry.length*cw:0);
+  const digitsW=Math.max(CM ? Math.max(maxInt+maxRest, ...rows.map(r=>r.b.w)) : Math.max(...rows.map(r=>r.b.w)), ...carries.map(c=>c.length*cw), 0);
   const opW=sz*.6, w=digitsW+opW+sz*.1, L=n.opLeft;
-  const top = carry ? small*1.1 : 0, last=rows.length-1;
+  const top = carries.length*small*1.1, last=rows.length-1;
   const a = Math.max(sz*.62, rows[0].b.a) + top, d = last*lh + Math.max(sz*.2, rows[last].b.d) + (rules.has(last)?sz*.4:0) + sz*.15;
   return { w, a, d, draw(g,x,y){
     const R = L ? x+w-sz*.05 : x+digitsW+sz*.05; // right edge of the digit columns
-    if (carry){ g.save(); g.font=fontStr(small); g.direction='ltr'; g.textAlign='center';
+    carries.forEach((carry, lv)=>{ g.save(); g.font=fontStr(small); g.direction='ltr'; g.textAlign='center';
       const chars=[]; let grp=null; for (const ch of mathDigits(toAr(carry))){ // ٢̶ = a struck carry digit; {١٣} = two digits over one column
         if (grp!=null){ if (ch==='}'){ chars.push({c:grp}); grp=null; } else grp+=ch; continue; }
         if (ch==='{') grp=''; else if (ch==='\u0336' && chars.length) chars[chars.length-1].s=true; else chars.push({c:ch}); }
-      for (let i=0;i<chars.length;i++){ const col=chars.length-1-i, c=chars[i].c; if (c===' '||c==='\u2800') continue; const cx=R-(col+.5)*cw, cy=y-sz*.72; g.fillText(c, cx, cy);
-        if (chars[i].s){ const old=g.fillStyle, hw=small*(.32+.28*(c.length-1)); g.fillStyle=STRIKE_COLOR; stroke(g,t*.9,()=>{ g.moveTo(cx-hw, cy+small*.08); g.lineTo(cx+hw, cy-small*.7); }); g.fillStyle=old; } } g.restore(); }
+      for (let i=0;i<chars.length;i++){ const col=chars.length-1-i, c=chars[i].c; if (c===' '||c==='\u2800') continue; const cx=R-(col+.5)*cw, cy=y-sz*.72-lv*small*1.1; g.fillText(c, cx, cy);
+        if (chars[i].s){ const old=g.fillStyle, hw=small*(.32+.28*(c.length-1)); g.fillStyle=STRIKE_COLOR; stroke(g,t*.9,()=>{ g.moveTo(cx-hw, cy+small*.08); g.lineTo(cx+hw, cy-small*.7); }); g.fillStyle=old; } } g.restore(); });
     rows.forEach((r,i)=>{
       const yy=y+i*lh; r.b.draw(g, CM && !r.hint ? R-maxRest-r.intW : R-r.b.w, yy); // with decimals: the commas under each other
       if (r.op){ g.font=fontStr(sz); g.direction='ltr'; g.textAlign='left'; g.fillText(r.op, L ? x+sz*.02 : R+sz*.18, yy); g.textAlign='start'; }

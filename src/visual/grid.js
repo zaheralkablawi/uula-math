@@ -20,7 +20,7 @@ window.__aeqGrid = (function(){
   const blank = n => Array.from({length: n}, () => ({c: '', s: false}));
   function fromCode(kind, body){
     const lines = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n|[;؛]/).map(x => x.trim());
-    const g = {kind, n: 3, carry: blank(0), top: [], bot: [], q: [], num: [], div: ''};
+    const g = {kind, n: 3, carry: blank(0), carries: null, top: [], bot: [], q: [], num: [], div: ''};
     const row = t => isHint(t) ? [] : cellsOf(t);
     const opOf = l => /^[−\-+×÷*]/.test(l) ? l[0].replace('-', '−').replace('*', '×') : '';
     const strip = l => l.replace(/^[−\-+×÷*]\s*/, '');
@@ -32,17 +32,23 @@ window.__aeqGrid = (function(){
       g.q = row(lines[0] || ''); const [a, b = ''] = (lines[1] || '').split('&'); g.num = row(a || ''); g.div = isHint(b) ? '' : b.trim();
       walk(lines.slice(2)); if (!g.bot.length) g.bot.push({line: false, op: '−', cells: []}, {line: true, op: '', cells: []});
     } else {
-      let i = 0; if (/^\^/.test(lines[0] || '')){ g.carry = cellsOf(lines[0].slice(1).replace(/ /g, BL)); i = 1; }
+      let i = 0; const cs = []; while (/^\^/.test(lines[i] || '')){ cs.unshift(cellsOf(lines[i].slice(1).replace(/ /g, BL))); i++; } // several ^ lines: the first is the highest
+      if (cs.length) g.carry = cs[0]; g.carries = cs.length ? cs : [g.carry];
       for (; i < lines.length && lines[i] && !/^=/.test(lines[i]); i++) g.top.push({op: opOf(lines[i]), cells: row(strip(lines[i]))});
       walk(lines.slice(i));
       while (g.top.length < 2) g.top.push({op: '', cells: []});
       const last = g.top[g.top.length - 1]; if (!last.op) last.op = kind === 'mul' ? '×' : '+';
       if (!g.bot.length) g.bot.push({line: true, op: '', cells: []});
     }
-    g.n = Math.max(3, g.carry.length, g.q.length, g.num.length, ...g.top.map(o => o.cells.length), ...g.bot.map(o => o.cells.length));
+    if (!g.carries) g.carries = [g.carry];
+    g.n = Math.max(3, ...g.carries.map(c => c.length), g.q.length, g.num.length, ...g.top.map(o => o.cells.length), ...g.bot.map(o => o.cells.length));
     fit(g); return g; }
+  // carry rows: one more (empty) row above while the highest row has a struck box; empty rows on top go away
+  function levels(g){ const C = g.carries, used = r => r.some(x => x.c);
+    while (C.length > 1 && !used(C[C.length - 1]) && !C[C.length - 2].some(x => x.s)) C.pop();
+    if (C[C.length - 1].some(x => x.s)) C.push(blank(g.n)); g.carry = C[0]; return C.length; }
   function pad(r, n){ r = r.slice(-n); return blank(n - r.length).concat(r); } // right aligned
-  function fit(g){ const n = g.n; g.carry = pad(g.carry, n); g.q = pad(g.q, n); g.num = pad(g.num, n);
+  function fit(g){ const n = g.n; g.carries = g.carries.map(c => pad(c, n)); g.carry = g.carries[0]; g.q = pad(g.q, n); g.num = pad(g.num, n);
     g.top.forEach(o => o.cells = pad(o.cells, n)); g.bot.forEach(o => o.cells = pad(o.cells, n)); }
 
   // ---------- model -> code ----------
@@ -56,7 +62,8 @@ window.__aeqGrid = (function(){
       L.push(full(g.q), rowCode(g.num, false) + ' & ' + (g.div || ''));
       for (const r of g.bot){ if (r.line) L.push('='); L.push((r.op === '−' ? '−' : '') + full(r.cells)); }
       return '\n' + L.join('\n') + '\n'; }
-    if (g.carry.some(x => x.c)) L.push('^' + g.carry.map(x => (!x.c ? BL : x.c.length > 1 ? '{' + x.c + '}' : x.c) + (x.c && x.s ? STK : '')).join('').replace(/^\u2800+/, '')); // an empty box keeps its column (⠀), also at the end
+    const used = g.carries.map(c => c.some(x => x.c)), hi = used.lastIndexOf(true);
+    for (let lv = hi; lv >= 0; lv--) L.push('^' + g.carries[lv].map(x => (!x.c ? BL : x.c.length > 1 ? '{' + x.c + '}' : x.c) + (x.c && x.s ? STK : '')).join('').replace(/^\u2800+/, '')); // an empty box keeps its column (⠀), also at the end; the highest carry row first
     g.top.forEach(o => L.push((o.op || '') + rowCode(o.cells, false)));
     for (const r of g.bot){ if (r.line) L.push('='); L.push((r.op || '') + rowCode(r.cells, false)); }
     return '\n' + L.join('\n') + '\n'; }
@@ -95,15 +102,16 @@ window.__aeqGrid = (function(){
       grid.append(dv); cells(g.num, 'num', 'top'); grid.append(empty());
       bottom();
     } else {
-      grid.append(empty()); cells(g.carry, 'carry', 'carry'); grid.append(empty());
+      levels(g); for (let lv = g.carries.length - 1; lv >= 0; lv--){ grid.append(empty()); cells(g.carries[lv], 'carry' + (lv || ''), 'carry'); grid.append(empty()); } // a struck carry gets another carry row above it (Zaher 2026-12-14)
       g.top.forEach((o, k) => { grid.append(empty()); cells(o.cells, 't' + k); grid.append(k === g.top.length - 1 ? opCell(o.op, g.kind === 'add' ? 't' + k : null) : empty()); });
       bottom();
     }
     if (focusKey){ const f = el.querySelector('[data-k="' + focusKey + '"]') || el.querySelector('input.vgc'); if (f){ f.focus(); f.select(); } }
   }
   function arrOf(k){ const g = G; const [a] = k.split(':');
-    if (a === 'q') return g.q; if (a === 'num') return g.num; if (a === 'carry') return g.carry; if (a === 'res') return g.res;
+    if (a === 'q') return g.q; if (a === 'num') return g.num; const cm = /^carry(\d*)$/.exec(a); if (cm) return g.carries[+(cm[1] || 0)]; if (a === 'res') return g.res;
     const m = /^([tb])(\d+)$/.exec(a); if (!m) return null; return (m[1] === 't' ? g.top : g.bot)[+m[2]].cells; }
+  const restruct = () => { const g = G; if (!g || !g.carries || g.kind === 'div') return; const n = g.carries.length; if (levels(g) !== n) render(); }; // show / drop the carry row above
   const commit = () => { if (onChange) onChange(G.kind === 'ladder' ? ladderCode(G) : G.kind === 'tree' ? treeCode(G) : toCode(G)); };
   const keyAt = (k, dj) => { const [a, j] = k.split(':'); const nj = +j + dj; return nj >= 0 && nj < G.n ? a + ':' + nj : null; };
   function move(from, dr, dc){ const all = [...el.querySelectorAll('input.vgc')];
@@ -120,9 +128,9 @@ window.__aeqGrid = (function(){
     const arr = arrOf(i.dataset.k), j = +i.dataset.k.split(':')[1]; let v = i.value;
     if (v.includes('/')){ v = v.replace(/\//g, ''); arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); }
     v = i.classList.contains('carry') ? [...v].slice(-2).join('') : [...v].pop() || ''; v = v.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); i.value = v; arr[j].c = v; if (!v) arr[j].s = false, i.classList.remove('st');
-    commit(); if (v && e.inputType !== 'deleteContentBackward' && !(i.classList.contains('carry') && v.length < 2 && /^[١1]$/.test(v))) move(i.dataset.k, 0, 1); }); // a carry box waits after ١ (it may become ١٣) // the next digit goes in the box on the right (numbers are read left to right)
+    commit(); restruct(); if (v && e.inputType !== 'deleteContentBackward' && !(i.classList.contains('carry') && v.length < 2 && /^[١1]$/.test(v))) move(i.dataset.k, 0, 1); }); // a carry box waits after ١ (it may become ١٣) // the next digit goes in the box on the right (numbers are read left to right)
   el.addEventListener('dblclick', e => { const i = e.target; if (!i.matches || !i.matches('input.vgc')) return; const arr = arrOf(i.dataset.k), j = +i.dataset.k.split(':')[1];
-    if (!arr[j].c) return; arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); commit(); });
+    if (!arr[j].c) return; arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); commit(); restruct(); });
   el.addEventListener('keydown', e => { const i = e.target;
     if (G && (G.kind === 'ladder' || G.kind === 'tree')){ if (e.key === 'Escape'){ e.preventDefault(); onClose && onClose(); return; }
       if (G.kind === 'ladder' && i.dataset && i.dataset.k && (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp')){ e.preventDefault(); const m = /^l(\d+):(\d)$/.exec(i.dataset.k);
@@ -134,7 +142,8 @@ window.__aeqGrid = (function(){
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown'){ e.preventDefault(); move(k, e.key === 'ArrowUp' ? -1 : 1, 0); }
     else if (e.key === 'Backspace' && !i.value){ e.preventDefault(); move(k, 0, -1); }
     else if (e.key === 'Escape'){ e.preventDefault(); onClose && onClose(); } });
-  el.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.k) lastK = e.target.dataset.k; if (e.target.select) setTimeout(() => e.target.select && e.target.select(), 0); });
+  // select() also focuses: select only the box that still has the focus (else the focus ping-pongs between boxes)
+  el.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.k) lastK = e.target.dataset.k; const t = e.target; if (t.select) setTimeout(() => { if (document.activeElement === t) t.select(); }, 0); });
   el.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const g = G, a = b.dataset.a;
     if (a === 'x'){ onClose && onClose(); return; }
@@ -145,8 +154,8 @@ window.__aeqGrid = (function(){
       const cyc = k[0] === 't' ? ['+', '−'] : g.kind === 'div' ? ['', '−'] : ['', '+', '−']; o.op = cyc[(cyc.indexOf(o.op) + 1) % cyc.length]; b.textContent = o.op; commit(); return; }
     if (b.dataset.ln){ const r = g.bot[+b.dataset.ln]; r.line = !r.line; render(); commit(); return; }
     if (a === 'x'){ onClose && onClose(); return; }
-    if (a === 'st'){ const i = lastK && el.querySelector('input.vgc[data-k="' + lastK + '"]'); if (!i) return; const arr = arrOf(lastK), j = +lastK.split(':')[1];
-      if (arr[j].c){ arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); commit(); } i.focus(); return; } // strike the box being written (Zaher: ٠ that became ١٠ above)
+    if (a === 'st'){ const ae = document.activeElement, i = ae && ae.matches && ae.matches('#visGrid input.vgc') ? ae : lastK && el.querySelector('input.vgc[data-k="' + lastK + '"]'); if (!i) return; const k = i.dataset.k, arr = arrOf(k), j = +k.split(':')[1];
+      if (arr[j].c){ arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); commit(); restruct(); } i.focus(); return; } // strike the box being written (Zaher: ٠ that became ١٠ above)
     if (a === 'c+'){ g.n = Math.min(12, g.n + 1); fit(g); }
     if (a === 'c-'){ const n = g.n - 1; if (n < 1) return; g.n = n; fit(g); }
     if (a === 'r+'){ const prev = g.bot[g.bot.length - 1]; g.bot.push({line: false, op: g.kind === 'div' && prev && !prev.op ? '−' : '', cells: blank(g.n)}); } // a new row under the others

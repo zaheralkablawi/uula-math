@@ -29,8 +29,8 @@ body.vis-on #err{color:#8a94a3}
 #visGrid input.vgc{width:var(--vgc);height:var(--vgc);box-sizing:border-box;text-align:center;font:inherit;font-size:1.05rem;border:1.5px solid #1d3a55;border-radius:4px;background:#fff;color:#111;padding:0;direction:ltr;caret-color:transparent}
 #visGrid input.vgc.carry{width:24px;height:24px;justify-self:center;background:#dce8f7;border-color:#8fb0d8;font-size:.8rem}
 #visGrid input.vgc:focus{outline:2px solid var(--accent);background:#eaf2ff}
-#visGrid input.vgc.st{background:linear-gradient(to top right,transparent 46%,#fe00fe 47%,#fe00fe 53%,transparent 54%),#fff}
-#visGrid input.vgc.carry.st{background:linear-gradient(to top right,transparent 44%,#fe00fe 45%,#fe00fe 55%,transparent 56%),#dce8f7}
+#visGrid input.vgc.st{background:linear-gradient(to top left,transparent 46%,#fe00fe 47%,#fe00fe 53%,transparent 54%),#fff}
+#visGrid input.vgc.carry.st{background:linear-gradient(to top left,transparent 44%,#fe00fe 45%,#fe00fe 55%,transparent 56%),#dce8f7}
 #visGrid .vgop{width:var(--vgc);height:var(--vgc);border:1.5px solid #1d3a55;border-radius:4px;background:#2e5f80;color:#fff;font-size:1.1rem;font-weight:700;cursor:pointer;padding:0}
 #visGrid .vgop:disabled{cursor:default}
 #visGrid .vgop:empty{background:#fff;border-style:dashed;border-color:#b5c3d3}
