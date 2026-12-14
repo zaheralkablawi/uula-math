@@ -72,3 +72,6 @@ body.vis-on #status:empty{display:none}
 #visGrid .vgdl{height:0;border-top:3px solid #e0322b;margin:0 -3px -3px -10px;justify-self:stretch}
 #visGrid input.vgdiv{border-right:3px solid #e0322b;border-bottom:3px solid #e0322b;border-radius:4px 0 0 0;margin-top:-6px;height:calc(var(--vgc) + 6px)}
 #visGrid .vgb button:first-child{border-inline-start:0}
+
+#visGrid .vgst{min-width:26px;height:24px;border:1px solid var(--line);background:#b9d0ee;border-radius:5px;cursor:pointer;font:inherit;font-size:.95rem;padding:0 4px}
+#visGrid .vgst s{text-decoration-color:#e0189a;text-decoration-thickness:2px}

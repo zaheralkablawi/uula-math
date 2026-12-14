@@ -75,7 +75,7 @@ window.__aeqGrid = (function(){
     const head = document.createElement('div'); head.className = 'vgh';
     const title = {add: 'جمع وطرح رأسي', mul: 'ضرب رأسي', div: 'قسمة مطولة'}[g.kind];
     head.innerHTML = '<b>' + title + '</b><span class="vgb" title="' + TIP.cols + '"><button data-a="c-" title="− حذف العمود الأيسر">−</button><button data-a="c+" title="＋ عمود جديد يسارًا">＋</button></span>'
-      + '<span class="vgtip">⌫ يمسح · نقرتان أو / للشطب</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+      + '<button class="vgst" data-a="st" title="شطب الرقم المحدد (أو نقرتان أو /)"><s>٥</s></button><span class="vgtip">⌫ يمسح · نقرتان أو / للشطب</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head);
     const grid = document.createElement('div'); grid.className = 'vgg'; grid.dir = 'ltr';
     el.append(rowsCtl(grid));
@@ -145,6 +145,8 @@ window.__aeqGrid = (function(){
       const cyc = k[0] === 't' ? ['+', '−'] : g.kind === 'div' ? ['', '−'] : ['', '+', '−']; o.op = cyc[(cyc.indexOf(o.op) + 1) % cyc.length]; b.textContent = o.op; commit(); return; }
     if (b.dataset.ln){ const r = g.bot[+b.dataset.ln]; r.line = !r.line; render(); commit(); return; }
     if (a === 'x'){ onClose && onClose(); return; }
+    if (a === 'st'){ const i = lastK && el.querySelector('input.vgc[data-k="' + lastK + '"]'); if (!i) return; const arr = arrOf(lastK), j = +lastK.split(':')[1];
+      if (arr[j].c){ arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); commit(); } i.focus(); return; } // strike the box being written (Zaher: ٠ that became ١٠ above)
     if (a === 'c+'){ g.n = Math.min(12, g.n + 1); fit(g); }
     if (a === 'c-'){ const n = g.n - 1; if (n < 1) return; g.n = n; fit(g); }
     if (a === 'r+'){ const prev = g.bot[g.bot.length - 1]; g.bot.push({line: false, op: g.kind === 'div' && prev && !prev.op ? '−' : '', cells: blank(g.n)}); } // a new row under the others
