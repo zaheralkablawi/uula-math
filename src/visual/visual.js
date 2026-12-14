@@ -319,6 +319,7 @@
   const rc = document.createElement('div'); rc.id = 'visRC'; rc.hidden = true; rc.dir = 'rtl';
   rc.innerHTML = '<span class="vrcg"><b>صفوف</b><button data-rc="r+" title="＋ صف بعد هذا الصف">＋</button><button data-rc="r-" title="− حذف هذا الصف">−</button></span>'
     + '<span class="vrcg vrcc"><b>أعمدة</b><button data-rc="c+" title="＋ عمود يسار هذا العمود">＋</button><button data-rc="c-" title="− حذف هذا العمود">−</button></span>'
+    + '<span class="vrcg vrck"><b>النوع</b><button data-mk="مصفوفة" title="مصفوفة [ ]">[ ] مصفوفة</button><button data-mk="محدد" title="محدد | |">| | محدد</button><button data-mk="ترتيب" title="أعداد مرتبة بلا أقواس">ترتيب</button></span>'
     + '<span class="vrco"><label><input type="checkbox" data-tf="h"> صف عنوان</label><label><input type="checkbox" data-tf="v"> عمود عنوان</label><label><input type="checkbox" data-tf="o"> إطار خارجي</label></span>';
   // one table tool (Zaher 2026-12-14): the table's kind is three check boxes; the command name follows them
   const tflags = cmd => ({h: /عنوان/.test(cmd), v: /قيم/.test(cmd), o: !/داخلي/.test(cmd)});
@@ -351,22 +352,27 @@
     const S0 = show ? strikeAt(src.value, src.selectionStart) : null; rc.hidden = !G0 && !S0; stb.hidden = !S0;
     rc.querySelectorAll('.vrcg:not(.vrcst)').forEach(x => x.hidden = !G0); if (!G0) rc.querySelector('.vrco').hidden = true;
     if (S0){ stb.querySelector('[data-st="up"]').classList.toggle('on', !S0.below); stb.querySelector('[data-st="dn"]').classList.toggle('on', S0.below); }
-    if (G0){ rc.querySelector('.vrcc').hidden = G0.cmd === 'نظام'; const isT = /^جدول/.test(G0.cmd), o = rc.querySelector('.vrco'); o.hidden = !isT;
+    if (G0){ const mk = rc.querySelector('.vrck'); mk.hidden = !/^(مصفوفة|محدد|ترتيب)$/.test(G0.cmd); mk.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.mk === G0.cmd)); const isT = /^جدول/.test(G0.cmd), o = rc.querySelector('.vrco'); o.hidden = !isT;
       if (isT){ const f = tflags(G0.cmd); o.querySelectorAll('input').forEach(c => c.checked = f[c.dataset.tf]); } } }
   rc.addEventListener('change', e => { const c = e.target; if (!c.dataset.tf) return; const p = src.selectionStart, G0 = gridAt(src.value, p); if (!G0 || !/^جدول/.test(G0.cmd)) return;
     const f = tflags(G0.cmd); f[c.dataset.tf] = c.checked; const nm = tname(f), d = nm.length - G0.cmd.length;
     src.focus(); src.setRangeText(nm, G0.s, G0.s + G0.cmd.length, 'preserve'); src.setSelectionRange(p + d, p + d); src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
   rc.addEventListener('mousedown', e => e.preventDefault());
   rc.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const G0 = gridAt(src.value, src.selectionStart); if (!G0) return;
-    const {rows, r, c} = cellsOf(src.value.slice(G0.b0, G0.b1), G0.b0, src.selectionStart), hint = G0.cmd === 'نظام' ? 'اكتب.هنا' : 'عدد';
+    if (b.dataset.mk){ const nm = b.dataset.mk, d = nm.length - G0.cmd.length, p = src.selectionStart, q = src.selectionEnd; if (!d && nm === G0.cmd) return; // one matrix tool (Zaher 2026-12-14): the kind renames the command
+      src.focus(); src.setRangeText(nm, G0.s, G0.s + G0.cmd.length, 'preserve'); src.setSelectionRange(p + d, q + d); src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; return; }
+    if (!b.dataset.rc) return;
+    const {rows, r, c} = cellsOf(src.value.slice(G0.b0, G0.b1), G0.b0, src.selectionStart), hint = /^(نظام|قواعد)$/.test(G0.cmd) ? 'اكتب.هنا' : 'عدد';
     const nc = Math.max(1, ...rows.map(x => x.length)); let nr = r, ncur = c; const a = b.dataset.rc;
     if (a === 'r+'){ rows.splice(r + 1, 0, Array(nc).fill(hint)); nr = r + 1; ncur = 0; }
     if (a === 'r-'){ if (rows.length < 2) return; rows.splice(r, 1); nr = Math.min(r, rows.length - 1); }
     if (a === 'c+'){ rows.forEach(x => { while (x.length < nc) x.push(hint); x.splice(c + 1, 0, hint); }); ncur = c + 1; }
     if (a === 'c-'){ if (nc < 2) return; rows.forEach(x => { if (x.length > c) x.splice(c, 1); }); ncur = Math.min(c, nc - 2); }
+    let cmd = G0.cmd; if (cmd === 'نظام' && a === 'c+') cmd = 'قواعد'; if (cmd === 'قواعد' && a === 'c-' && nc - 1 < 2) cmd = 'نظام'; // one brace tool (Zaher 2026-12-14)
     const body = '\n' + rows.map(x => x.join(' & ')).join('\n') + '\n';
     let pos = G0.b0 + 1; for (let i = 0; i < nr; i++) pos += rows[i].join(' & ').length + 1; for (let j = 0; j < ncur; j++) pos += rows[nr][j].length + 3;
-    const cur = (rows[nr] || [])[ncur] || ''; src.focus(); src.setRangeText(body, G0.b0, G0.b1, 'end'); src.setSelectionRange(pos, pos + (isHint(cur) ? cur.length : 0)); // the grey word is selected: typing replaces it
+    const cur = (rows[nr] || [])[ncur] || ''; src.focus(); src.setRangeText(body, G0.b0, G0.b1, 'end');
+    if (cmd !== G0.cmd){ src.setRangeText(cmd, G0.s, G0.s + G0.cmd.length, 'end'); pos += cmd.length - G0.cmd.length; } src.setSelectionRange(pos, pos + (isHint(cur) ? cur.length : 0)); // the grey word is selected: typing replaces it
     src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
 
   // one strike tool (Zaher 2026-12-14): it strikes the whole number (٢٥, not one digit), the small result goes above in a numerator
@@ -398,7 +404,7 @@
   (function rcTick(){ rcSync(); requestAnimationFrame(rcTick); })();
 
   // one graph tool (Zaher 2026-12-14): the other graph buttons open the same editor, so they are hidden here
-  for (const v of ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}']) document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => x.classList.add('vis-merged'));
+  for (const v of ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}', 'محدد{| & ; & }', 'ترتيب{| & & ; & & ; & & }', 'قواعد{| & ; & }']) document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => x.classList.add('vis-merged'));
 
   // ---------- start ----------
   document.body.classList.toggle('vis-on', on); setMode(on);
