@@ -56,7 +56,7 @@ window.__aeqGrid = (function(){
       L.push(full(g.q), rowCode(g.num, false) + ' & ' + (g.div || ''));
       for (const r of g.bot){ if (r.line) L.push('='); L.push((r.op === '−' ? '−' : '') + full(r.cells)); }
       return '\n' + L.join('\n') + '\n'; }
-    if (g.carry.some(x => x.c)) L.push('^' + g.carry.map(x => (!x.c ? ' ' : x.c.length > 1 ? '{' + x.c + '}' : x.c) + (x.c && x.s ? STK : '')).join('').replace(/^ +/, ''));
+    if (g.carry.some(x => x.c)) L.push('^' + g.carry.map(x => (!x.c ? BL : x.c.length > 1 ? '{' + x.c + '}' : x.c) + (x.c && x.s ? STK : '')).join('').replace(/^\u2800+/, '')); // an empty box keeps its column (⠀), also at the end
     g.top.forEach(o => L.push((o.op || '') + rowCode(o.cells, false)));
     for (const r of g.bot){ if (r.line) L.push('='); L.push((r.op || '') + rowCode(r.cells, false)); }
     return '\n' + L.join('\n') + '\n'; }
@@ -185,8 +185,17 @@ window.__aeqGrid = (function(){
       bt.innerHTML = '<button data-t="+' + path + '" title="＋ فرعان">＋</button>' + (n.k.length ? '<button data-t="-' + path + '" title="− حذف الفروع">−</button>' : ''); top.append(bt); w.append(top);
       if (n.k.length){ const kids = document.createElement('div'); kids.className = 'vgtk'; n.k.forEach((c, i) => kids.append(make(c, path + '.' + i))); w.append(kids); }
       return w; };
-    box.append(make(g.root, ''));
+    box.append(make(g.root, '')); treeLines(box);
     const f = fk && el.querySelector('[data-k="' + fk + '"]'); (f || el.querySelector('input')).focus(); }
+  // arrows from each number down to its two factors, like the drawn tree (Zaher 2026-12-14: not flat bars)
+  function treeLines(box){ const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'); sv.setAttribute('class', 'vgtl');
+    box.prepend(sv); const o = box.getBoundingClientRect(), sl = box.scrollLeft;
+    sv.setAttribute('width', box.scrollWidth); sv.setAttribute('height', box.scrollHeight);
+    sv.innerHTML = '<defs><marker id="vgtA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#1f3a52" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>';
+    box.querySelectorAll('.vgtn').forEach(w => { const kids = w.querySelector(':scope > .vgtk'); if (!kids) return;
+      const p = w.querySelector(':scope > .vgtv > input').getBoundingClientRect(), x1 = p.left + p.width / 2 - o.left + sl, y1 = p.bottom - o.top + 3;
+      kids.querySelectorAll(':scope > .vgtn > .vgtv > input').forEach(c => { const r = c.getBoundingClientRect(), x2 = r.left + r.width / 2 - o.left + sl, y2 = r.top - o.top - 3;
+        const l = document.createElementNS(NS, 'line'); Object.entries({x1: x1 + Math.sign(x2 - x1) * 6, y1, x2, y2, stroke: '#1f3a52', 'stroke-width': 2, 'stroke-linecap': 'round', 'marker-end': 'url(#vgtA)'}).forEach(([k, v]) => l.setAttribute(k, v)); sv.append(l); }); }); }
   const nodeAt = path => { let n = G.root; for (const i of path.split('.').filter(x => x !== '')) n = n.k[+i]; return n; };
   return {
     el, kindOf: cmd => /^تحليل\.ر/.test(cmd) ? 'ladder' : /^تحليل\.شجرة/.test(cmd) ? 'tree' : /^عمودي/.test(cmd) ? 'add' : /^ضرب/.test(cmd) ? 'mul' : /^قسمة/.test(cmd) ? 'div' : null,
