@@ -73,6 +73,7 @@ body.vis-on #status:empty{display:none}
 #visGrid .vgrc button+button{border-top:1px solid var(--line)}
 #visGrid .vgdl{height:0;border-top:3px solid #e0322b;margin:0 -3px -3px -10px;justify-self:stretch}
 #visGrid input.vgdiv{border-right:3px solid #e0322b;border-radius:4px 0 0 4px;margin-top:-6px;height:calc(var(--vgc) + 6px)}
+#visGrid .vgb button:first-child{border-inline-start:0}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -4711,7 +4712,7 @@ window.__aeqGrid = (function(){
     const g = G, n = g.n; el.innerHTML = '';
     const head = document.createElement('div'); head.className = 'vgh';
     const title = {add: 'جمع وطرح رأسي', mul: 'ضرب رأسي', div: 'قسمة مطولة'}[g.kind];
-    head.innerHTML = '<b>' + title + '</b><span class="vgb" title="' + TIP.cols + '"><i>▥</i><button data-a="c+">＋</button><button data-a="c-">−</button></span>'
+    head.innerHTML = '<b>' + title + '</b><span class="vgb" title="' + TIP.cols + '"><button data-a="c-" title="− حذف العمود الأيسر">−</button><button data-a="c+" title="＋ عمود جديد يسارًا">＋</button></span>'
       + '<span class="vgtip">⌫ يمسح · نقرتان أو / للشطب</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head);
     const grid = document.createElement('div'); grid.className = 'vgg'; grid.dir = 'ltr';

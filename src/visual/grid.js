@@ -74,7 +74,7 @@ window.__aeqGrid = (function(){
     const g = G, n = g.n; el.innerHTML = '';
     const head = document.createElement('div'); head.className = 'vgh';
     const title = {add: 'جمع وطرح رأسي', mul: 'ضرب رأسي', div: 'قسمة مطولة'}[g.kind];
-    head.innerHTML = '<b>' + title + '</b><span class="vgb" title="' + TIP.cols + '"><i>▥</i><button data-a="c+">＋</button><button data-a="c-">−</button></span>'
+    head.innerHTML = '<b>' + title + '</b><span class="vgb" title="' + TIP.cols + '"><button data-a="c-" title="− حذف العمود الأيسر">−</button><button data-a="c+" title="＋ عمود جديد يسارًا">＋</button></span>'
       + '<span class="vgtip">⌫ يمسح · نقرتان أو / للشطب</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head);
     const grid = document.createElement('div'); grid.className = 'vgg'; grid.dir = 'ltr';
