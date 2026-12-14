@@ -5654,7 +5654,7 @@ window.__aeqGrid = (function(){
       names: {'t': 'حاصرة.فوق', 'b': 'حاصرة.تحت', 'r': 'حاصرة.يمين', 'l': 'حاصرة.يسار'}, alias: {'حاصرة': 't'}},
     {k: 'count', rows: [['النوع', [['c', 'توافيق', 'ق توافيق'], ['p', 'تباديل', 'ل تباديل'], ['b', 'توافيق بالأقواس', '( ) أقواس']]]], // one counting tool (Zaher 2026-12-14)
       names: {'c': 'توافيق', 'p': 'تباديل', 'b': 'توافيق.أقواس'}},
-    {k: 'brk', rows: [['اليمين', BKS], ['اليسار', BKS]], names: (() => { const o = {}; // any brackets around anything (Zaher 2026-12-14)
+    {k: 'brk', rows: [['اليمين', BKS.map(([k, t, g]) => [k, t, '\u200E' + (g.split(' ')[1] || g) + '\u200E'])], ['اليسار', BKS.map(([k, t, g]) => [k, t, '\u200E' + g.split(' ')[0] + '\u200E'])]], /* one side only on each row (Zaher 2026-12-14) */ names: (() => { const o = {}; // any brackets around anything (Zaher 2026-12-14)
       for (const [r] of BKS) for (const [l] of BKS) o[r + ',' + l] = r === l ? (r === 'دائرية' ? 'أقواس' : 'أقواس.' + r) : 'أقواس.' + r + '.' + l; return o; })(), alias: {}}];
   { const f = FAM.find(x => x.k === 'brk'); for (const [r] of BKS){ f.alias['أقواس.' + r + '.' + r] = r + ',' + r; } f.alias['أقواس.دائرية'] = 'دائرية,دائرية'; }
   FAM.forEach(f => { f.of = {}; for (const [key, nm] of Object.entries(f.names)) f.of[nm] = key.split(','); for (const [nm, key] of Object.entries(f.alias || {})) f.of[nm] = key.split(','); });
