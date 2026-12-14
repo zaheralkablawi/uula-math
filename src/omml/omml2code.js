@@ -91,23 +91,27 @@ const OMML = (() => {
     return res.map(r=>r.s).join(' ').replace(/\s+/g,' ').trim();
   }
   // plain text runs (already in Arabic order) next to the equation: raised runs become powers
+  // the spaces typed between two pieces stay (Zaher 2026-12-14): one or two spaces = one space as before (a double space is usually a slip), three or more stay as they are
+  // (each extra space widens the gap), and a tab becomes مسافة{١٫٢٥} (1.25 cm) for each tab
+  function gapCode(w){ const tabs = (w.match(/\t/g) || []).length, sp = w.length - tabs, s = sp > 2 ? ' '.repeat(sp) : ' ';
+    return tabs ? ' مسافة{' + String(+(tabs * 1.25).toFixed(2)).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]).replace('.', '٫') + '}' + s : s; }
   function textLine(parts){ // parts: [{t, pos}]
-    const toks = [];
+    const toks = []; let ws = '';
     for (const {t,pos} of parts){
       for (let i = 0; i < t.length; ){
         const c = t[i];
-        if (/\s/.test(c)){ i++; continue; }
+        if (/\s/.test(c)){ ws += c === '\t' ? c : ' '; i++; continue; }
         let tok;
         if (isD(c)){ let k=i; while (k<t.length && (isD(t[k]) || (/[.,٫]/.test(t[k]) && isD(t[k+1])))) k++; tok=t.slice(i,k); i=k; }
         else if (c === 'ـ'){ tok = '−'; i++; }
         else if (isAr(c) && isAr(t[i+1])){ let k=i; while (k<t.length && isAr(t[k])) k++; const w=t.slice(i,k); tok = (w.length===2 && w[1]==='ـ' && !/[لبكفو]/.test(w[0])) || /^(سس|شش|صص|حح|عع)$/.test(w) ? w : 'نص{'+w+'}'; i=k; } // جـ: a symbol
         else { tok = c==='-'?'−':c; i++; }
-        toks.push({tok, pos, gap: i - tok.length > 0 && /\s/.test(t[i - (tok==='−'&&c==='ـ'?1:tok.length) - 1] || '') });
+        toks.push({tok, pos, ws, gap: i - tok.length > 0 && /\s/.test(t[i - (tok==='−'&&c==='ـ'?1:tok.length) - 1] || '') }); ws = '';
       }
     }
-    const res = []; const OPS = /^[=+−×÷±<>≤≥≠≈،,:;]$/;
+    const res = [], wsOf = []; const OPS = /^[=+−×÷±<>≤≥≠≈،,:;]$/;
     for (let k = 0; k < toks.length; k++){
-      const x = toks[k];
+      const x = toks[k]; wsOf[res.length] = x.ws; // the spaces typed before this piece
       if (!x.pos){ res.push(x.tok); continue; }
       let g = x.tok; while (toks[k+1] && toks[k+1].pos === x.pos){ g += toks[++k].tok; }
       const mk = x.pos==='sup'?'^':'_', nx = toks[k+1], prev = res[res.length-1];
@@ -117,9 +121,9 @@ const OMML = (() => {
       else res.push(g);
     }
     // neighbouring words become one text: نص{أوجد ناتج}
-    const out = []; for (const tk of res){ const m = /^نص\{(.*)\}$/.exec(tk), last = out[out.length-1], lm = last && /^نص\{(.*)\}$/.exec(last);
-      if (m && lm) out[out.length-1] = 'نص{'+lm[1]+' '+m[1]+'}'; else if (lm && /^[،؟:.!]$/.test(tk)) out[out.length-1] = 'نص{'+lm[1]+tk+'}'; else out.push(tk); }
-    return out.join(' ');
+    const out = []; res.forEach((tk, j) => { const w = wsOf[j] || '', m = /^نص\{(.*)\}$/.exec(tk), last = out[out.length-1], lm = last && /^نص\{(.*)\}$/.exec(last);
+      if (m && lm && !/\t/.test(w)) out[out.length-1] = 'نص{'+lm[1]+(w.length > 2 ? w : ' ')+m[1]+'}'; else if (lm && /^[،؟:.!]$/.test(tk)) out[out.length-1] = 'نص{'+lm[1]+tk+'}'; else { if (out.length) out.push(gapCode(w)); out.push(tk); } });
+    return out.join('');
   }
   const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
   // text typed in the Mazeri math font: Latin keys drawn as Arabic letters (Arabic keyboard: s → س, U → ع …)
@@ -182,16 +186,18 @@ const OMML = (() => {
     return false;
   }
   function paraLine(p){ // one paragraph: text runs and equations in their (Arabic) order
-    const segs = []; let txt = [];
-    const flush = () => { if (txt.length){ const s = textLine(txt); if (s) segs.push(s); txt = []; } };
+    const segs = []; let txt = [], gap = ''; // gap: the spaces typed before the next piece (between text and equations too)
+    const add = (s, lead) => { if (segs.length) segs.push(gapCode(gap + lead)); segs.push(s); gap = ''; };
+    const flush = () => { if (txt.length){ const full = txt.map(x => x.t).join('').replace(/[^\S\t]/g, ' '), s = textLine(txt);
+      if (s){ add(s, /^\s*/.exec(full)[0]); gap = /\s*$/.exec(full)[0]; } else gap += full; txt = []; } };
     for (const n of p.childNodes){
       if (n.nodeType !== 1) continue;
       if (n.localName === 'r' && n.namespaceURI === A){ const rp = kid(n,'rPr'); const bl = rp ? +(rp.getAttribute('baseline')||0) : 0; txt.push({t: mazText(rp, (kid(n,'t')||{}).textContent||''), pos: bl>0?'sup':bl<0?'sub':''}); }
-      else { const ms = n.localName==='oMath' ? [n] : [...n.getElementsByTagNameNS(M,'oMath')]; if (ms.length){ flush(); for (const m of ms) segs.push(conv(m)); } }
+      else { const ms = n.localName==='oMath' ? [n] : [...n.getElementsByTagNameNS(M,'oMath')]; if (ms.length){ flush(); for (const m of ms) add(conv(m), ''); } }
     }
     flush();
-    if (isQ(p) && segs.length) segs.unshift('Q'); // the booklet's red Q is a bullet of the paragraph
-    return fixBrackets(segs.join(' '));
+    if (isQ(p) && segs.length) segs.unshift('Q', ' '); // the booklet's red Q is a bullet of the paragraph
+    return fixBrackets(segs.join(''));
   }
   // every shape that holds an equation → its code (one line per paragraph with math)
   function fromSlideXml(xml){
