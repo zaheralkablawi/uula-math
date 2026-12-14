@@ -150,8 +150,13 @@ body.vis-lay .p2sec.vis-tools .p2strip{flex:none;margin:0;padding:0;background:n
 body.vis-lay .symhead.tbar>.iconbar>.ibg{order:1;flex:var(--n,3) 1 0;min-width:0;max-width:calc(var(--n,3)*36px + 12px)}
 body.vis-lay .symhead.tbar>.iconbar>.ibg>*{flex:1 1 0;min-width:0;max-width:34px;padding-left:0;padding-right:0}
 body.vis-lay .symhead.tbar .visout{order:2}
-body.vis-lay .symhead.tbar>.airow{order:3;flex:1 1 0;min-width:0;max-width:34px}
+body.vis-lay .symhead.tbar>.airow{order:3;flex:var(--n,1) 1 0;min-width:0;max-width:calc(var(--n,1)*36px);display:flex;gap:3px}
+body.vis-lay .symhead.tbar>.airow>*{flex:1 1 0;min-width:0;max-width:34px}
 body.vis-lay .symhead.tbar>.airow #ocrBtn{width:100%;min-width:0}
+/* in PowerPoint more buttons show (insert, edit, Shapes): a small gap between buttons, and they shrink a little instead of touching (Zaher 2026-12-14) */
+body.vis-lay .symhead.tbar>.iconbar>.ibg{gap:3px}
+body.vis-lay .symhead.tbar>.iconbar>.ibg>*,body.vis-lay .symhead.tbar>.airow>*{overflow:hidden}
+body.vis-lay .symhead.tbar>.iconbar>.ibg>* svg,body.vis-lay .symhead.tbar>.airow>* svg{max-width:100%;flex:none}
 body.vis-lay .symhead.tbar::after{content:'';order:4;flex-basis:100%;height:0}
 body.vis-lay .symhead.tbar .fmtg .field>*{order:5;flex:1 1 0;min-width:0}
 body.vis-lay .symhead.tbar>.label,body.vis-lay .symhead.tbar>#ocrStatus,body.vis-lay .symhead.tbar>input{order:6}
@@ -221,6 +226,8 @@ body.vis-lay .p2items button.vis-hx{opacity:.3;outline:1.5px dashed #e0322b!impo
 /* code mode keeps the same layout (Zaher 2026-12-14): the picture box over a short code box, together about the visual box's height */
 body.vis-lay:not(.vis-on) #visBox{min-height:68px;max-height:200px;margin-bottom:4px}
 body.vis-lay:not(.vis-on) #src{height:44px!important;min-height:44px!important;resize:none!important}
+body.vis-lay .symhead.tbar>.iconbar>.ibg>span{display:flex}
+body.vis-lay .symhead.tbar>.iconbar>.ibg>span>button{width:100%;min-width:0;padding-left:0;padding-right:0}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -5756,7 +5763,7 @@ window.__aeqGrid = (function(){
   const FIXW = 530; function fixWidth(){ const w = document.querySelector('.wrap'); if (!w) return;
     const vw = document.documentElement.clientWidth; w.style.width = FIXW + 'px'; w.style.maxWidth = 'none'; w.style.margin = '0 auto'; w.style.zoom = vw < FIXW ? (vw / FIXW).toFixed(4) : ''; }
   window.addEventListener('resize', fixWidth); setInterval(fixWidth, 1000); fixWidth();
-  setInterval(() => document.querySelectorAll('.symhead.tbar>.iconbar>.ibg').forEach(g => g.style.setProperty('--n', [...g.children].filter(x => x.offsetParent).length || 1)), 800); // each toolbar group grows by its number of buttons
+  setInterval(() => document.querySelectorAll('.symhead.tbar>.iconbar>.ibg, .symhead.tbar>.airow').forEach(g => g.style.setProperty('--n', [...g.children].filter(x => x.offsetParent).length || 1)), 800); // each toolbar group grows by its number of buttons
 
   // one graph tool (Zaher 2026-12-14): the other graph buttons open the same editor, so they are hidden here
   const MERGED = ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}', 'محدد{| & ; & }', 'ترتيب{| & & ; & & ; & & }', 'قواعد{| & ; & }', 'تسطير{|}', 'مستقيم{|}', 'متجه{|}', 'قوس{|}', 'مثلث{|}', 'زاوية{|}', 'سهم.يمين{|}', 'حاصرة.تحت{|}{}', 'حاصرة.يمين{|}{}', 'حاصرة.يسار{|}{}', 'تباديل{|}{}', 'توافيق.أقواس{|}{}'];
