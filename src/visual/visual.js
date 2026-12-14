@@ -40,6 +40,11 @@
       const lab = () => { mi.textContent = on ? '</> الكتابة بالكود' : '▦ الكتابة المرئية'; }; lab();
       mi.addEventListener('click', () => { setMode(!on); lab(); const m = mi.closest('[role="menu"]'); if (m && !m.hidden) document.body.click(); });
       setInterval(lab, 1000); } }
+  { const tbl = document.querySelector('[role="menuitem"][data-act="tbl"]'); // back to the old version 1.1 when needed (Zaher 2026-12-14)
+    if (tbl){ const mi = document.createElement('button'); mi.type = 'button'; mi.setAttribute('role', 'menuitem'); mi.dataset.act = 'vclassic'; mi.textContent = '↶ النسخة القديمة 1.1';
+      const at = document.querySelector('[data-act="vcode"]') || tbl; at.after(mi);
+      mi.addEventListener('click', () => { try { localStorage.setItem('aeq-classic', '1'); } catch(e){}
+        if (/\/uula-math\/(next\/)?(app\.html)?$/.test(location.pathname)) location.replace(location.pathname.replace(/(next\/)?(app\.html)?$/, '') + 'classic/app.html'); else location.reload(); }); } }
 
   // ---------- geometry from the preview's hit list ----------
   let hits = null, text = null, S = null, dirty = true, zoom = 2, blinkT = 0;
