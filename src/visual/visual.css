@@ -156,7 +156,10 @@ body.vis-on .tblbar>*{flex:0 1 auto;min-width:0}
 body.vis-on .tblbar .ib{width:28px;height:28px;padding:0;flex:0 1 28px}
 body.vis-on .tblbar select{min-width:0;padding:0 2px;font-size:.8rem}
 body.vis-on .tblbar .tblwhere{font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
-body.vis-on .tblbar #tblX{order:99;margin-inline-start:auto}
+body.vis-on .tblbar>*{order:10}
+body.vis-on .tblbar #tblQ{order:1}body.vis-on .tblbar #tblNum{order:2}body.vis-on .tblbar #tblFrom{order:3}body.vis-on .tblbar [data-kind]{order:4}body.vis-on .tblbar .vis-lay1{order:5}
+body.vis-on .tblbar #tblW{order:90;margin-inline-start:auto}body.vis-on .tblbar #tblImg{order:91}body.vis-on .tblbar #tblClr{order:92}body.vis-on .tblbar #tblX{order:99}
+body.vis-on .tblbar .tblwhere{display:none!important} /* Q and 1 at the far right; width, 🖼, 🗑, ✕ at the far left; no «السؤال» word (Zaher 2026-12-14) */
 body.vis-on .tblbar [data-lay],body.vis-on .tblbar #tblN{display:none!important}
 body:not(.vis-on) .tblbar .vis-lay1{display:none}
 /* one column at any width (Zaher 2026-12-14): the writing box, then the tools and the symbols under it — never side by side */
