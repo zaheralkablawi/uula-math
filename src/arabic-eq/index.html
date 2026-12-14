@@ -712,6 +712,8 @@ class P {
     if (s.startsWith('شبكة', this.i)){ const m=/^شبكة(\.ربع\.(?:أول|اول))?(?=\{)/.exec(s.slice(this.i, this.i+20)); // شبكة{ شبكة ⏎ عدد ≤ س ≤ عدد ⏎ عدد ≤ ص ≤ عدد ⏎ أرقام }; شبكة{٥} still works
       if (m){ const i1=this.i; this.i+=m[0].length; const j=this.i; let body; try { body=this.raw(); } catch(e){ body=''; } this.i=j;
         if (m[1] || /[;≤≥<>⩽⩾]|شبكة|[أا]رقام/.test(body)) return this.graph(!!m[1]); this.i=i1; } }
+    if (s.startsWith('جدول.', this.i)){ const m=/^جدول((?:\.(?:عنوان|قيم|داخلي)){2,3})(?=\{)/.exec(s.slice(this.i, this.i+30)); // one table, any mix: جدول.عنوان.قيم.داخلي (header row, header column, inner lines only)
+      if (m){ this.i+=m[0].length; return {t:'table', kind:'tblx', h:/عنوان/.test(m[1]), v:/قيم/.test(m[1]), inner:/داخلي/.test(m[1]), rows:splitRows(this.group())}; } }
     if (s.startsWith('تمثيل.بياني', this.i)){ const m=/^تمثيل\.بياني(\.ربع\.(?:أول|اول))?(?=\{)/.exec(s.slice(this.i, this.i+30)); if (m){ this.i+=m[0].length; return this.graph(!!m[1]); } }
     if (s.startsWith('رسم', this.i)){ const m=/^رسم((?:\.(?:موجبة|محاور|فارغة|فارغ|خالية))*)(?=\{)/.exec(s.slice(this.i, this.i+60)); // رسم.موجبة.محاور.فارغ.خالية …: any mix
       if (m){ this.i+=m[0].length; const md=m[1]; return this.plot({pos:/موجبة/.test(md), grid:!/محاور/.test(md), nums:!/فارغ/.test(md), nolab:/خالية/.test(md)}); } }
@@ -1345,14 +1347,15 @@ function tableBox(n, sz){
   const W=colW.reduce((s,v)=>s+v,0), H=rowH.reduce((s,v)=>s+v,0), ax=AXIS(sz), m=t/2;
   return { w:W+2*m, a:ax+H/2+m, d:H/2-ax+m, draw(g,x,y){
     const L=x+m, R=L+W, T=y-ax-H/2, B=T+H;
-    if (k==='tblh'||k==='tblv'){ g.save(); g.globalAlpha=.14;
-      if (k==='tblh') g.fillRect(L, T, W, rowH[0]); else g.fillRect(R-colW[0], T, colW[0], H); g.restore(); }
+    const HR=k==='tblh'||n.h, HC=k==='tblv'||n.v; // header row / header column (both possible in جدول.عنوان.قيم)
+    if (HR||HC){ g.save(); g.globalAlpha=.14;
+      if (HR) g.fillRect(L, T, W, rowH[0]); if (HC) g.fillRect(R-colW[0], T+(HR?rowH[0]:0), colW[0], H-(HR?rowH[0]:0)); g.restore(); }
     let yy=T;
     cells.forEach((r,i)=>{ const base=yy+py+rowA[i]; let cx=R; // first column on the right
       for (let j=0;j<ncol;j++){ const c=r[j]; if (c && c.w) c.draw(g, cx-colW[j]+(colW[j]-c.w)/2, base); cx-=colW[j]; }
       yy+=rowH[i]; });
     stroke(g,t,()=>{
-      if (k!=='tbli'){ g.moveTo(L,T); g.lineTo(R,T); g.lineTo(R,B); g.lineTo(L,B); g.closePath(); }
+      if (k!=='tbli' && !n.inner){ g.moveTo(L,T); g.lineTo(R,T); g.lineTo(R,B); g.lineTo(L,B); g.closePath(); }
       let yl=T; for (let i=0;i<rowH.length-1;i++){ yl+=rowH[i]; g.moveTo(L,yl); g.lineTo(R,yl); }
       let xl=R; for (let j=0;j<ncol-1;j++){ xl-=colW[j]; g.moveTo(xl,T); g.lineTo(xl,B); }
     });

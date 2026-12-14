@@ -114,3 +114,8 @@ body.vis-on .vis-merged{display:none!important}
 #visGrid .vgrr button,#visGrid .vgra{border:1px solid var(--line);background:#b9d0ee;border-radius:4px;cursor:pointer;font:inherit}
 #visGrid .vgrr button{width:24px;height:24px;padding:0}
 #visGrid .vgra{align-self:flex-start;padding:2px 10px;font-size:.88rem}
+#visRC{flex-wrap:wrap}
+#visRC .vrco{display:inline-flex;gap:10px;align-items:center}
+#visRC .vrco[hidden]{display:none}
+#visRC .vrco label{display:inline-flex;align-items:center;gap:3px;cursor:pointer}
+#visRC .vrco input{width:14px;height:14px;accent-color:#2e5f80;margin:0}

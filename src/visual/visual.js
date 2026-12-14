@@ -306,10 +306,14 @@
 
   // ---------- rows and columns of a table, matrix, determinant, system… (Zaher 2026-12-14) ----------
   // a small bar under the writing box while the caret is inside one: ＋/− row (after / the current one), ＋/− column (left of / the current one)
-  const GRC = /(مصفوفة|محدد|جدول(?:\.[ء-ي]+)?|جدولداخلي|جدولعنوان|جدولقيم|نظام|قواعد|ترتيب)\{/g;
+  const GRC = /(مصفوفة|محدد|جدول(?:\.[ء-ي]+)*|جدولداخلي|جدولعنوان|جدولقيم|نظام|قواعد|ترتيب)\{/g;
   const rc = document.createElement('div'); rc.id = 'visRC'; rc.hidden = true; rc.dir = 'rtl';
   rc.innerHTML = '<span class="vrcg"><b>صفوف</b><button data-rc="r+" title="＋ صف بعد هذا الصف">＋</button><button data-rc="r-" title="− حذف هذا الصف">−</button></span>'
-    + '<span class="vrcg vrcc"><b>أعمدة</b><button data-rc="c+" title="＋ عمود يسار هذا العمود">＋</button><button data-rc="c-" title="− حذف هذا العمود">−</button></span>';
+    + '<span class="vrcg vrcc"><b>أعمدة</b><button data-rc="c+" title="＋ عمود يسار هذا العمود">＋</button><button data-rc="c-" title="− حذف هذا العمود">−</button></span>'
+    + '<span class="vrco"><label><input type="checkbox" data-tf="h"> صف عنوان</label><label><input type="checkbox" data-tf="v"> عمود عنوان</label><label><input type="checkbox" data-tf="o"> إطار خارجي</label></span>';
+  // one table tool (Zaher 2026-12-14): the table's kind is three check boxes; the command name follows them
+  const tflags = cmd => ({h: /عنوان/.test(cmd), v: /قيم/.test(cmd), o: !/داخلي/.test(cmd)});
+  const tname = f => 'جدول' + (f.h ? '.عنوان' : '') + (f.v ? '.قيم' : '') + (f.o ? '' : '.داخلي');
   function gridAt(v, p){ GRC.lastIndex = 0; let m, out = null;
     while ((m = GRC.exec(v))){ if (/[ء-ي.]/.test(v[m.index - 1] || '')) continue;
       const o = m.index + m[0].length - 1; let d = 0, k = o; for (; k < v.length; k++){ if (v[k] === '{') d++; else if (v[k] === '}' && --d === 0) break; }
@@ -335,7 +339,11 @@
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up, {once: true}); });
   grip.addEventListener('dblclick', () => { localStorage.removeItem(H_KEY); setH(0); });
   function rcSync(){ if (src.nextElementSibling !== grip) src.after(grip); if (grip.nextElementSibling !== rc) grip.after(rc); /* after the (hidden) writing code, so right under the box */ const show = on && document.activeElement === src && !B; const G0 = show ? gridAt(src.value, src.selectionStart) : null;
-    rc.hidden = !G0; if (G0){ rc.querySelector('.vrcc').hidden = G0.cmd === 'نظام'; } }
+    rc.hidden = !G0; if (G0){ rc.querySelector('.vrcc').hidden = G0.cmd === 'نظام'; const isT = /^جدول/.test(G0.cmd), o = rc.querySelector('.vrco'); o.hidden = !isT;
+      if (isT){ const f = tflags(G0.cmd); o.querySelectorAll('input').forEach(c => c.checked = f[c.dataset.tf]); } } }
+  rc.addEventListener('change', e => { const c = e.target; if (!c.dataset.tf) return; const p = src.selectionStart, G0 = gridAt(src.value, p); if (!G0 || !/^جدول/.test(G0.cmd)) return;
+    const f = tflags(G0.cmd); f[c.dataset.tf] = c.checked; const nm = tname(f), d = nm.length - G0.cmd.length;
+    src.focus(); src.setRangeText(nm, G0.s, G0.s + G0.cmd.length, 'preserve'); src.setSelectionRange(p + d, p + d); src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
   rc.addEventListener('mousedown', e => e.preventDefault());
   rc.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const G0 = gridAt(src.value, src.selectionStart); if (!G0) return;
     const {rows, r, c} = cellsOf(src.value.slice(G0.b0, G0.b1), G0.b0, src.selectionStart), hint = G0.cmd === 'نظام' ? 'اكتب.هنا' : 'عدد';
@@ -351,7 +359,7 @@
   (function rcTick(){ rcSync(); requestAnimationFrame(rcTick); })();
 
   // one graph tool (Zaher 2026-12-14): the other graph buttons open the same editor, so they are hidden here
-  for (const v of ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}']) document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => x.classList.add('vis-merged'));
+  for (const v of ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }']) document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => x.classList.add('vis-merged'));
 
   // ---------- start ----------
   document.body.classList.toggle('vis-on', on); setMode(on);
