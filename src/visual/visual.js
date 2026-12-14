@@ -614,4 +614,11 @@
       g.dataset.k = r.key; g.style.top = (o + (r.y + .33) * k) + 'px'; g.style.height = r.h * k + 'px'; });
   }
   setInterval(sync, 150);
+  // ☰= every row as tall as the tallest one (Zaher 2026-12-14)
+  const tb = document.getElementById('tblH'); if (tb){ const eq = document.createElement('button'); eq.type = 'button'; eq.className = 'ib'; eq.id = 'tblEq';
+    eq.dataset.tip = '☰ كل الصفوف بنفس الارتفاع (مثل أطولها)'; eq.setAttribute('aria-label', 'توحيد ارتفاع الصفوف');
+    eq.innerHTML = '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 7.7h14M3 12.3h14"/></svg>';
+    tb.after(eq);
+    eq.addEventListener('click', () => { for (let n = 0; n < 4; n++){ const R = window.__tbl.rows(); if (!R) return; const mx = Math.max(...R.rows.map(r => r.h));
+        const todo = R.rows.filter(r => mx - r.h > .3); if (!todo.length) break; todo.forEach(r => window.__tbl.rowStep(r.key, (mx - r.h) / 2)); } last = ''; sync(); }); }
 })();

@@ -281,3 +281,9 @@ body.vis-lay header .appmenu{left:0!important;margin-left:0!important;margin-rig
 .vtblfoot{display:flex;direction:ltr;align-items:center;gap:6px}
 .vtblfoot>.tblpm{margin-top:0}
 .vtblh{margin-left:auto;font:600 12px system-ui,sans-serif;color:#5d6878;background:#f3f6fb;border:1px solid #dbe3ef;border-radius:6px;padding:2px 8px;white-space:nowrap}
+/* table width ↔ and all-rows height ↕ (Zaher 2026-12-14) */
+body.vis-lay .tblbar #tblH{order:87}
+body.vis-lay .tblbar #tblW,body.vis-lay .tblbar #tblH{-webkit-appearance:none;appearance:none;direction:ltr;text-align:left;height:30px;min-width:0;width:64px;padding:0 6px 0 24px;border:1px solid #d6dde8;border-radius:8px;background:#fff no-repeat 5px center/15px;font:500 13px system-ui,sans-serif;color:#1f2937;cursor:pointer}
+body.vis-lay .tblbar #tblW{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%231f71de%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2010h14M6%207l-3%203%203%203M14%207l3%203-3%203%22/%3E%3C/svg%3E")}
+body.vis-lay .tblbar #tblH{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%231f71de%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M10%203v14M7%206l3-3%203%203M7%2014l3%203%203-3%22/%3E%3C/svg%3E")}
+body.vis-lay .tblbar #tblEq{order:88}
