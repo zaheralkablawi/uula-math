@@ -25,7 +25,7 @@
   const acts = document.querySelector('#sheet ~ .actions'), errEl = document.getElementById('err'), stEl = document.getElementById('status');
   const moved = acts ? [...acts.children].filter(x => x.id !== 'status') : [];
   function placeOut(){ if (!acts) return;
-    if (on){ const bar = document.querySelector('.iconbar'); if (bar && outG.parentNode !== bar) bar.append(outG); for (const x of moved) if (x.parentNode !== outG) outG.append(x); if (stEl && errEl && stEl.previousElementSibling !== errEl) errEl.after(stEl); }
+    if (true){ const bar = document.querySelector('.iconbar'); if (bar && outG.parentNode !== bar) bar.append(outG); for (const x of moved) if (x.parentNode !== outG) outG.append(x); if (stEl && errEl && stEl.previousElementSibling !== errEl) errEl.after(stEl); }
     else { for (const x of moved) if (x.parentNode !== acts) acts.insertBefore(x, stEl && stEl.parentNode === acts ? stEl : null); if (stEl && stEl.parentNode !== acts) acts.append(stEl); outG.remove(); } }
   function setMode(v){ on = v; localStorage.setItem(MODE_KEY, v ? 'vis' : 'code'); placeOut();
     document.body.classList.toggle('vis-on', on);
@@ -75,7 +75,7 @@
   function draw(){
     dirty = false;
     const empty = !src.value.trim(); ph.hidden = !empty || !on;
-    if (!on || !st.lastW) return;
+    if (!st.lastW) return; // the picture is drawn in code mode too: one layout (Zaher 2026-12-14)
     const sz = st.pt * 96 / 72; zoom = Math.max(1.4, Math.min(3.2, 30 / sz));
     const W = st.lastW * zoom, Hh = st.lastH * zoom, dpr = window.devicePixelRatio || 1;
     const cw = Math.ceil(W * dpr), ch = Math.ceil(Hh * dpr);
@@ -118,12 +118,12 @@
     if (src.previousElementSibling !== box) src.before(box); // the add-in moves the writing box
     sync();
     blockTick();
-    if (on) draw();
+    draw();
     requestAnimationFrame(tick);
   }
   let typT = 0; // while typing, an unfinished part (كسر بلا مقام…) is not an error yet: the message waits for a pause
   src.addEventListener('input', () => { document.body.classList.add('vis-typing'); clearTimeout(typT); typT = setTimeout(() => document.body.classList.remove('vis-typing'), 2500);
-    lastVal = src.value; blinkT = Date.now(); if (on && window.__aeqIn) try { window.__aeqIn.update(); } catch(e){} sync(); });
+    lastVal = src.value; blinkT = Date.now(); if (window.__aeqIn) try { window.__aeqIn.update(); } catch(e){} sync(); });
   document.addEventListener('selectionchange', () => { blinkT = Date.now(); dirty = true; });
 
   // ---------- mouse ----------
@@ -422,13 +422,13 @@
     const keyOf = (sec, b) => sec === 'tools' ? b.dataset.ins : (b.dataset.ch || b.textContent);
     const items = s => [...s.querySelectorAll('.p2items button')].filter(b => b.classList.contains('ico') || b.classList.contains('sym'));
     const TIP = {tools: '✎ إخفاء أدوات لا تستعملها: اضغط ✎ ثم اضغط الأداة (تُخفى ولا تُحذف)', syms: '✎ إخفاء رموز لا تستعملها: اضغط ✎ ثم اضغط الرمز (تُخفى ولا تُحذف)'};
-    const apply = () => { if (!on) return; document.querySelectorAll('.p2sec[data-sec]').forEach(s => { const sec = s.dataset.sec; if (!H[sec]) return;
+    const apply = () => { document.querySelectorAll('.p2sec[data-sec]').forEach(s => { const sec = s.dataset.sec; if (!H[sec]) return;
         const strip = s.querySelector('.p2strip'); let e = strip && strip.querySelector('.vis-hed');
         if (strip && !e){ e = document.createElement('button'); e.type = 'button'; e.className = 'vis-hed'; e.dataset.hsec = sec; strip.querySelector('.p2head').after(e); }
         if (e){ const t = ED[sec] ? '✓ تم' : '✎'; if (e.textContent !== t) e.textContent = t; e.title = e.dataset.tip = ED[sec] ? '✓ إنهاء التحرير' : TIP[sec]; e.classList.toggle('on', ED[sec]); }
         s.classList.toggle('vis-editing', ED[sec]);
         items(s).forEach(b => { const h = H[sec].has(keyOf(sec, b)); b.classList.toggle('vis-h', h && !ED[sec]); b.classList.toggle('vis-hx', h && ED[sec]); }); }); };
-    document.addEventListener('click', e => { if (!on) return; const t = e.target.closest && e.target.closest('.vis-hed'); if (t){ e.preventDefault(); e.stopImmediatePropagation(); ED[t.dataset.hsec] = !ED[t.dataset.hsec]; apply(); return; }
+    document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.vis-hed'); if (t){ e.preventDefault(); e.stopImmediatePropagation(); ED[t.dataset.hsec] = !ED[t.dataset.hsec]; apply(); return; }
       const b = e.target.closest && e.target.closest('.p2sec[data-sec] .p2items button'); if (!b) return; const s = b.closest('.p2sec'), sec = s.dataset.sec; if (!ED[sec]) return;
       e.preventDefault(); e.stopImmediatePropagation(); const k = keyOf(sec, b); if (!k) return; if (H[sec].has(k)) H[sec].delete(k); else H[sec].add(k); save(); apply(); }, true);
     new MutationObserver(() => apply()).observe(document.body, {childList: true, subtree: true}); setInterval(apply, 1000); apply(); })();
@@ -477,7 +477,7 @@
     const sync = () => { const d = D(), mcq = d.kind === 'mcq', lay = mcq ? d.lay : 'row', b = byLay[lay];
       if (b && one.dataset.l1 !== lay){ one.dataset.l1 = lay; one.innerHTML = b.innerHTML; }
       one.setAttribute('aria-pressed', String(mcq)); one.title = one.dataset.tip = '▦ ' + TIP[lay] + ' · اضغط للتالي';
-      const wantPM = d.kind === 'tf' || (mcq && d.lay === 'col'); if (on && PM.hidden === wantPM) PM.hidden = !wantPM; };
+      const wantPM = d.kind === 'tf' || (mcq && d.lay === 'col'); if (PM.hidden === wantPM) PM.hidden = !wantPM; };
     one.addEventListener('click', () => { const d = D(); const nx = d.kind !== 'mcq' ? 'row' : ORDER[(ORDER.indexOf(d.lay) + 1) % 3];
       byLay[nx].click(); if (nx !== 'col' && D().n !== 4) setN(4); else if (nx === 'col' && D().n !== 4) setN(4); sync(); });
     const pm = (e, d1) => { const d = D(); if (d.kind !== 'mcq' || d.lay !== 'col') return; e.stopImmediatePropagation(); const n = Math.max(2, Math.min(6, d.n + d1)); if (n !== d.n) setN(n); sync(); };
@@ -491,7 +491,7 @@
     I.addEventListener('input', e => { if (EN(I.value) !== I.value) I.value = EN(I.value); const v = I.value.trim();
       if (/^[qQ]$/.test(v)){ e.stopImmediatePropagation(); if (!isQ()) Q.click(); I.hidden = false; I.value = 'Q'; return; }
       if (isQ()){ Q.click(); I.hidden = false; I.value = v.replace(/[qQ]/g, ''); } }, true);
-    setInterval(() => { if (!on) return; if (I.hidden) I.hidden = false; if (document.activeElement !== I && isQ() && I.value !== 'Q') I.value = 'Q';
+    setInterval(() => { if (I.hidden) I.hidden = false; if (document.activeElement !== I && isQ() && I.value !== 'Q') I.value = 'Q';
       if (!isQ() && EN(I.value) !== I.value) I.dispatchEvent(new Event('input', {bubbles: true})); }, 250); })();
   // the font weight and font type lists show a symbol when closed; the arrow opens the full names (Zaher 2026-12-14)
   // the size and spacing lists get the same face, so the whole row has one size, one arrow, one text size (Zaher 2026-12-14: «وحّد الأحجام»)
@@ -505,17 +505,16 @@
       const sync = () => { const f = face(s); if (lab.textContent !== f.t) lab.textContent = f.t; lab.style.fontWeight = f.w; lab.style.fontFamily = f.f || ''; };
       s.addEventListener('change', sync); s.addEventListener('input', sync); setInterval(sync, 400); sync(); }); })();
   // a pasted picture goes into the cell being written (Zaher 2026-12-14), like 🖼 but from the clipboard
-  window.addEventListener('paste', e => { if (!on || !(window.__tbl && window.__tbl.on)) return; const cd = e.clipboardData; if (!cd) return;
+  window.addEventListener('paste', e => { if (!(window.__tbl && window.__tbl.on)) return; const cd = e.clipboardData; if (!cd) return;
     const f = [...(cd.files || [])].find(x => /^image\//.test(x.type)) || ([...(cd.items || [])].find(i => i.kind === 'file' && /^image\//.test(i.type)) || {getAsFile: () => null}).getAsFile();
     const inp = document.getElementById('tblImgFile'); if (!f || !inp) return; e.preventDefault(); e.stopImmediatePropagation();
     const dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; inp.dispatchEvent(new Event('change', {bubbles: true})); }, true);
   // a new objective table starts with its choices in one row (Zaher 2026-12-14)
-  document.addEventListener('click', e => { if (!on || !e.target.closest('[data-act="tbl"]')) return; setTimeout(() => { const d = window.__tbl && window.__tbl.data ? window.__tbl.data() : null;
+  document.addEventListener('click', e => { if (!e.target.closest('[data-act="tbl"]')) return; setTimeout(() => { const d = window.__tbl && window.__tbl.data ? window.__tbl.data() : null;
     if (d && d.kind === 'mcq' && d.lay !== 'row' && !String(d.q || '').trim() && !(d.ch || []).some(c => String(c || '').trim()) && !Object.keys(d.img || {}).length){ const b = document.querySelector('.tblbar [data-lay="row"]'); if (b) b.click(); } }, 300); });
   // the pane keeps one fixed arrangement whatever its width (Zaher 2026-12-14): the page is laid out 530px wide,
   // centred when the pane is wider and scaled down (zoom) when it is narrower, so rows never reflow
   const FIXW = 530; function fixWidth(){ const w = document.querySelector('.wrap'); if (!w) return;
-    if (!on){ w.style.width = w.style.zoom = w.style.margin = ''; return; }
     const vw = document.documentElement.clientWidth; w.style.width = FIXW + 'px'; w.style.maxWidth = 'none'; w.style.margin = '0 auto'; w.style.zoom = vw < FIXW ? (vw / FIXW).toFixed(4) : ''; }
   window.addEventListener('resize', fixWidth); setInterval(fixWidth, 1000); fixWidth();
   setInterval(() => document.querySelectorAll('.symhead.tbar>.iconbar>.ibg').forEach(g => g.style.setProperty('--n', [...g.children].filter(x => x.offsetParent).length || 1)), 800); // each toolbar group grows by its number of buttons
@@ -529,15 +528,16 @@
     'مصفوفة{| & ; & }', 'نظام{| ; }', 'جدول{| & & ; & & }', 'سهم{|}', 'حاصرة.فوق{|}{}',
     'فن{|}', 'مخطط.سهمي{|}', 'مخطط.سهمي.مجموعتين{|}', 'شجرة.احتمالات{|}', 'تمثيل.بياني{|}', 'خط.أعداد{|}'];
   { const q = v => '[data-ins="' + v.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"]', st = document.createElement('style');
-    st.textContent = 'body.vis-on :is(' + MERGED.map(q).join(',') + '){display:none!important}\n'
-      + 'body.vis-on .p2sec [data-ins]{order:99}\n' + TORDER.map((v, k) => 'body.vis-on .p2sec ' + q(v) + '{order:' + (k + 1) + '}').join('\n') + '\n'
-      + 'body.vis-on .p2sec.vis-tools .p2strip .p2chip{display:none}';
+    st.textContent = 'body.vis-lay :is(' + MERGED.map(q).join(',') + '){display:none!important}\n'
+      + 'body.vis-lay .p2sec [data-ins]{order:99}\n' + TORDER.map((v, k) => 'body.vis-lay .p2sec ' + q(v) + '{order:' + (k + 1) + '}').join('\n') + '\n'
+      + 'body.vis-lay .p2sec.vis-tools .p2strip .p2chip{display:none}';
     document.head.appendChild(st);
     const toolsAll = () => { const sec = document.querySelector('.p2sec'); if (!sec) return; const chips = sec.querySelectorAll('.p2strip .p2chip'); if (!chips.length) return;
-      sec.classList.add('vis-tools'); chips[0].classList.add('vis-all'); if (on && chips[0].getAttribute('aria-pressed') !== 'true') chips[0].click(); };
+      sec.classList.add('vis-tools'); chips[0].classList.add('vis-all'); if (chips[0].getAttribute('aria-pressed') !== 'true') chips[0].click(); };
     toolsAll(); setInterval(toolsAll, 1000); }
 
   // ---------- start ----------
+  document.body.classList.add('vis-lay'); // the fixed layout holds in both modes, code mode too (Zaher 2026-12-14)
   document.body.classList.toggle('vis-on', on); setMode(on);
   requestAnimationFrame(tick);
   window.__aeqVis = { get on(){ return on; }, setMode, stops: () => S && S.stops, caretAt };

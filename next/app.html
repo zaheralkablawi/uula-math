@@ -4,7 +4,7 @@
 <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 <style>:root{color-scheme:light}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}.grid>section:last-child{order:-1}.sheetbox{min-height:70px}#sheet #out{max-height:96px}#insertDoc{margin-inline-start:auto}.repbtn[aria-pressed="true"]{background:#e8590c!important;border-color:#ff7a2f!important;color:#fff!important}.gearbtn{border:0;background:none;color:#9aa3af;cursor:pointer;padding:2px;display:inline-grid;place-items:center}.gearbtn:hover{color:#5d6878}.gearpop{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#191c24;border:1px solid #2e3442;border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0 / .16);padding:8px;z-index:20;white-space:nowrap}.swlabel{font:600 12px -apple-system,'Segoe UI',sans-serif}#insertDoc.replacing{box-shadow:0 0 0 3px #e8590c}.grid>section{order:0!important}.topfix{order:-2;position:sticky;top:0;z-index:6;display:grid;gap:8px;background:var(--bg);padding-top:6px;margin-top:-6px;padding-bottom:8px;box-shadow:0 6px 8px -8px rgb(0 0 0 / .25)}.topfix textarea{min-height:76px;max-height:30vh}.topfix .panel{padding:7px 8px;gap:5px}.topfix .wtop label.label{display:none}.topfix .wtop .symhead{justify-content:flex-start}.topfix .iconbar{display:flex;flex-wrap:wrap;gap:4px}.topfix #err:empty{display:none}.ib.updbtn{position:relative;color:#e8590c;border-color:#e8590c;margin-inline-start:auto;margin-inline-end:-12px}.updbtn .dot{position:absolute;top:-3px;inset-inline-end:-3px;width:8px;height:8px;border-radius:50%;background:#e8590c;animation:updp 1.6s ease-in-out infinite}@keyframes updp{50%{transform:scale(1.5);opacity:.5}}#size.matched{border-color:#2072e0!important;box-shadow:0 0 0 2px rgb(32 114 224 / .25)}.fmtbtn{height:32px;min-width:46px;padding:0 8px;border:1.5px solid #c3cad4;border-radius:8px;background:#f1f3f6;color:#4a5566;font:700 11px -apple-system,'Segoe UI',sans-serif;letter-spacing:.04em;cursor:pointer}.fmtbtn[aria-pressed="true"]{border-color:#7c3aed;background:#f3edff;color:#6d28d9}.swbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 8px;border:1.5px solid #3a4152;border-radius:999px;background:#20242e;color:#9aa2b1;cursor:pointer}.swbtn .sw-track{position:relative;width:30px;height:17px;border-radius:999px;background:#3a4152;transition:background .15s}.swbtn .sw-knob{position:absolute;top:2px;right:2px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(0 0 0 / .3);transition:right .15s}.swbtn[aria-pressed="true"]{border-color:#ff7a2f;background:#3a2014;color:#ffb27a}.swbtn[aria-pressed="true"] .sw-track{background:#e8590c}.swbtn[aria-pressed="true"] .sw-knob{right:15px}#insertDoc{order:99}#insertDoc:first-child{margin-inline-start:auto}.howbg{position:fixed;inset:0;background:rgb(0 0 0 / .25);display:grid;place-items:center;z-index:50}.howbox{position:relative;display:grid;gap:8px;background:var(--panel,#fff);border:1px solid var(--line,#d5dae1);border-radius:12px;padding:16px 16px 14px;box-shadow:0 10px 30px rgb(0 0 0 / .2);min-width:220px;font:14px -apple-system,'Segoe UI',sans-serif}.howbox b{font-size:13px;padding-inline-end:22px}.howx{position:absolute;top:8px;left:8px;border:0;background:none;color:#8a93a1;cursor:pointer;font-size:13px}.mkbox{width:min(560px,94vw);max-height:86vh;overflow:auto}.mklist{display:grid;gap:6px}.mkrow{display:grid;grid-template-columns:auto auto 1fr 74px 58px;gap:5px;align-items:start}.mkrow.done{opacity:.45}.mkname{height:30px;padding:0 8px;border:1px solid var(--line,#d5dae1);border-radius:7px;background:var(--code,#f3f5f8);font:12px -apple-system,'Segoe UI',sans-serif;cursor:pointer;white-space:nowrap}.mkrow textarea,.mkrow input,.mkpaste textarea{border:1px solid var(--line,#d5dae1);border-radius:7px;padding:5px 7px;font:13px var(--f-body,inherit);min-height:30px;box-sizing:border-box;width:100%;resize:vertical}.mkpaste textarea{min-height:70px;margin:6px 0}.mkpaste summary{cursor:pointer;font-size:12px;color:#5d6878}.mkno{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-top:4px;border-radius:50%;background:#e00000;color:#fff;font:700 11px -apple-system,'Segoe UI',sans-serif}.mknote{grid-column:3/-1;font-size:11.5px;color:#b45309;margin-top:-2px}.mkrow.held .mkcode{border-color:#e8590c}.mkforce{margin-inline-start:6px;border:1px solid #e8590c;border-radius:6px;background:none;color:#b45309;font:600 11px -apple-system,'Segoe UI',sans-serif;padding:1px 6px;cursor:pointer}.mkskip{margin:0;font-size:12px;color:#b45309}.mkfoot{display:flex;align-items:center;gap:8px}.mkfoot .mkmsg{flex:1;font-size:12px;color:#5d6878}</style>
 <style>#visBox{display:none;position:relative;min-height:150px;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:text;padding:8px 6px;box-sizing:border-box;text-align:right}
-body.vis-on #visBox{display:block}
+body.vis-lay #visBox{display:block}
 #visBox canvas{display:block;margin-inline-start:auto}
 body.vis-on #src:focus ~ #visBox, body.vis-on #visBox:has(+ #src:focus){border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
 #visBox .visph{position:absolute;inset:14px 14px auto auto;color:#9aa3af;font-size:.93rem;pointer-events:none;direction:rtl}
@@ -63,12 +63,12 @@ body.vis-on #err{color:#8a94a3}
 #visBlk .vbset input.nm{width:42px;flex:none;text-align:center}
 #visBlk .vbset span{flex:none;color:#2e5f80;font-weight:700}
 #visBlk .vbset input.vm{flex:1}
-body.vis-on #ctxRow{display:none!important}
-body.vis-on #sheet{display:none!important}
-body.vis-on section.panel:has(> #sheet):has(> #tblBox[hidden]){display:none!important}
-body.vis-on .visout{display:inline-flex;align-items:center;gap:4px}
-body.vis-on .visout .btn.iconbtn{height:auto;padding:4px 8px}
-body.vis-on #status:empty{display:none}
+body.vis-lay #ctxRow{display:none!important}
+body.vis-lay #sheet{display:none!important}
+body.vis-lay section.panel:has(> #sheet):has(> #tblBox[hidden]){display:none!important}
+body.vis-lay .visout{display:inline-flex;align-items:center;gap:4px}
+body.vis-lay .visout .btn.iconbtn{height:auto;padding:4px 8px}
+body.vis-lay #status:empty{display:none}
 #visGrid .vgw{display:flex;align-items:flex-end;justify-content:flex-end;gap:6px}
 #visGrid .vgw .vgg,#visGrid .vgw .vgl{margin-inline-start:0}
 #visGrid .vgrc{display:inline-flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;flex:none}
@@ -100,7 +100,7 @@ body:not(.vis-on) #visRC{display:none}
 #visBlk .vbopts input{width:16px;height:16px;accent-color:#2e5f80;cursor:pointer}
 #visGrip{display:none;height:10px;margin:1px auto 0;width:64px;border-radius:6px;cursor:ns-resize;touch-action:none;background:radial-gradient(circle,#9fb3c8 1.3px,transparent 1.6px) 0 50%/8px 10px repeat-x}
 #visGrip:hover,#visGrip.on{background-color:#e3edf8}
-body.vis-on #visGrip{display:block}
+body.vis-lay #visGrip{display:block}
 #visGrid .vpt{position:relative;overflow-x:auto;padding:14px 10px 14px 4px}
 #visGrid .vptn{display:flex;align-items:center;gap:0}
 #visGrid .vptk{display:flex;flex-direction:column;gap:30px;margin-inline-start:84px}
@@ -110,7 +110,7 @@ body.vis-on #visGrip{display:block}
 #visGrid .vptdot{width:9px;height:9px;border-radius:50%;background:#1f3a52;display:block;margin:4px}
 #visGrid .vptb.leaf{flex-direction:row;gap:4px}
 #visGrid .vptb.leaf .vgtb{flex-direction:column;gap:1px}
-body.vis-on .vis-merged{display:none!important}
+body.vis-lay .vis-merged{display:none!important}
 #visGrid .vgr{display:flex;flex-direction:column;gap:8px;padding:4px 2px}
 #visGrid .vgro{display:flex;gap:14px;flex-wrap:wrap;font-size:.9rem}
 #visGrid .vgro label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
@@ -136,57 +136,57 @@ body.vis-on .vis-merged{display:none!important}
 #visBlk .vbsets[hidden]{display:none}
 #visBlk .vbsets button{border:1px solid var(--line);background:#b9d0ee;border-radius:5px;padding:2px 10px;cursor:pointer;font:inherit;font-size:.88rem}
 /* tools on top in two rows, symbols under them (Zaher 2026-12-14) */
-body.vis-on .p2body.both{display:flex;flex-direction:column}
-body.vis-on .p2body>.p2sec.vis-tools{height:auto!important;min-height:0}
-body.vis-on .p2body>.p2sec.vis-tools{flex-direction:row;align-items:flex-start;gap:6px}
-body.vis-on .p2sec.vis-tools .p2items{max-height:104px;overflow-y:auto;flex:1 1 0;min-width:0}
-body.vis-on .p2sec.vis-tools .p2strip{flex:none;margin:0;padding:0;background:none;border:0} /* the word beside the tools: three rows (Zaher 2026-12-14) */
+body.vis-lay .p2body.both{display:flex;flex-direction:column}
+body.vis-lay .p2body>.p2sec.vis-tools{height:auto!important;min-height:0}
+body.vis-lay .p2body>.p2sec.vis-tools{flex-direction:row;align-items:flex-start;gap:6px}
+body.vis-lay .p2sec.vis-tools .p2items{max-height:104px;overflow-y:auto;flex:1 1 0;min-width:0}
+body.vis-lay .p2sec.vis-tools .p2strip{flex:none;margin:0;padding:0;background:none;border:0} /* the word beside the tools: three rows (Zaher 2026-12-14) */
 /* fixed 11px text in the shape editors (Zaher 2026-12-14); the digit boxes of the vertical operations keep their size */
 #visBlk,#visBlk *,#visGrid,#visGrid *:not(input.vgc):not(.vgop):not(input.vgdiv):not(.vgop *){font-size:11px!important}
 #visGrid select,#visGrid .vgr input,#visGrid .vgrr input,#visGrid .vgrt input{height:24px!important;padding:1px 6px!important}
 #visGrid input.vgn{height:22px}
 #visBlk input{padding:2px 6px}
 /* the top toolbar is fixed in two rows in this order (Zaher 2026-12-14): row 1 = undo/redo · copy cut paste clear · previous ab code · picture dark frame · ✨ ; row 2 = colour size weight font spacing align */
-body.vis-on .symhead.tbar>.iconbar>.ibg{order:1;flex:var(--n,3) 1 0;min-width:0;max-width:calc(var(--n,3)*36px + 12px)}
-body.vis-on .symhead.tbar>.iconbar>.ibg>*{flex:1 1 0;min-width:0;max-width:34px;padding-left:0;padding-right:0}
-body.vis-on .symhead.tbar .visout{order:2}
-body.vis-on .symhead.tbar>.airow{order:3;flex:1 1 0;min-width:0;max-width:34px}
-body.vis-on .symhead.tbar>.airow #ocrBtn{width:100%;min-width:0}
-body.vis-on .symhead.tbar::after{content:'';order:4;flex-basis:100%;height:0}
-body.vis-on .symhead.tbar .fmtg .field>*{order:5;flex:1 1 0;min-width:0}
-body.vis-on .symhead.tbar>.label,body.vis-on .symhead.tbar>#ocrStatus,body.vis-on .symhead.tbar>input{order:6}
+body.vis-lay .symhead.tbar>.iconbar>.ibg{order:1;flex:var(--n,3) 1 0;min-width:0;max-width:calc(var(--n,3)*36px + 12px)}
+body.vis-lay .symhead.tbar>.iconbar>.ibg>*{flex:1 1 0;min-width:0;max-width:34px;padding-left:0;padding-right:0}
+body.vis-lay .symhead.tbar .visout{order:2}
+body.vis-lay .symhead.tbar>.airow{order:3;flex:1 1 0;min-width:0;max-width:34px}
+body.vis-lay .symhead.tbar>.airow #ocrBtn{width:100%;min-width:0}
+body.vis-lay .symhead.tbar::after{content:'';order:4;flex-basis:100%;height:0}
+body.vis-lay .symhead.tbar .fmtg .field>*{order:5;flex:1 1 0;min-width:0}
+body.vis-lay .symhead.tbar>.label,body.vis-lay .symhead.tbar>#ocrStatus,body.vis-lay .symhead.tbar>input{order:6}
 /* the objective-table bar in one row, ✕ at the far left (Zaher 2026-12-14) */
-body.vis-on .tblbar{flex-wrap:nowrap;gap:3px}
-body.vis-on .tblbar>*{flex:0 1 auto;min-width:0}
-body.vis-on .tblbar .ib{width:28px;height:28px;padding:0;flex:0 1 28px}
-body.vis-on .tblbar select{min-width:0;padding:0 2px;font-size:.8rem}
-body.vis-on .tblbar .tblwhere{font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
-body.vis-on .tblbar>*{order:10}
-body.vis-on .tblbar #tblQ{order:1}body.vis-on .tblbar #tblNum{order:2}body.vis-on .tblbar #tblFrom{order:3}body.vis-on .tblbar [data-kind]{order:4}body.vis-on .tblbar .vis-lay1{order:5}
-body.vis-on .tblbar #tblW{order:90;margin-inline-start:auto}body.vis-on .tblbar #tblImg{order:91}body.vis-on .tblbar #tblClr{order:92}body.vis-on .tblbar #tblX{order:99}
-body.vis-on .tblbar .tblwhere{display:none!important} /* Q and 1 at the far right; width, 🖼, 🗑, ✕ at the far left; no «السؤال» word (Zaher 2026-12-14) */
-body.vis-on .tblbar [data-lay],body.vis-on .tblbar #tblN{display:none!important}
-body:not(.vis-on) .tblbar .vis-lay1{display:none}
+body.vis-lay .tblbar{flex-wrap:nowrap;gap:3px}
+body.vis-lay .tblbar>*{flex:0 1 auto;min-width:0}
+body.vis-lay .tblbar .ib{width:28px;height:28px;padding:0;flex:0 1 28px}
+body.vis-lay .tblbar select{min-width:0;padding:0 2px;font-size:.8rem}
+body.vis-lay .tblbar .tblwhere{font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+body.vis-lay .tblbar>*{order:10}
+body.vis-lay .tblbar #tblQ{order:1}body.vis-lay .tblbar #tblNum{order:2}body.vis-lay .tblbar #tblFrom{order:3}body.vis-lay .tblbar [data-kind]{order:4}body.vis-lay .tblbar .vis-lay1{order:5}
+body.vis-lay .tblbar #tblW{order:90;margin-inline-start:auto}body.vis-lay .tblbar #tblImg{order:91}body.vis-lay .tblbar #tblClr{order:92}body.vis-lay .tblbar #tblX{order:99}
+body.vis-lay .tblbar .tblwhere{display:none!important} /* Q and 1 at the far right; width, 🖼, 🗑, ✕ at the far left; no «السؤال» word (Zaher 2026-12-14) */
+body.vis-lay .tblbar [data-lay],body.vis-lay .tblbar #tblN{display:none!important}
+
 /* one column at any width (Zaher 2026-12-14): the writing box, then the tools and the symbols under it — never side by side */
-body.vis-on .grid{grid-template-columns:minmax(0,1fr)!important}
-body.vis-on .grid>section:last-child{order:-1}
+body.vis-lay .grid{grid-template-columns:minmax(0,1fr)!important}
+body.vis-lay .grid>section:last-child{order:-1}
 /* Q or number in one field (Zaher 2026-12-14) */
-body.vis-on .tblbar #tblQ{display:none!important}
-body.vis-on .tblbar #tblNum{display:inline-block!important;color:#e00;font-weight:700;text-align:center}
+body.vis-lay .tblbar #tblQ{display:none!important}
+body.vis-lay .tblbar #tblNum{display:inline-block!important;color:#e00;font-weight:700;text-align:center}
 /* weight and font type show a symbol when closed, the names when open (Zaher 2026-12-14) */
 .vsel{display:contents}
-body.vis-on .vsel{display:inline-block;position:relative;order:5;flex:1 1 0;min-width:0}
-body.vis-on .vsel>select{width:100%!important;color:transparent;-webkit-appearance:none;appearance:none;background-image:none}
-body.vis-on .vsel>select option{color:#1d2b3a}
-body.vis-on .vsel-l{position:absolute;inset:0 0 0 14px;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:14px;color:#1d3a55;white-space:nowrap;overflow:hidden}
-body.vis-on .vsel-a{position:absolute;left:7px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none;color:var(--muted)}
-body:not(.vis-on) .vsel-l,body:not(.vis-on) .vsel-a{display:none}
+body.vis-lay .vsel{display:inline-block;position:relative;order:5;flex:1 1 0;min-width:0}
+body.vis-lay .vsel>select{width:100%!important;color:transparent;-webkit-appearance:none;appearance:none;background-image:none}
+body.vis-lay .vsel>select option{color:#1d2b3a}
+body.vis-lay .vsel-l{position:absolute;inset:0 0 0 14px;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:14px;color:#1d3a55;white-space:nowrap;overflow:hidden}
+body.vis-lay .vsel-a{position:absolute;left:7px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none;color:var(--muted)}
+
 /* menu without «تعليمات الكتابة», «اختصارات لوحة المفاتيح», «ما الجديد» (Zaher 2026-12-14) */
-body.vis-on [data-act="help"],body.vis-on [data-act="keys"],body.vis-on [data-act="news"]{display:none!important}
-body.vis-on .symhead.tbar .fmtg .field>*{flex:1 1 0!important;width:0;max-width:none!important}
-body.vis-on .symhead.tbar .fmtg .colorbtn{width:100%;justify-content:center}
-body.vis-on .symhead.tbar .fmtg .alwrap #alignBtn{width:100%;max-width:none}
-body.vis-on .vsel-l{direction:ltr}
+body.vis-lay [data-act="help"],body.vis-lay [data-act="keys"],body.vis-lay [data-act="news"]{display:none!important}
+body.vis-lay .symhead.tbar .fmtg .field>*{flex:1 1 0!important;width:0;max-width:none!important}
+body.vis-lay .symhead.tbar .fmtg .colorbtn{width:100%;justify-content:center}
+body.vis-lay .symhead.tbar .fmtg .alwrap #alignBtn{width:100%;max-width:none}
+body.vis-lay .vsel-l{direction:ltr}
 /* a colour for each digit box (Zaher 2026-12-14) */
 #visGrid .vgcl{display:inline-flex;gap:3px;align-items:center}
 #visGrid .vgcl button{width:16px;height:16px;border-radius:50%;border:1.5px solid #fff;outline:1px solid var(--line);background:var(--c);padding:0;cursor:pointer}
@@ -201,12 +201,12 @@ body.vis-on .vsel-l{direction:ltr}
 #visGrid .vgcs.on{border-style:solid;background:#b9d0ee}
 #visGrid .vgdlv{justify-self:stretch;align-self:stretch;border-right:3px solid #e0322b;margin:-3px 0}
 /* ✎ hide tools / symbols (Zaher 2026-12-14) */
-body:not(.vis-on) .vis-hed{display:none}
+
 .vis-hed{flex:none;align-self:center;min-width:26px;height:24px;margin-inline-start:4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:#2e5f80;cursor:pointer;font:inherit;font-size:12px;padding:0 5px;white-space:nowrap}
 .vis-hed.on{background:#1f71de;color:#fff;border-color:#1f71de}
-body.vis-on .p2items button.vis-h{display:none!important}
-body.vis-on .p2sec.vis-editing .p2items button{outline:1px dashed #8fb0d8;outline-offset:-2px}
-body.vis-on .p2items button.vis-hx{opacity:.3;outline:1.5px dashed #e0322b!important}
+body.vis-lay .p2items button.vis-h{display:none!important}
+body.vis-lay .p2sec.vis-editing .p2items button{outline:1px dashed #8fb0d8;outline-offset:-2px}
+body.vis-lay .p2items button.vis-hx{opacity:.3;outline:1.5px dashed #e0322b!important}
 #visGrid .vgst{display:inline-flex;align-items:center;justify-content:center;padding:0 3px}
 #visGrid .vgst svg{display:block}
 /* an empty digit box is faded until a digit is written in it (Zaher 2026-12-14) */
@@ -218,6 +218,9 @@ body.vis-on .p2items button.vis-hx{opacity:.3;outline:1.5px dashed #e0322b!impor
 #visGrid.vg-side>.vgh .vgtip{display:none}
 #visGrid.vg-side>.vgh .vgb{flex-direction:column}
 #visGrid.vg-side>.vgh .vgcl{display:grid;grid-template-columns:repeat(2,16px);gap:4px}
+/* code mode keeps the same layout (Zaher 2026-12-14): the picture box over a short code box, together about the visual box's height */
+body.vis-lay:not(.vis-on) #visBox{min-height:68px;max-height:200px;margin-bottom:4px}
+body.vis-lay:not(.vis-on) #src{height:44px!important;min-height:44px!important;resize:none!important}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -5249,7 +5252,7 @@ window.__aeqGrid = (function(){
   const acts = document.querySelector('#sheet ~ .actions'), errEl = document.getElementById('err'), stEl = document.getElementById('status');
   const moved = acts ? [...acts.children].filter(x => x.id !== 'status') : [];
   function placeOut(){ if (!acts) return;
-    if (on){ const bar = document.querySelector('.iconbar'); if (bar && outG.parentNode !== bar) bar.append(outG); for (const x of moved) if (x.parentNode !== outG) outG.append(x); if (stEl && errEl && stEl.previousElementSibling !== errEl) errEl.after(stEl); }
+    if (true){ const bar = document.querySelector('.iconbar'); if (bar && outG.parentNode !== bar) bar.append(outG); for (const x of moved) if (x.parentNode !== outG) outG.append(x); if (stEl && errEl && stEl.previousElementSibling !== errEl) errEl.after(stEl); }
     else { for (const x of moved) if (x.parentNode !== acts) acts.insertBefore(x, stEl && stEl.parentNode === acts ? stEl : null); if (stEl && stEl.parentNode !== acts) acts.append(stEl); outG.remove(); } }
   function setMode(v){ on = v; localStorage.setItem(MODE_KEY, v ? 'vis' : 'code'); placeOut();
     document.body.classList.toggle('vis-on', on);
@@ -5299,7 +5302,7 @@ window.__aeqGrid = (function(){
   function draw(){
     dirty = false;
     const empty = !src.value.trim(); ph.hidden = !empty || !on;
-    if (!on || !st.lastW) return;
+    if (!st.lastW) return; // the picture is drawn in code mode too: one layout (Zaher 2026-12-14)
     const sz = st.pt * 96 / 72; zoom = Math.max(1.4, Math.min(3.2, 30 / sz));
     const W = st.lastW * zoom, Hh = st.lastH * zoom, dpr = window.devicePixelRatio || 1;
     const cw = Math.ceil(W * dpr), ch = Math.ceil(Hh * dpr);
@@ -5342,12 +5345,12 @@ window.__aeqGrid = (function(){
     if (src.previousElementSibling !== box) src.before(box); // the add-in moves the writing box
     sync();
     blockTick();
-    if (on) draw();
+    draw();
     requestAnimationFrame(tick);
   }
   let typT = 0; // while typing, an unfinished part (كسر بلا مقام…) is not an error yet: the message waits for a pause
   src.addEventListener('input', () => { document.body.classList.add('vis-typing'); clearTimeout(typT); typT = setTimeout(() => document.body.classList.remove('vis-typing'), 2500);
-    lastVal = src.value; blinkT = Date.now(); if (on && window.__aeqIn) try { window.__aeqIn.update(); } catch(e){} sync(); });
+    lastVal = src.value; blinkT = Date.now(); if (window.__aeqIn) try { window.__aeqIn.update(); } catch(e){} sync(); });
   document.addEventListener('selectionchange', () => { blinkT = Date.now(); dirty = true; });
 
   // ---------- mouse ----------
@@ -5646,13 +5649,13 @@ window.__aeqGrid = (function(){
     const keyOf = (sec, b) => sec === 'tools' ? b.dataset.ins : (b.dataset.ch || b.textContent);
     const items = s => [...s.querySelectorAll('.p2items button')].filter(b => b.classList.contains('ico') || b.classList.contains('sym'));
     const TIP = {tools: '✎ إخفاء أدوات لا تستعملها: اضغط ✎ ثم اضغط الأداة (تُخفى ولا تُحذف)', syms: '✎ إخفاء رموز لا تستعملها: اضغط ✎ ثم اضغط الرمز (تُخفى ولا تُحذف)'};
-    const apply = () => { if (!on) return; document.querySelectorAll('.p2sec[data-sec]').forEach(s => { const sec = s.dataset.sec; if (!H[sec]) return;
+    const apply = () => { document.querySelectorAll('.p2sec[data-sec]').forEach(s => { const sec = s.dataset.sec; if (!H[sec]) return;
         const strip = s.querySelector('.p2strip'); let e = strip && strip.querySelector('.vis-hed');
         if (strip && !e){ e = document.createElement('button'); e.type = 'button'; e.className = 'vis-hed'; e.dataset.hsec = sec; strip.querySelector('.p2head').after(e); }
         if (e){ const t = ED[sec] ? '✓ تم' : '✎'; if (e.textContent !== t) e.textContent = t; e.title = e.dataset.tip = ED[sec] ? '✓ إنهاء التحرير' : TIP[sec]; e.classList.toggle('on', ED[sec]); }
         s.classList.toggle('vis-editing', ED[sec]);
         items(s).forEach(b => { const h = H[sec].has(keyOf(sec, b)); b.classList.toggle('vis-h', h && !ED[sec]); b.classList.toggle('vis-hx', h && ED[sec]); }); }); };
-    document.addEventListener('click', e => { if (!on) return; const t = e.target.closest && e.target.closest('.vis-hed'); if (t){ e.preventDefault(); e.stopImmediatePropagation(); ED[t.dataset.hsec] = !ED[t.dataset.hsec]; apply(); return; }
+    document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.vis-hed'); if (t){ e.preventDefault(); e.stopImmediatePropagation(); ED[t.dataset.hsec] = !ED[t.dataset.hsec]; apply(); return; }
       const b = e.target.closest && e.target.closest('.p2sec[data-sec] .p2items button'); if (!b) return; const s = b.closest('.p2sec'), sec = s.dataset.sec; if (!ED[sec]) return;
       e.preventDefault(); e.stopImmediatePropagation(); const k = keyOf(sec, b); if (!k) return; if (H[sec].has(k)) H[sec].delete(k); else H[sec].add(k); save(); apply(); }, true);
     new MutationObserver(() => apply()).observe(document.body, {childList: true, subtree: true}); setInterval(apply, 1000); apply(); })();
@@ -5701,7 +5704,7 @@ window.__aeqGrid = (function(){
     const sync = () => { const d = D(), mcq = d.kind === 'mcq', lay = mcq ? d.lay : 'row', b = byLay[lay];
       if (b && one.dataset.l1 !== lay){ one.dataset.l1 = lay; one.innerHTML = b.innerHTML; }
       one.setAttribute('aria-pressed', String(mcq)); one.title = one.dataset.tip = '▦ ' + TIP[lay] + ' · اضغط للتالي';
-      const wantPM = d.kind === 'tf' || (mcq && d.lay === 'col'); if (on && PM.hidden === wantPM) PM.hidden = !wantPM; };
+      const wantPM = d.kind === 'tf' || (mcq && d.lay === 'col'); if (PM.hidden === wantPM) PM.hidden = !wantPM; };
     one.addEventListener('click', () => { const d = D(); const nx = d.kind !== 'mcq' ? 'row' : ORDER[(ORDER.indexOf(d.lay) + 1) % 3];
       byLay[nx].click(); if (nx !== 'col' && D().n !== 4) setN(4); else if (nx === 'col' && D().n !== 4) setN(4); sync(); });
     const pm = (e, d1) => { const d = D(); if (d.kind !== 'mcq' || d.lay !== 'col') return; e.stopImmediatePropagation(); const n = Math.max(2, Math.min(6, d.n + d1)); if (n !== d.n) setN(n); sync(); };
@@ -5715,7 +5718,7 @@ window.__aeqGrid = (function(){
     I.addEventListener('input', e => { if (EN(I.value) !== I.value) I.value = EN(I.value); const v = I.value.trim();
       if (/^[qQ]$/.test(v)){ e.stopImmediatePropagation(); if (!isQ()) Q.click(); I.hidden = false; I.value = 'Q'; return; }
       if (isQ()){ Q.click(); I.hidden = false; I.value = v.replace(/[qQ]/g, ''); } }, true);
-    setInterval(() => { if (!on) return; if (I.hidden) I.hidden = false; if (document.activeElement !== I && isQ() && I.value !== 'Q') I.value = 'Q';
+    setInterval(() => { if (I.hidden) I.hidden = false; if (document.activeElement !== I && isQ() && I.value !== 'Q') I.value = 'Q';
       if (!isQ() && EN(I.value) !== I.value) I.dispatchEvent(new Event('input', {bubbles: true})); }, 250); })();
   // the font weight and font type lists show a symbol when closed; the arrow opens the full names (Zaher 2026-12-14)
   // the size and spacing lists get the same face, so the whole row has one size, one arrow, one text size (Zaher 2026-12-14: «وحّد الأحجام»)
@@ -5729,17 +5732,16 @@ window.__aeqGrid = (function(){
       const sync = () => { const f = face(s); if (lab.textContent !== f.t) lab.textContent = f.t; lab.style.fontWeight = f.w; lab.style.fontFamily = f.f || ''; };
       s.addEventListener('change', sync); s.addEventListener('input', sync); setInterval(sync, 400); sync(); }); })();
   // a pasted picture goes into the cell being written (Zaher 2026-12-14), like 🖼 but from the clipboard
-  window.addEventListener('paste', e => { if (!on || !(window.__tbl && window.__tbl.on)) return; const cd = e.clipboardData; if (!cd) return;
+  window.addEventListener('paste', e => { if (!(window.__tbl && window.__tbl.on)) return; const cd = e.clipboardData; if (!cd) return;
     const f = [...(cd.files || [])].find(x => /^image\//.test(x.type)) || ([...(cd.items || [])].find(i => i.kind === 'file' && /^image\//.test(i.type)) || {getAsFile: () => null}).getAsFile();
     const inp = document.getElementById('tblImgFile'); if (!f || !inp) return; e.preventDefault(); e.stopImmediatePropagation();
     const dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; inp.dispatchEvent(new Event('change', {bubbles: true})); }, true);
   // a new objective table starts with its choices in one row (Zaher 2026-12-14)
-  document.addEventListener('click', e => { if (!on || !e.target.closest('[data-act="tbl"]')) return; setTimeout(() => { const d = window.__tbl && window.__tbl.data ? window.__tbl.data() : null;
+  document.addEventListener('click', e => { if (!e.target.closest('[data-act="tbl"]')) return; setTimeout(() => { const d = window.__tbl && window.__tbl.data ? window.__tbl.data() : null;
     if (d && d.kind === 'mcq' && d.lay !== 'row' && !String(d.q || '').trim() && !(d.ch || []).some(c => String(c || '').trim()) && !Object.keys(d.img || {}).length){ const b = document.querySelector('.tblbar [data-lay="row"]'); if (b) b.click(); } }, 300); });
   // the pane keeps one fixed arrangement whatever its width (Zaher 2026-12-14): the page is laid out 530px wide,
   // centred when the pane is wider and scaled down (zoom) when it is narrower, so rows never reflow
   const FIXW = 530; function fixWidth(){ const w = document.querySelector('.wrap'); if (!w) return;
-    if (!on){ w.style.width = w.style.zoom = w.style.margin = ''; return; }
     const vw = document.documentElement.clientWidth; w.style.width = FIXW + 'px'; w.style.maxWidth = 'none'; w.style.margin = '0 auto'; w.style.zoom = vw < FIXW ? (vw / FIXW).toFixed(4) : ''; }
   window.addEventListener('resize', fixWidth); setInterval(fixWidth, 1000); fixWidth();
   setInterval(() => document.querySelectorAll('.symhead.tbar>.iconbar>.ibg').forEach(g => g.style.setProperty('--n', [...g.children].filter(x => x.offsetParent).length || 1)), 800); // each toolbar group grows by its number of buttons
@@ -5753,15 +5755,16 @@ window.__aeqGrid = (function(){
     'مصفوفة{| & ; & }', 'نظام{| ; }', 'جدول{| & & ; & & }', 'سهم{|}', 'حاصرة.فوق{|}{}',
     'فن{|}', 'مخطط.سهمي{|}', 'مخطط.سهمي.مجموعتين{|}', 'شجرة.احتمالات{|}', 'تمثيل.بياني{|}', 'خط.أعداد{|}'];
   { const q = v => '[data-ins="' + v.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"]', st = document.createElement('style');
-    st.textContent = 'body.vis-on :is(' + MERGED.map(q).join(',') + '){display:none!important}\n'
-      + 'body.vis-on .p2sec [data-ins]{order:99}\n' + TORDER.map((v, k) => 'body.vis-on .p2sec ' + q(v) + '{order:' + (k + 1) + '}').join('\n') + '\n'
-      + 'body.vis-on .p2sec.vis-tools .p2strip .p2chip{display:none}';
+    st.textContent = 'body.vis-lay :is(' + MERGED.map(q).join(',') + '){display:none!important}\n'
+      + 'body.vis-lay .p2sec [data-ins]{order:99}\n' + TORDER.map((v, k) => 'body.vis-lay .p2sec ' + q(v) + '{order:' + (k + 1) + '}').join('\n') + '\n'
+      + 'body.vis-lay .p2sec.vis-tools .p2strip .p2chip{display:none}';
     document.head.appendChild(st);
     const toolsAll = () => { const sec = document.querySelector('.p2sec'); if (!sec) return; const chips = sec.querySelectorAll('.p2strip .p2chip'); if (!chips.length) return;
-      sec.classList.add('vis-tools'); chips[0].classList.add('vis-all'); if (on && chips[0].getAttribute('aria-pressed') !== 'true') chips[0].click(); };
+      sec.classList.add('vis-tools'); chips[0].classList.add('vis-all'); if (chips[0].getAttribute('aria-pressed') !== 'true') chips[0].click(); };
     toolsAll(); setInterval(toolsAll, 1000); }
 
   // ---------- start ----------
+  document.body.classList.add('vis-lay'); // the fixed layout holds in both modes, code mode too (Zaher 2026-12-14)
   document.body.classList.toggle('vis-on', on); setMode(on);
   requestAnimationFrame(tick);
   window.__aeqVis = { get on(){ return on; }, setMode, stops: () => S && S.stops, caretAt };

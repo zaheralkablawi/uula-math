@@ -1,5 +1,5 @@
 #visBox{display:none;position:relative;min-height:150px;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:text;padding:8px 6px;box-sizing:border-box;text-align:right}
-body.vis-on #visBox{display:block}
+body.vis-lay #visBox{display:block}
 #visBox canvas{display:block;margin-inline-start:auto}
 body.vis-on #src:focus ~ #visBox, body.vis-on #visBox:has(+ #src:focus){border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
 #visBox .visph{position:absolute;inset:14px 14px auto auto;color:#9aa3af;font-size:.93rem;pointer-events:none;direction:rtl}
@@ -58,12 +58,12 @@ body.vis-on #err{color:#8a94a3}
 #visBlk .vbset input.nm{width:42px;flex:none;text-align:center}
 #visBlk .vbset span{flex:none;color:#2e5f80;font-weight:700}
 #visBlk .vbset input.vm{flex:1}
-body.vis-on #ctxRow{display:none!important}
-body.vis-on #sheet{display:none!important}
-body.vis-on section.panel:has(> #sheet):has(> #tblBox[hidden]){display:none!important}
-body.vis-on .visout{display:inline-flex;align-items:center;gap:4px}
-body.vis-on .visout .btn.iconbtn{height:auto;padding:4px 8px}
-body.vis-on #status:empty{display:none}
+body.vis-lay #ctxRow{display:none!important}
+body.vis-lay #sheet{display:none!important}
+body.vis-lay section.panel:has(> #sheet):has(> #tblBox[hidden]){display:none!important}
+body.vis-lay .visout{display:inline-flex;align-items:center;gap:4px}
+body.vis-lay .visout .btn.iconbtn{height:auto;padding:4px 8px}
+body.vis-lay #status:empty{display:none}
 #visGrid .vgw{display:flex;align-items:flex-end;justify-content:flex-end;gap:6px}
 #visGrid .vgw .vgg,#visGrid .vgw .vgl{margin-inline-start:0}
 #visGrid .vgrc{display:inline-flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;flex:none}
@@ -95,7 +95,7 @@ body:not(.vis-on) #visRC{display:none}
 #visBlk .vbopts input{width:16px;height:16px;accent-color:#2e5f80;cursor:pointer}
 #visGrip{display:none;height:10px;margin:1px auto 0;width:64px;border-radius:6px;cursor:ns-resize;touch-action:none;background:radial-gradient(circle,#9fb3c8 1.3px,transparent 1.6px) 0 50%/8px 10px repeat-x}
 #visGrip:hover,#visGrip.on{background-color:#e3edf8}
-body.vis-on #visGrip{display:block}
+body.vis-lay #visGrip{display:block}
 #visGrid .vpt{position:relative;overflow-x:auto;padding:14px 10px 14px 4px}
 #visGrid .vptn{display:flex;align-items:center;gap:0}
 #visGrid .vptk{display:flex;flex-direction:column;gap:30px;margin-inline-start:84px}
@@ -105,7 +105,7 @@ body.vis-on #visGrip{display:block}
 #visGrid .vptdot{width:9px;height:9px;border-radius:50%;background:#1f3a52;display:block;margin:4px}
 #visGrid .vptb.leaf{flex-direction:row;gap:4px}
 #visGrid .vptb.leaf .vgtb{flex-direction:column;gap:1px}
-body.vis-on .vis-merged{display:none!important}
+body.vis-lay .vis-merged{display:none!important}
 #visGrid .vgr{display:flex;flex-direction:column;gap:8px;padding:4px 2px}
 #visGrid .vgro{display:flex;gap:14px;flex-wrap:wrap;font-size:.9rem}
 #visGrid .vgro label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
@@ -131,57 +131,57 @@ body.vis-on .vis-merged{display:none!important}
 #visBlk .vbsets[hidden]{display:none}
 #visBlk .vbsets button{border:1px solid var(--line);background:#b9d0ee;border-radius:5px;padding:2px 10px;cursor:pointer;font:inherit;font-size:.88rem}
 /* tools on top in two rows, symbols under them (Zaher 2026-12-14) */
-body.vis-on .p2body.both{display:flex;flex-direction:column}
-body.vis-on .p2body>.p2sec.vis-tools{height:auto!important;min-height:0}
-body.vis-on .p2body>.p2sec.vis-tools{flex-direction:row;align-items:flex-start;gap:6px}
-body.vis-on .p2sec.vis-tools .p2items{max-height:104px;overflow-y:auto;flex:1 1 0;min-width:0}
-body.vis-on .p2sec.vis-tools .p2strip{flex:none;margin:0;padding:0;background:none;border:0} /* the word beside the tools: three rows (Zaher 2026-12-14) */
+body.vis-lay .p2body.both{display:flex;flex-direction:column}
+body.vis-lay .p2body>.p2sec.vis-tools{height:auto!important;min-height:0}
+body.vis-lay .p2body>.p2sec.vis-tools{flex-direction:row;align-items:flex-start;gap:6px}
+body.vis-lay .p2sec.vis-tools .p2items{max-height:104px;overflow-y:auto;flex:1 1 0;min-width:0}
+body.vis-lay .p2sec.vis-tools .p2strip{flex:none;margin:0;padding:0;background:none;border:0} /* the word beside the tools: three rows (Zaher 2026-12-14) */
 /* fixed 11px text in the shape editors (Zaher 2026-12-14); the digit boxes of the vertical operations keep their size */
 #visBlk,#visBlk *,#visGrid,#visGrid *:not(input.vgc):not(.vgop):not(input.vgdiv):not(.vgop *){font-size:11px!important}
 #visGrid select,#visGrid .vgr input,#visGrid .vgrr input,#visGrid .vgrt input{height:24px!important;padding:1px 6px!important}
 #visGrid input.vgn{height:22px}
 #visBlk input{padding:2px 6px}
 /* the top toolbar is fixed in two rows in this order (Zaher 2026-12-14): row 1 = undo/redo · copy cut paste clear · previous ab code · picture dark frame · ✨ ; row 2 = colour size weight font spacing align */
-body.vis-on .symhead.tbar>.iconbar>.ibg{order:1;flex:var(--n,3) 1 0;min-width:0;max-width:calc(var(--n,3)*36px + 12px)}
-body.vis-on .symhead.tbar>.iconbar>.ibg>*{flex:1 1 0;min-width:0;max-width:34px;padding-left:0;padding-right:0}
-body.vis-on .symhead.tbar .visout{order:2}
-body.vis-on .symhead.tbar>.airow{order:3;flex:1 1 0;min-width:0;max-width:34px}
-body.vis-on .symhead.tbar>.airow #ocrBtn{width:100%;min-width:0}
-body.vis-on .symhead.tbar::after{content:'';order:4;flex-basis:100%;height:0}
-body.vis-on .symhead.tbar .fmtg .field>*{order:5;flex:1 1 0;min-width:0}
-body.vis-on .symhead.tbar>.label,body.vis-on .symhead.tbar>#ocrStatus,body.vis-on .symhead.tbar>input{order:6}
+body.vis-lay .symhead.tbar>.iconbar>.ibg{order:1;flex:var(--n,3) 1 0;min-width:0;max-width:calc(var(--n,3)*36px + 12px)}
+body.vis-lay .symhead.tbar>.iconbar>.ibg>*{flex:1 1 0;min-width:0;max-width:34px;padding-left:0;padding-right:0}
+body.vis-lay .symhead.tbar .visout{order:2}
+body.vis-lay .symhead.tbar>.airow{order:3;flex:1 1 0;min-width:0;max-width:34px}
+body.vis-lay .symhead.tbar>.airow #ocrBtn{width:100%;min-width:0}
+body.vis-lay .symhead.tbar::after{content:'';order:4;flex-basis:100%;height:0}
+body.vis-lay .symhead.tbar .fmtg .field>*{order:5;flex:1 1 0;min-width:0}
+body.vis-lay .symhead.tbar>.label,body.vis-lay .symhead.tbar>#ocrStatus,body.vis-lay .symhead.tbar>input{order:6}
 /* the objective-table bar in one row, ✕ at the far left (Zaher 2026-12-14) */
-body.vis-on .tblbar{flex-wrap:nowrap;gap:3px}
-body.vis-on .tblbar>*{flex:0 1 auto;min-width:0}
-body.vis-on .tblbar .ib{width:28px;height:28px;padding:0;flex:0 1 28px}
-body.vis-on .tblbar select{min-width:0;padding:0 2px;font-size:.8rem}
-body.vis-on .tblbar .tblwhere{font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
-body.vis-on .tblbar>*{order:10}
-body.vis-on .tblbar #tblQ{order:1}body.vis-on .tblbar #tblNum{order:2}body.vis-on .tblbar #tblFrom{order:3}body.vis-on .tblbar [data-kind]{order:4}body.vis-on .tblbar .vis-lay1{order:5}
-body.vis-on .tblbar #tblW{order:90;margin-inline-start:auto}body.vis-on .tblbar #tblImg{order:91}body.vis-on .tblbar #tblClr{order:92}body.vis-on .tblbar #tblX{order:99}
-body.vis-on .tblbar .tblwhere{display:none!important} /* Q and 1 at the far right; width, 🖼, 🗑, ✕ at the far left; no «السؤال» word (Zaher 2026-12-14) */
-body.vis-on .tblbar [data-lay],body.vis-on .tblbar #tblN{display:none!important}
-body:not(.vis-on) .tblbar .vis-lay1{display:none}
+body.vis-lay .tblbar{flex-wrap:nowrap;gap:3px}
+body.vis-lay .tblbar>*{flex:0 1 auto;min-width:0}
+body.vis-lay .tblbar .ib{width:28px;height:28px;padding:0;flex:0 1 28px}
+body.vis-lay .tblbar select{min-width:0;padding:0 2px;font-size:.8rem}
+body.vis-lay .tblbar .tblwhere{font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+body.vis-lay .tblbar>*{order:10}
+body.vis-lay .tblbar #tblQ{order:1}body.vis-lay .tblbar #tblNum{order:2}body.vis-lay .tblbar #tblFrom{order:3}body.vis-lay .tblbar [data-kind]{order:4}body.vis-lay .tblbar .vis-lay1{order:5}
+body.vis-lay .tblbar #tblW{order:90;margin-inline-start:auto}body.vis-lay .tblbar #tblImg{order:91}body.vis-lay .tblbar #tblClr{order:92}body.vis-lay .tblbar #tblX{order:99}
+body.vis-lay .tblbar .tblwhere{display:none!important} /* Q and 1 at the far right; width, 🖼, 🗑, ✕ at the far left; no «السؤال» word (Zaher 2026-12-14) */
+body.vis-lay .tblbar [data-lay],body.vis-lay .tblbar #tblN{display:none!important}
+
 /* one column at any width (Zaher 2026-12-14): the writing box, then the tools and the symbols under it — never side by side */
-body.vis-on .grid{grid-template-columns:minmax(0,1fr)!important}
-body.vis-on .grid>section:last-child{order:-1}
+body.vis-lay .grid{grid-template-columns:minmax(0,1fr)!important}
+body.vis-lay .grid>section:last-child{order:-1}
 /* Q or number in one field (Zaher 2026-12-14) */
-body.vis-on .tblbar #tblQ{display:none!important}
-body.vis-on .tblbar #tblNum{display:inline-block!important;color:#e00;font-weight:700;text-align:center}
+body.vis-lay .tblbar #tblQ{display:none!important}
+body.vis-lay .tblbar #tblNum{display:inline-block!important;color:#e00;font-weight:700;text-align:center}
 /* weight and font type show a symbol when closed, the names when open (Zaher 2026-12-14) */
 .vsel{display:contents}
-body.vis-on .vsel{display:inline-block;position:relative;order:5;flex:1 1 0;min-width:0}
-body.vis-on .vsel>select{width:100%!important;color:transparent;-webkit-appearance:none;appearance:none;background-image:none}
-body.vis-on .vsel>select option{color:#1d2b3a}
-body.vis-on .vsel-l{position:absolute;inset:0 0 0 14px;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:14px;color:#1d3a55;white-space:nowrap;overflow:hidden}
-body.vis-on .vsel-a{position:absolute;left:7px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none;color:var(--muted)}
-body:not(.vis-on) .vsel-l,body:not(.vis-on) .vsel-a{display:none}
+body.vis-lay .vsel{display:inline-block;position:relative;order:5;flex:1 1 0;min-width:0}
+body.vis-lay .vsel>select{width:100%!important;color:transparent;-webkit-appearance:none;appearance:none;background-image:none}
+body.vis-lay .vsel>select option{color:#1d2b3a}
+body.vis-lay .vsel-l{position:absolute;inset:0 0 0 14px;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:14px;color:#1d3a55;white-space:nowrap;overflow:hidden}
+body.vis-lay .vsel-a{position:absolute;left:7px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none;color:var(--muted)}
+
 /* menu without «تعليمات الكتابة», «اختصارات لوحة المفاتيح», «ما الجديد» (Zaher 2026-12-14) */
-body.vis-on [data-act="help"],body.vis-on [data-act="keys"],body.vis-on [data-act="news"]{display:none!important}
-body.vis-on .symhead.tbar .fmtg .field>*{flex:1 1 0!important;width:0;max-width:none!important}
-body.vis-on .symhead.tbar .fmtg .colorbtn{width:100%;justify-content:center}
-body.vis-on .symhead.tbar .fmtg .alwrap #alignBtn{width:100%;max-width:none}
-body.vis-on .vsel-l{direction:ltr}
+body.vis-lay [data-act="help"],body.vis-lay [data-act="keys"],body.vis-lay [data-act="news"]{display:none!important}
+body.vis-lay .symhead.tbar .fmtg .field>*{flex:1 1 0!important;width:0;max-width:none!important}
+body.vis-lay .symhead.tbar .fmtg .colorbtn{width:100%;justify-content:center}
+body.vis-lay .symhead.tbar .fmtg .alwrap #alignBtn{width:100%;max-width:none}
+body.vis-lay .vsel-l{direction:ltr}
 /* a colour for each digit box (Zaher 2026-12-14) */
 #visGrid .vgcl{display:inline-flex;gap:3px;align-items:center}
 #visGrid .vgcl button{width:16px;height:16px;border-radius:50%;border:1.5px solid #fff;outline:1px solid var(--line);background:var(--c);padding:0;cursor:pointer}
@@ -196,12 +196,12 @@ body.vis-on .vsel-l{direction:ltr}
 #visGrid .vgcs.on{border-style:solid;background:#b9d0ee}
 #visGrid .vgdlv{justify-self:stretch;align-self:stretch;border-right:3px solid #e0322b;margin:-3px 0}
 /* ✎ hide tools / symbols (Zaher 2026-12-14) */
-body:not(.vis-on) .vis-hed{display:none}
+
 .vis-hed{flex:none;align-self:center;min-width:26px;height:24px;margin-inline-start:4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:#2e5f80;cursor:pointer;font:inherit;font-size:12px;padding:0 5px;white-space:nowrap}
 .vis-hed.on{background:#1f71de;color:#fff;border-color:#1f71de}
-body.vis-on .p2items button.vis-h{display:none!important}
-body.vis-on .p2sec.vis-editing .p2items button{outline:1px dashed #8fb0d8;outline-offset:-2px}
-body.vis-on .p2items button.vis-hx{opacity:.3;outline:1.5px dashed #e0322b!important}
+body.vis-lay .p2items button.vis-h{display:none!important}
+body.vis-lay .p2sec.vis-editing .p2items button{outline:1px dashed #8fb0d8;outline-offset:-2px}
+body.vis-lay .p2items button.vis-hx{opacity:.3;outline:1.5px dashed #e0322b!important}
 #visGrid .vgst{display:inline-flex;align-items:center;justify-content:center;padding:0 3px}
 #visGrid .vgst svg{display:block}
 /* an empty digit box is faded until a digit is written in it (Zaher 2026-12-14) */
@@ -213,3 +213,6 @@ body.vis-on .p2items button.vis-hx{opacity:.3;outline:1.5px dashed #e0322b!impor
 #visGrid.vg-side>.vgh .vgtip{display:none}
 #visGrid.vg-side>.vgh .vgb{flex-direction:column}
 #visGrid.vg-side>.vgh .vgcl{display:grid;grid-template-columns:repeat(2,16px);gap:4px}
+/* code mode keeps the same layout (Zaher 2026-12-14): the picture box over a short code box, together about the visual box's height */
+body.vis-lay:not(.vis-on) #visBox{min-height:68px;max-height:200px;margin-bottom:4px}
+body.vis-lay:not(.vis-on) #src{height:44px!important;min-height:44px!important;resize:none!important}
