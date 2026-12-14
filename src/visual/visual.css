@@ -157,3 +157,5 @@ body.vis-on .tblbar .ib{width:28px;height:28px;padding:0;flex:0 1 28px}
 body.vis-on .tblbar select{min-width:0;padding:0 2px;font-size:.8rem}
 body.vis-on .tblbar .tblwhere{font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
 body.vis-on .tblbar #tblX{order:99;margin-inline-start:auto}
+body.vis-on .tblbar [data-lay],body.vis-on .tblbar #tblN{display:none!important}
+body:not(.vis-on) .tblbar .vis-lay1{display:none}
