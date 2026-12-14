@@ -159,3 +159,6 @@ body.vis-on .tblbar .tblwhere{font-size:.75rem;white-space:nowrap;overflow:hidde
 body.vis-on .tblbar #tblX{order:99;margin-inline-start:auto}
 body.vis-on .tblbar [data-lay],body.vis-on .tblbar #tblN{display:none!important}
 body:not(.vis-on) .tblbar .vis-lay1{display:none}
+/* one column at any width (Zaher 2026-12-14): the writing box, then the tools and the symbols under it — never side by side */
+body.vis-on .grid{grid-template-columns:minmax(0,1fr)!important}
+body.vis-on .grid>section:last-child{order:-1}
