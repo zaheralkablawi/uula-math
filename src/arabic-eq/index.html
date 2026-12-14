@@ -656,9 +656,11 @@ class P {
       const sets=[], reg={}, raw={}, inter=[]; let U=null, uRaw=[];
       const untail=w=>w.replace(/[\uE073\u{1EE4E}]/gu,'س').replace(/[\uE074\u{1EE54}]/gu,'ش').replace(/[\uE075\u{1EE51}]/gu,'ص').replace(/[\uE072\u{1EE47}]/gu,'ح').replace(/\u{1EE4F}/gu,'ع');
       const key=t=>HINTW.has(t) ? Symbol() : toLatinDigits(t).replace(/\s+/g,'').replace(/[−–]/g,'-');
-      const shadeSrc=[]; let flip=false;
+      const shadeSrc=[]; let flip=false, forceLay='', subPair=null;
       for (const ln of body.split(/[;؛]/).map(x=>x.trim()).filter(Boolean)){ if (/^مقلوبة?$/.test(ln.replace(/\s+/g,''))){ flip=true; continue; } const ci=ln.search(/[:：]/); const nm=untail((ci<0?ln:ln.slice(0,ci)).trim()), el=ci<0?'':ln.slice(ci+1);
         if (/^(ت?ظل[ّ]?ي?ل)$/.test(nm.replace(/\s+/g,''))){ shadeSrc.push(untail(el)); continue; } // ظلل : س ∩ ع & أحمر
+        { const nn=nm.replace(/\s+/g,''); if (/^منفصل(ة|تان|ان)?$/.test(nn)){ forceLay='apart'; continue; } // the shape without elements (Zaher 2026-12-14): منفصلة = apart, س ⊂ ص = س inside ص
+          const sm=/^(.+?)[⊂⊆](.+)$/.exec(nn); if (sm){ subPair=[sm[1], sm[2]]; continue; } }
         const els=el.split(/[،,]/).map(x=>x.trim()).filter(Boolean);
         if (/^(ش|الشاملة|خارج|U)$/.test(nm.replace(/\s+/g,''))){ U=nm.replace(/\s+/g,'')==='خارج'?'':nm.trim(); uRaw=els; continue; }
         const parts=nm.split(/[∩]/).map(x=>x.replace(/\s+/g,'')).filter(Boolean); if (!parts.length) continue;
@@ -674,6 +676,7 @@ class P {
         out=uRaw.filter(e=>!seen.has(key(e))).map(lab);
         if (sets.length===2){ const rc={}; for (const kk of order){ const o=seen.get(kk); if (!HINTW.has(o.e)){ const r=[...o.m].sort().join(''); rc[r]=(rc[r]||0)+1; } }
           const a=rc['0']>0, b=rc['1']>0, ab=rc['01']>0; var lay = a && b && !ab ? 'apart' : (ab && !a && b ? 'sub0' : (ab && a && !b ? 'sub1' : '')); } }
+      if (sets.length===2){ if (forceLay==='apart') lay='apart'; else if (subPair){ const i=sets.indexOf(subPair[0]); if (i>=0 && sets.indexOf(subPair[1])===1-i) lay='sub'+i; } }
       if (sets.length<2) this.err('اكتب مجموعتين على الأقل: أ : …');
       // shading: ∩ ∪ − (difference), ′ or ' (complement), brackets; each region is a key of set indices ('01'…) or 'out'
       const N=sets.length, ALL=['out']; for (let m=1;m<(1<<N);m++){ let k=''; for (let i=0;i<N;i++) if (m&(1<<i)) k+=i; ALL.push(k); }

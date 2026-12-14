@@ -298,7 +298,7 @@
     const h = dir > 0 ? all.find(r => r[0] >= from) : all.reverse().find(r => r[1] <= from); if (!h) return false; i.setSelectionRange(h[0], h[1]); return true; }
 
   // فن (Zaher 2026-12-14): any part of the drawing can be shaded (one ظلل line: the chosen parts, one colour)
-  const VSH = {keys: new Set(), color: 'أزرق'}, VCOL = [['أزرق', '#1f71de'], ['أحمر', '#e0322b'], ['أخضر', '#1f9d55'], ['برتقالي', '#f08a24'], ['رمادي', '#8a94a3']];
+  const VSH = {keys: new Set(), color: 'أزرق', lay: ''}, VCOL = [['أزرق', '#1f71de'], ['أحمر', '#e0322b'], ['أخضر', '#1f9d55'], ['برتقالي', '#f08a24'], ['رمادي', '#8a94a3']];
   const vsBox = document.createElement('div'); vsBox.className = 'vbshade'; vsBox.hidden = true; bp.querySelector('.vbsets').after(vsBox);
   const vNames = () => [...rowsEl.querySelectorAll('.vbset .nm')].map(x => x.value.trim()).filter(x => x && x !== 'ش');
   const vHasU = () => [...rowsEl.querySelectorAll('.vbset .nm')].some(x => x.value.trim() === 'ش');
@@ -307,22 +307,28 @@
     return inn.join(' ∩ ') + (out.length ? ' − (' + out.join(' ∪ ') + ')' : ''); };
   const vLabel = (k, N) => k === 'out' ? 'خارجها' : k.length === N.length && N.length > 1 ? N.join(' ∩ ') : k.length === 1 ? N[+k] + ' فقط' : k.split('').map(i => N[+i]).join(' ∩ ') + ' فقط';
   const vSplit = t => { const out = []; let d = 0, cur = ''; for (const ch of t){ if (ch === '(') d++; if (ch === ')') d--; if (ch === '∪' && !d){ out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; }; // ∪ at the top level only
-  function vennOpen(lines){ VSH.keys = new Set(); VSH.color = 'أزرق'; const N0 = lines.map(l => SETLINE.exec(l)).filter(m => m && !NOTSET.test(m[1]) && m[1] !== 'ش').map(m => m[1]);
+  function vennOpen(lines){ VSH.keys = new Set(); VSH.color = 'أزرق'; VSH.lay = '';
+    lines = lines.filter(l => { const t = l.replace(/\s+/g, ''); if (/^منفصل(ة|تان|ان)?$/.test(t)){ VSH.lay = 'apart'; return false; } const m = /^(.+?)[⊂⊆](.+)$/.exec(t); if (m){ VSH.lay = m[1] + '⊂' + m[2]; return false; } return true; }); const N0 = lines.map(l => SETLINE.exec(l)).filter(m => m && !NOTSET.test(m[1]) && m[1] !== 'ش').map(m => m[1]);
     return lines.filter(l => { const m = /^\s*ظلل\s*:\s*(.*?)\s*(?:&\s*(\S+))?\s*$/.exec(l); if (!m) return true;
       const parts = vSplit(m[1]).map(x => x.trim()).map(x => x.replace(/^\((.*)\)$/, '$1')), ks = vKeys(N0.length).filter(k => N0.length);
       const got = parts.map(x => ks.find(k => vExpr(k, N0) === x)); if (!parts.length || got.some(k => !k) || VSH.keys.size) return true; // a hand-written line stays a line
       got.forEach(k => VSH.keys.add(k)); if (m[2]) VSH.color = m[2]; return false; }); }
-  function vennShadeLine(){ const N = vNames(); if (N.length < 2) return []; const ks = vKeys(N.length).filter(k => VSH.keys.has(k) && (k !== 'out' || vHasU())); if (!ks.length) return [];
+  const vLay = N => { if (N.length !== 2 || !VSH.lay) return ''; if (VSH.lay === 'apart') return 'apart'; const m = VSH.lay.split('⊂'); return m[0] === N[0] && m[1] === N[1] ? 'sub0' : m[0] === N[1] && m[1] === N[0] ? 'sub1' : ''; };
+  const vGone = (k, L) => L === 'apart' ? k === '01' : L === 'sub0' ? k === '0' : L === 'sub1' ? k === '1' : false; // parts the shape does not have
+  function vennShadeLine(){ const N = vNames(), L = vLay(N), lay = L === 'apart' ? ['منفصلة'] : L ? [VSH.lay.replace('⊂', ' ⊂ ')] : []; if (N.length < 2) return lay; const ks0 = vKeys(N.length).filter(k => VSH.keys.has(k) && (k !== 'out' || vHasU()) && !vGone(k, L)); if (!ks0.length) return lay;
+    return lay.concat(['ظلل : ' + ks0.map(k => '(' + vExpr(k, N) + ')').join(' ∪ ') + ' & ' + VSH.color]); }
+  function vennShadeLineOld(){ const N = vNames(); if (N.length < 2) return []; const ks = vKeys(N.length).filter(k => VSH.keys.has(k) && (k !== 'out' || vHasU())); if (!ks.length) return [];
     return ['ظلل : ' + ks.map(k => '(' + vExpr(k, N) + ')').join(' ∪ ') + ' & ' + VSH.color]; }
   function vennUI(){ if (!venn){ vsBox.hidden = true; return; } const N = vNames(); vsBox.hidden = N.length < 2; if (N.length < 2) return;
-    const U = vHasU(), keys = vKeys(N.length).filter(k => k !== 'out' || U);
+    const U = vHasU(), L = vLay(N), keys = vKeys(N.length).filter(k => (k !== 'out' || U) && !vGone(k, L));
+    const shapes = N.length === 2 ? [['', 'متقاطعتان'], ['apart', 'منفصلتان'], [N[0] + '⊂' + N[1], N[0] + ' داخل ' + N[1]], [N[1] + '⊂' + N[0], N[1] + ' داخل ' + N[0]]] : [];
     for (const k of [...VSH.keys]) if (!keys.includes(k)) VSH.keys.delete(k);
-    vsBox.innerHTML = '<span class="vbsl">تظليل:</span>' + keys.map(k => '<button type="button" class="vbsr' + (VSH.keys.has(k) ? ' on' : '') + '" data-k="' + k + '">' + vLabel(k, N) + '</button>').join('')
+    vsBox.innerHTML = (shapes.length ? '<div class="vbshp"><span class="vbsl">الشكل:</span>' + shapes.map(([v, t]) => '<button type="button" class="vbsr' + ((VSH.lay === v || (!v && !L)) ? ' on' : '') + '" data-lay="' + v + '">' + t + '</button>').join('') + '</div>' : '') + '<span class="vbsl">تظليل:</span>' + keys.map(k => '<button type="button" class="vbsr' + (VSH.keys.has(k) ? ' on' : '') + '" data-k="' + k + '">' + (k === '01' && L === 'sub0' ? N[0] : k === '01' && L === 'sub1' ? N[1] : vLabel(k, N)) + '</button>').join('')
       + '<span class="vbsc">' + VCOL.map(([n, c]) => '<button type="button" class="vbcol' + (VSH.color === n ? ' on' : '') + '" data-c="' + n + '" title="' + n + '" style="background:' + c + '"></button>').join('') + '</span>';
   }
   vsBox.addEventListener('mousedown', e => e.preventDefault());
   vsBox.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !B) return;
-    if (b.dataset.k){ if (VSH.keys.has(b.dataset.k)) VSH.keys.delete(b.dataset.k); else VSH.keys.add(b.dataset.k); } else if (b.dataset.c) VSH.color = b.dataset.c;
+    if (b.dataset.lay !== undefined) VSH.lay = b.dataset.lay; else if (b.dataset.k){ if (VSH.keys.has(b.dataset.k)) VSH.keys.delete(b.dataset.k); else VSH.keys.add(b.dataset.k); } else if (b.dataset.c) VSH.color = b.dataset.c;
     writeBack(); vennUI(); });
   let lastIn = null;
   // one Venn tool (Zaher 2026-12-14): two or three sets with ＋ / − (the universal set ش stays first)

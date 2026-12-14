@@ -311,3 +311,4 @@ body.vis-lay .tblbar #tblW:hover,body.vis-lay .tblbar #tblH:hover{border-color:#
 #visBlk .vbsc{display:inline-flex;gap:3px;margin-inline-start:auto}
 #visBlk .vbcol{width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c9d3e0;padding:0;cursor:pointer}
 #visBlk .vbcol.on{box-shadow:0 0 0 2px #1f2937}
+#visBlk .vbshp{display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:100%;margin-bottom:4px}
