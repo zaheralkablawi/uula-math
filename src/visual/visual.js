@@ -401,6 +401,33 @@
     const nm = b.dataset.st === 'dn' ? 'شطب.تحت' : 'شطب', d = nm.length - S0.n; if (!d) return;
     src.focus(); src.setRangeText(nm, S0.s, S0.s + S0.n, 'preserve'); src.setSelectionRange(p + d, q + d); src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
 
+  // «عدد فوق عدد» {٤}↑{٢}: the small number above or under (↓) the big one (Zaher 2026-12-14)
+  function ovAt(v, p){ let out = null; for (let k = 0; k < v.length; k++){ if ((v[k] !== '↑' && v[k] !== '↓') || v[k - 1] !== '}' || v[k + 1] !== '{') continue;
+      let d = 0, a = k - 1; for (; a >= 0; a--){ if (v[a] === '}') d++; else if (v[a] === '{' && --d === 0) break; }
+      d = 0; let z = k + 1; for (; z < v.length; z++){ if (v[z] === '{') d++; else if (v[z] === '}' && --d === 0) break; }
+      if (p > a && p <= z && (!out || a > out.a)) out = {a, k, down: v[k] === '↓'}; }
+    return out; }
+  const ovb = document.createElement('span'); ovb.className = 'vrcg vrcst vrcov'; ovb.hidden = true; ovb.innerHTML = '<b>العدد الصغير</b><button data-ov="↑" title="الصغير فوق الكبير">↑ فوق</button><button data-ov="↓" title="الصغير تحت الكبير">↓ تحت</button>'; rc.appendChild(ovb);
+  ovb.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const p = src.selectionStart, q = src.selectionEnd, O = ovAt(src.value, p); if (!O || src.value[O.k] === b.dataset.ov) return;
+    src.focus(); src.setRangeText(b.dataset.ov, O.k, O.k + 1, 'preserve'); src.setSelectionRange(p, q); src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
+  { const rcSyncO = rcSync; rcSync = function(){ rcSyncO(); const show = on && document.activeElement === src && !B, O = show ? ovAt(src.value, src.selectionStart) : null; ovb.hidden = !O;
+      if (O){ rc.hidden = false; ovb.querySelector('[data-ov="↑"]').classList.toggle('on', !O.down); ovb.querySelector('[data-ov="↓"]').classList.toggle('on', O.down); } }; }
+  // ✎ beside «الأدوات» and «الرموز» (Zaher 2026-12-14): hide the tools / symbols never used — hidden, not deleted; ✎ again shows them all to bring one back
+  (function hideEdit(){ const KEY = 'aeqv-hide', H = (() => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return {tools: new Set(o.tools || []), syms: new Set(o.syms || [])}; } catch(e){ return {tools: new Set(), syms: new Set()}; } })();
+    const ED = {tools: false, syms: false}, save = () => localStorage.setItem(KEY, JSON.stringify({tools: [...H.tools], syms: [...H.syms]}));
+    const keyOf = (sec, b) => sec === 'tools' ? b.dataset.ins : (b.dataset.ch || b.textContent);
+    const items = s => [...s.querySelectorAll('.p2items button')].filter(b => b.classList.contains('ico') || b.classList.contains('sym'));
+    const TIP = {tools: '✎ إخفاء أدوات لا تستعملها: اضغط ✎ ثم اضغط الأداة (تُخفى ولا تُحذف)', syms: '✎ إخفاء رموز لا تستعملها: اضغط ✎ ثم اضغط الرمز (تُخفى ولا تُحذف)'};
+    const apply = () => { if (!on) return; document.querySelectorAll('.p2sec[data-sec]').forEach(s => { const sec = s.dataset.sec; if (!H[sec]) return;
+        const strip = s.querySelector('.p2strip'); let e = strip && strip.querySelector('.vis-hed');
+        if (strip && !e){ e = document.createElement('button'); e.type = 'button'; e.className = 'vis-hed'; e.dataset.hsec = sec; strip.querySelector('.p2head').after(e); }
+        if (e){ const t = ED[sec] ? '✓ تم' : '✎'; if (e.textContent !== t) e.textContent = t; e.title = e.dataset.tip = ED[sec] ? '✓ إنهاء التحرير' : TIP[sec]; e.classList.toggle('on', ED[sec]); }
+        s.classList.toggle('vis-editing', ED[sec]);
+        items(s).forEach(b => { const h = H[sec].has(keyOf(sec, b)); b.classList.toggle('vis-h', h && !ED[sec]); b.classList.toggle('vis-hx', h && ED[sec]); }); }); };
+    document.addEventListener('click', e => { if (!on) return; const t = e.target.closest && e.target.closest('.vis-hed'); if (t){ e.preventDefault(); e.stopImmediatePropagation(); ED[t.dataset.hsec] = !ED[t.dataset.hsec]; apply(); return; }
+      const b = e.target.closest && e.target.closest('.p2sec[data-sec] .p2items button'); if (!b) return; const s = b.closest('.p2sec'), sec = s.dataset.sec; if (!ED[sec]) return;
+      e.preventDefault(); e.stopImmediatePropagation(); const k = keyOf(sec, b); if (!k) return; if (H[sec].has(k)) H[sec].delete(k); else H[sec].add(k); save(); apply(); }, true);
+    new MutationObserver(() => apply()).observe(document.body, {childList: true, subtree: true}); setInterval(apply, 1000); apply(); })();
   // one mark tool, one arrow-with-writing tool, one brace tool (Zaher 2026-12-14): the kind and the place are buttons under the box
   const BKS = [['دائرية', 'قوس عادي', '( )'], ['مربعة', 'قوس مربع', '[ ]'], ['مجموعة', 'قوس مجموعة', '{ }'], ['مطلق', 'قيمة مطلقة', '| |'], ['معيار', 'معيار', '‖ ‖'], ['زاوية', 'قوس زاوية', '⟨ ⟩'], ['أرضية', 'أرضية', '⌊ ⌋'], ['سقف', 'سقف', '⌈ ⌉'], ['بلا', 'بلا قوس', '∅']];
   const FAM = [

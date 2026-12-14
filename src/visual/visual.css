@@ -195,3 +195,12 @@ body.vis-on .vsel-l{direction:ltr}
 #visGrid .vgcs{width:18px;height:22px;border:1px dashed #8fb0d8;border-radius:3px;background:#dce8f7;color:#2e5f80;cursor:pointer;padding:0;font-size:12px!important;line-height:1}
 #visGrid .vgcs.on{border-style:solid;background:#b9d0ee}
 #visGrid .vgdlv{justify-self:stretch;align-self:stretch;border-right:3px solid #e0322b;margin:-3px 0}
+/* ✎ hide tools / symbols (Zaher 2026-12-14) */
+body:not(.vis-on) .vis-hed{display:none}
+.vis-hed{flex:none;align-self:center;min-width:26px;height:24px;margin-inline-start:4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:#2e5f80;cursor:pointer;font:inherit;font-size:12px;padding:0 5px;white-space:nowrap}
+.vis-hed.on{background:#1f71de;color:#fff;border-color:#1f71de}
+body.vis-on .p2items button.vis-h{display:none!important}
+body.vis-on .p2sec.vis-editing .p2items button{outline:1px dashed #8fb0d8;outline-offset:-2px}
+body.vis-on .p2items button.vis-hx{opacity:.3;outline:1.5px dashed #e0322b!important}
+#visGrid .vgst{display:inline-flex;align-items:center;justify-content:center;padding:0 3px}
+#visGrid .vgst svg{display:block}

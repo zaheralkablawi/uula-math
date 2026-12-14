@@ -806,6 +806,7 @@ class P {
     if (c==='['){ this.i++; const r=this.seq(']'); if(this.peek()===']'){ this.i++; return {t:'paren',o:'[',cl:']',c:r}; } return {t:'row',c:[{t:'txt',s:'[',k:'sym'},...r]}; }
     if (c==='{'){ const bi=this.i; this.i++; const r=this.seq('}'); if(this.peek()!=='}') this.err('قوس { مفتوح ولم يُغلق', this.at(bi)); this.i++;
       if (this.peek()==='↑' && this.s[this.i+1]==='{'){ this.i++; return {t:'strike',noline:true,c:r,r:this.group()}; } // {٤}↑{٢}: small number above
+      if (this.peek()==='↓' && this.s[this.i+1]==='{'){ this.i++; return {t:'strike',noline:true,below:true,c:r,r:this.group()}; } // {٤}↓{٢}: small number under (Zaher 2026-12-14)
       return {t:'paren',o:'{',cl:'}',c:r}; }
     if (c==='|' && end!=='|'){ const j=s.indexOf('|',this.i+1); if(j>0){ this.i++; const r=this.seq('|'); this.i++; return {t:'paren',o:'|',cl:'|',c:r}; } }
     if (c==='\u0001'||c==='\u0002'){ this.i++; return {t:'txt',s:c==='\u0001'?'{':'}',k:'sym'}; }
@@ -1168,8 +1169,8 @@ function strikeBelowBox(n, sz){
   const w=TABULAR ? b.w : Math.max(b.w, r?r.w:0);
   return { w, a:b.a, d:b.d+(r?gap+r.a+r.d:0), draw(g,x,y){
     b.draw(g, x+(w-b.w)/2, y);
-    const x0=x+(w-b.w)/2, old=g.fillStyle; g.fillStyle=n.sc||STRIKE_COLOR;
-    stroke(g,t,()=>{ g.moveTo(x0+b.w*.05, y+Math.min(b.d,sz*.1)); g.lineTo(x0+b.w*.95, y-b.a*.95); });
+    const x0=x+(w-b.w)/2, old=g.fillStyle; g.fillStyle=n.sc||(n.noline?old:STRIKE_COLOR);
+    if (!n.noline) stroke(g,t,()=>{ g.moveTo(x0+b.w*.05, y+Math.min(b.d,sz*.1)); g.lineTo(x0+b.w*.95, y-b.a*.95); });
     if (r) r.draw(g, x+(w-r.w)/2, y+b.d+gap+r.a);
     g.fillStyle=old;
   }};

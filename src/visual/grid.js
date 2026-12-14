@@ -80,7 +80,7 @@ window.__aeqGrid = (function(){
     return '\n' + L.join('\n') + '\n'; }
 
   // ---------- view ----------
-  const TIP = {cols: '▥ عمود: ＋ يسارًا · − الأيسر', rows: '☰ صف تحت: ＋ · −', op: 'اضغط لتغيير العملية', cell: 'رقم واحد · نقرتان أو / للشطب'};
+  const TIP = {cols: '▥ عمود: ＋ يسارًا · − الأيسر', rows: '☰ صف تحت: ＋ · −', op: 'اضغط لتغيير العملية', cell: 'رقم واحد · ⧄ أو / للشطب'};
   let lastK = null;
   const COLS = [['#000000', 'أسود'], ['#ff0000', 'أحمر'], ['#1f71de', 'أزرق'], ['#1f9d55', 'أخضر'], ['#7b3fb8', 'بنفسجي'], ['#fe00fe', 'أرجواني'], ['#f08a24', 'برتقالي']]; // the booklet's colours and the common ones
   function rowsCtl(inner){ // ☰ rows: − above ＋, at the bottom beside the last row (Zaher 2026-12-14)
@@ -94,7 +94,7 @@ window.__aeqGrid = (function(){
     const head = document.createElement('div'); head.className = 'vgh';
     const title = {add: 'جمع وطرح رأسي', mul: 'ضرب رأسي', div: 'قسمة مطولة'}[g.kind];
     head.innerHTML = '<b>' + title + '</b><span class="vgb" title="' + TIP.cols + '"><button data-a="c-" title="− حذف العمود الأيسر">−</button><button data-a="c+" title="＋ عمود جديد يسارًا">＋</button></span>'
-      + '<button class="vgst" data-a="st" title="شطب الرقم المحدد (أو نقرتان أو /)"><s>٥</s></button><span class="vgcl" title="لون المربع المحدد · اسحب على عدة مربعات أو ⇧ نقرة لتلوينها معًا">' + COLS.map(([c, n]) => '<button data-a="col" data-c="' + c + '" title="' + n + '" style="--c:' + c + '"></button>').join('') + '</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+      + '<button class="vgst" data-a="st" title="شطب المربع المحدد (أو /)"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true"><rect x="5" y="4" width="12" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.4"/><path d="M5 15L17 4" fill="none" stroke="#fe00fe" stroke-width="1.6" stroke-linecap="round"/></svg></button><span class="vgcl" title="لون المربع المحدد · اسحب على عدة مربعات أو ⇧ نقرة لتلوينها معًا">' + COLS.map(([c, n]) => '<button data-a="col" data-c="' + c + '" title="' + n + '" style="--c:' + c + '"></button>').join('') + '</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head);
     const grid = document.createElement('div'); grid.className = 'vgg'; grid.dir = 'ltr';
     el.append(rowsCtl(grid));
@@ -153,8 +153,7 @@ window.__aeqGrid = (function(){
     if (v.includes('/')){ v = v.replace(/\//g, ''); arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); }
     v = i.classList.contains('carry') ? [...v].slice(-2).join('') : [...v].pop() || ''; v = v.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); i.value = v; arr[j].c = v; if (!v) arr[j].s = false, i.classList.remove('st');
     commit(); restruct(); if (v && e.inputType !== 'deleteContentBackward' && !(i.classList.contains('carry') && v.length < 2 && /^[١1]$/.test(v))) move(i.dataset.k, 0, 1); }); // a carry box waits after ١ (it may become ١٣) // the next digit goes in the box on the right (numbers are read left to right)
-  el.addEventListener('dblclick', e => { const i = e.target; if (!i.matches || !i.matches('input.vgc')) return; const arr = arrOf(i.dataset.k), j = +i.dataset.k.split(':')[1];
-    if (!arr[j].c) return; arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); commit(); restruct(); });
+  // a double click selects the digit as usual; striking is only the ⧄ button (Zaher 2026-12-14)
   el.addEventListener('keydown', e => { const i = e.target;
     if (G && G.kind === 'graph'){ if (e.key === 'Escape'){ e.preventDefault(); onClose && onClose(); } if (e.key === 'Enter' && /^it/.test(i.dataset.k || '')){ e.preventDefault(); G.items.splice(+i.dataset.k.slice(2) + 1, 0, {t: 'fn', v: ''}); commit(); renderGraph('it' + (+i.dataset.k.slice(2) + 1)); } return; }
     if (G && (G.kind === 'ladder' || G.kind === 'tree' || G.kind === 'ptree')){ if (e.key === 'Escape'){ e.preventDefault(); onClose && onClose(); return; }
