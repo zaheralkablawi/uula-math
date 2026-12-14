@@ -112,7 +112,7 @@ window.__aeqGrid = (function(){
     if (a === 'q') return g.q; if (a === 'num') return g.num; const cm = /^carry(\d*)$/.exec(a); if (cm) return g.carries[+(cm[1] || 0)]; if (a === 'res') return g.res;
     const m = /^([tb])(\d+)$/.exec(a); if (!m) return null; return (m[1] === 't' ? g.top : g.bot)[+m[2]].cells; }
   const restruct = () => { const g = G; if (!g || !g.carries || g.kind === 'div') return; const n = g.carries.length; if (levels(g) !== n) render(); }; // show / drop the carry row above
-  const commit = () => { if (onChange) onChange(G.kind === 'ladder' ? ladderCode(G) : G.kind === 'tree' ? treeCode(G) : toCode(G)); };
+  const commit = () => { if (onChange) onChange(G.kind === 'ladder' ? ladderCode(G) : G.kind === 'tree' ? treeCode(G) : G.kind === 'ptree' ? ptreeCode(G) : toCode(G)); };
   const keyAt = (k, dj) => { const [a, j] = k.split(':'); const nj = +j + dj; return nj >= 0 && nj < G.n ? a + ':' + nj : null; };
   function move(from, dr, dc){ const all = [...el.querySelectorAll('input.vgc')];
     const cur = el.querySelector('[data-k="' + from + '"]'); if (!cur) return;
@@ -121,6 +121,7 @@ window.__aeqGrid = (function(){
     if (ri < 0 || ri >= keys.length) return; const t = el.querySelector('[data-k="' + keys[ri] + ':' + from.split(':')[1] + '"]'); if (t){ t.focus(); t.select(); } }
 
   el.addEventListener('input', e => { const i = e.target; if (!i.dataset.k) return;
+    if (G.kind === 'ptree'){ const n = nodeAt(i.dataset.k.slice(2)); n[i.dataset.k[1] === 'e' ? 'e' : 'p'] = i.value.trim(); commit(); return; }
     if (G.kind === 'ladder' || G.kind === 'tree'){ const p = i.selectionStart; i.value = ar(i.value); i.setSelectionRange(p, p);
       if (G.kind === 'ladder'){ const m = /^l(\d+):(\d)$/.exec(i.dataset.k); G.rows[+m[1]][+m[2]] = i.value.trim(); } else nodeAt(i.dataset.k.slice(1)).v = i.value.trim();
       commit(); return; }
@@ -132,7 +133,9 @@ window.__aeqGrid = (function(){
   el.addEventListener('dblclick', e => { const i = e.target; if (!i.matches || !i.matches('input.vgc')) return; const arr = arrOf(i.dataset.k), j = +i.dataset.k.split(':')[1];
     if (!arr[j].c) return; arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); commit(); restruct(); });
   el.addEventListener('keydown', e => { const i = e.target;
-    if (G && (G.kind === 'ladder' || G.kind === 'tree')){ if (e.key === 'Escape'){ e.preventDefault(); onClose && onClose(); return; }
+    if (G && (G.kind === 'ladder' || G.kind === 'tree' || G.kind === 'ptree')){ if (e.key === 'Escape'){ e.preventDefault(); onClose && onClose(); return; }
+      if (G.kind === 'ladder' && i.dataset && i.dataset.k && e.key === 'Tab'){ const m = /^l(\d+):(\d)$/.exec(i.dataset.k); const t = m && el.querySelector('[data-k="l' + m[1] + ':' + (e.shiftKey ? 0 : 1) + '"]');
+        if (t && t !== i){ e.preventDefault(); t.focus(); t.select(); } return; } // number → its factor (the factor is drawn on the right)
       if (G.kind === 'ladder' && i.dataset && i.dataset.k && (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp')){ e.preventDefault(); const m = /^l(\d+):(\d)$/.exec(i.dataset.k);
         let r = +m[1] + (e.key === 'ArrowUp' ? -1 : 1); if (e.key === 'Enter' && r >= G.rows.length){ G.rows.push(['', '']); renderLadder('l' + r + ':0'); commit(); return; }
         const t = el.querySelector('[data-k="l' + r + ':' + m[2] + '"]'); if (t){ t.focus(); t.select(); } }
@@ -148,6 +151,10 @@ window.__aeqGrid = (function(){
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const g = G, a = b.dataset.a;
     if (a === 'x'){ onClose && onClose(); return; }
     if (g.kind === 'ladder'){ if (a === 'r+') g.rows.push(['', '']); if (a === 'r-' && g.rows.length > 1) g.rows.pop(); renderLadder(lastK); commit(); return; }
+    if (g.kind === 'ptree'){ const t = b.dataset.pt; if (t == null) return; const path = t.slice(1);
+      if (t[0] === '+'){ const n = path ? nodeAt(path) : g.root; n.k.push({e: '', p: '', k: []}); if (path && n.k.length === 1) n.k.push({e: '', p: '', k: []}); renderPtree('pp' + path + '.' + (n.k.length - (path && n.k.length === 2 ? 2 : 1))); }
+      else { const ix = path.split('.'), j = +ix.pop(), par = ix.join('.') ? nodeAt(ix.join('.')) : g.root; if (par === g.root && par.k.length < 2) return; par.k.splice(j, 1); renderPtree(par === g.root ? 'pp.0' : 'pp' + ix.join('.')); }
+      commit(); return; }
     if (g.kind === 'tree'){ const t = b.dataset.t; if (!t) return; const n = nodeAt(t.slice(1));
       if (t[0] === '+') n.k.push({v: '', k: []}, {v: '', k: []}); else n.k = []; renderTree(t[0] === '+' ? 'n' + (t.slice(1) ? t.slice(1) + '.' : '.') + (n.k.length - 2) : 'n' + t.slice(1)); commit(); return; }
     if (b.dataset.op){ const k = b.dataset.op, o = (k[0] === 't' ? g.top : g.bot)[+k.slice(1)];
@@ -179,10 +186,10 @@ window.__aeqGrid = (function(){
   const ar = v => v.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   function renderLadder(fk){ const g = G; el.innerHTML = '';
     const head = document.createElement('div'); head.className = 'vgh';
-    head.innerHTML = '<b>تحليل بالأعمدة</b><span class="vgtip">العدد يمينًا والعامل يسارًا</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+    head.innerHTML = '<b>تحليل بالأعمدة</b><span class="vgtip">العامل يمينًا والعدد يسارًا، مثل الرسم</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head); const box = document.createElement('div'); box.className = 'vgl'; el.append(rowsCtl(box));
     g.rows.forEach((r, i) => { const row = document.createElement('div'); row.className = 'vglr';
-      r.forEach((v, j) => { const inp = document.createElement('input'); inp.className = 'vgn ' + (j ? 'fac' : 'num'); inp.value = v; inp.dataset.k = 'l' + i + ':' + j; inp.dir = 'ltr'; inp.title = j ? 'العامل' : 'العدد'; row.append(inp); });
+      [1, 0].map(j => [r[j], j]).forEach(([v, j]) => { const inp = document.createElement('input'); inp.className = 'vgn ' + (j ? 'fac' : 'num'); inp.value = v; inp.dataset.k = 'l' + i + ':' + j; inp.dir = 'ltr'; inp.title = j ? 'العامل' : 'العدد'; row.append(inp); });
       box.append(row); });
     const f = fk && el.querySelector('[data-k="' + fk + '"]'); (f || el.querySelector('input')).focus(); }
   function renderTree(fk){ const g = G; el.innerHTML = '';
@@ -207,12 +214,46 @@ window.__aeqGrid = (function(){
       const p = w.querySelector(':scope > .vgtv > input').getBoundingClientRect(), x1 = p.left + p.width / 2 - o.left + sl, y1 = p.bottom - o.top + 3;
       kids.querySelectorAll(':scope > .vgtn > .vgtv > input').forEach(c => { const r = c.getBoundingClientRect(), x2 = r.left + r.width / 2 - o.left + sl, y2 = r.top - o.top - 3;
         const l = document.createElementNS(NS, 'line'); Object.entries({x1: x1 + Math.sign(x2 - x1) * 6, y1, x2, y2, stroke: '#1f3a52', 'stroke-width': 2, 'stroke-linecap': 'round', 'marker-end': 'url(#vgtA)'}).forEach(([k, v]) => l.setAttribute(k, v)); sv.append(l); }); }); }
+  // ---------- probability tree (شجرة.احتمالات): the tree as drawn, a box for each event and its probability (Zaher 2026-12-14) ----------
+  const EV = 'الحدث', PR = 'الاحتمال';
+  function ptreeFrom(body){ const L = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n/).map(x => x.trim()).filter(Boolean); let s, k;
+    const node = () => { while (s[k] === ' ') k++; let v = ''; while (k < s.length && !/[()*×∗]/.test(s[k])) v += s[k++];
+      const c = v.indexOf(':'), e = (c < 0 ? v : v.slice(0, c)).trim(), p = c < 0 ? '' : v.slice(c + 1).trim(); const n = {e: isHint(e) || e === EV ? '' : e, p: isHint(p) || p === PR ? '' : p, k: []};
+      while (s[k] === ' ') k++; if (s[k] === '('){ k++; for (;;){ n.k.push(node()); while (s[k] === ' ') k++; if (/[*×∗]/.test(s[k])){ k++; continue; } if (s[k] === ')') k++; break; } } return n; };
+    const root = {k: []}; for (const l of L){ s = l; k = 0; root.k.push(node()); }
+    if (!root.k.length) root.k.push({e: '', p: '', k: []}, {e: '', p: '', k: []});
+    return {kind: 'ptree', root}; }
+  const pnodeCode = n => (n.e || EV) + ' : ' + (n.p || PR) + (n.k.length ? ' (' + n.k.map(pnodeCode).join(' * ') + ')' : '');
+  const ptreeCode = g => '\n' + g.root.k.map(pnodeCode).join('\n') + '\n';
+  function renderPtree(fk){ const g = G; el.innerHTML = '';
+    const head = document.createElement('div'); head.className = 'vgh';
+    head.innerHTML = '<b>شجرة احتمالات</b><span class="vgtip">فوق: الاحتمال · تحت: الحدث · ＋ فرع جديد · − حذف</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+    el.append(head); const box = document.createElement('div'); box.className = 'vpt'; box.dir = 'rtl'; el.append(box);
+    const inp = (v, k, cls, t) => { const i = document.createElement('input'); i.className = 'vgn ' + cls; i.value = v; i.dataset.k = k; i.dir = 'rtl'; i.placeholder = t; i.title = t; return i; };
+    const make = (n, path) => { const w = document.createElement('div'); w.className = 'vptn';
+      const b = document.createElement('div'); b.className = 'vptb'; b.append(inp(n.p, 'pp' + path, 'pr', PR), inp(n.e, 'pe' + path, 'ev', EV));
+      const bt = document.createElement('span'); bt.className = 'vgtb';
+      bt.innerHTML = '<button data-pt="+' + path + '" title="＋ فرع من هذا الحدث">＋</button><button data-pt="-' + path + '" title="− حذف هذا الفرع">−</button>'; b.append(bt); w.append(b);
+      if (n.k.length){ const kids = document.createElement('div'); kids.className = 'vptk'; n.k.forEach((c, i) => kids.append(make(c, path + '.' + i))); w.append(kids); }
+      return w; };
+    const top = document.createElement('div'); top.className = 'vptn root';
+    const dot = document.createElement('div'); dot.className = 'vptb'; dot.innerHTML = '<span class="vptdot"></span><span class="vgtb"><button data-pt="+" title="＋ فرع جديد">＋</button></span>'; top.append(dot);
+    const kids = document.createElement('div'); kids.className = 'vptk'; g.root.k.forEach((c, i) => kids.append(make(c, '.' + i))); top.append(kids); box.append(top);
+    ptreeLines(box);
+    const f = fk && el.querySelector('[data-k="' + fk + '"]'); (f || el.querySelector('input')).focus(); }
+  function ptreeLines(box){ const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'); sv.setAttribute('class', 'vgtl'); box.prepend(sv);
+    const o = box.getBoundingClientRect(), sl = box.scrollLeft; sv.setAttribute('width', box.scrollWidth); sv.setAttribute('height', box.scrollHeight);
+    box.querySelectorAll('.vptn').forEach(w => { const kids = w.querySelector(':scope > .vptk'); if (!kids) return;
+      const a = (w.querySelector(':scope > .vptb > .ev') || w.querySelector(':scope > .vptb > .vptdot')).getBoundingClientRect(), x1 = a.left - o.left + sl - 2, y1 = a.top + a.height / 2 - o.top;
+      kids.querySelectorAll(':scope > .vptn > .vptb > .ev').forEach(c => { const r = c.getBoundingClientRect();
+        const l = document.createElementNS(NS, 'line'); Object.entries({x1, y1, x2: r.right - o.left + sl + 2, y2: r.top + r.height / 2 - o.top, stroke: '#1f3a52', 'stroke-width': 2, 'stroke-linecap': 'round'}).forEach(([k, v]) => l.setAttribute(k, v)); sv.append(l); }); }); }
   const nodeAt = path => { let n = G.root; for (const i of path.split('.').filter(x => x !== '')) n = n.k[+i]; return n; };
   return {
-    el, kindOf: cmd => /^تحليل\.ر/.test(cmd) ? 'ladder' : /^تحليل\.شجرة/.test(cmd) ? 'tree' : /^عمودي/.test(cmd) ? 'add' : /^ضرب/.test(cmd) ? 'mul' : /^قسمة/.test(cmd) ? 'div' : null,
+    el, kindOf: cmd => /^تحليل\.ر/.test(cmd) ? 'ladder' : /^شجرة\.احتمالات/.test(cmd) ? 'ptree' : /^تحليل\.شجرة/.test(cmd) ? 'tree' : /^عمودي/.test(cmd) ? 'add' : /^ضرب/.test(cmd) ? 'mul' : /^قسمة/.test(cmd) ? 'div' : null,
     open(kind, body, row, change, close){ lastK = null; onChange = change; onClose = close; el.hidden = false;
       if (kind === 'ladder'){ G = ladderFrom(body); renderLadder('l' + Math.max(0, Math.min(row || 0, G.rows.length - 1)) + ':0'); return; }
       if (kind === 'tree'){ G = treeFrom(body); renderTree('n'); return; }
+      if (kind === 'ptree'){ G = ptreeFrom(body); renderPtree('pp.0'); return; }
       G = fromCode(kind, body); render(kind === 'div' ? 'num:0' : 't0:0'); },
     close(){ el.hidden = true; G = null; },
     get open_(){ return !!G; }, toCode: () => G && toCode(G), fromCode, model: () => G

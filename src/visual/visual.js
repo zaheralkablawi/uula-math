@@ -333,8 +333,8 @@
     const up = () => { document.removeEventListener('pointermove', mv); grip.classList.remove('on'); localStorage.setItem(H_KEY, Math.round(box.getBoundingClientRect().height)); setH(+localStorage.getItem(H_KEY)); src.focus(); };
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up, {once: true}); });
   grip.addEventListener('dblclick', () => { localStorage.removeItem(H_KEY); setH(0); });
-  function rcSync(){ if (grip.previousElementSibling !== box) box.after(grip); const show = on && document.activeElement === src && !B; const G0 = show ? gridAt(src.value, src.selectionStart) : null;
-    rc.hidden = !G0; if (G0){ rc.querySelector('.vrcc').hidden = G0.cmd === 'نظام'; if (rc.previousElementSibling !== grip) grip.after(rc); } }
+  function rcSync(){ if (src.nextElementSibling !== grip) src.after(grip); if (grip.nextElementSibling !== rc) grip.after(rc); /* after the (hidden) writing code, so right under the box */ const show = on && document.activeElement === src && !B; const G0 = show ? gridAt(src.value, src.selectionStart) : null;
+    rc.hidden = !G0; if (G0){ rc.querySelector('.vrcc').hidden = G0.cmd === 'نظام'; } }
   rc.addEventListener('mousedown', e => e.preventDefault());
   rc.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const G0 = gridAt(src.value, src.selectionStart); if (!G0) return;
     const {rows, r, c} = cellsOf(src.value.slice(G0.b0, G0.b1), G0.b0, src.selectionStart), hint = G0.cmd === 'نظام' ? 'اكتب.هنا' : 'عدد';
