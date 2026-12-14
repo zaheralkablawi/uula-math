@@ -77,6 +77,10 @@ body.vis-on #status:empty{display:none}
 #visGrid .vgst s{text-decoration-color:#e0189a;text-decoration-thickness:2px}
 #visRC{display:flex;gap:10px;justify-content:flex-start;align-items:center;margin:4px 0 2px;font-size:.78rem;color:#2e5f80}
 #visRC[hidden],#visRC .vrcg[hidden]{display:none}
+#visRC .vrcv{display:contents}
+#visRC .vrcv[hidden]{display:none}
+#visRC .vrcv button{width:auto;min-width:24px;white-space:nowrap;padding:0 6px;font-size:.8rem}
+#visRC .vrcv button.on{background:#1f71de;color:#fff;border-color:#1f71de}
 #visRC .vrck button{width:auto;padding:0 6px;font-size:.8rem}
 #visRC .vrck button.on{background:#1f71de;color:#fff;border-color:#1f71de}
 #visRC .vrcst button{width:auto;padding:0 6px;font-size:.8rem}

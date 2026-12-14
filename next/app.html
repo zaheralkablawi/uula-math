@@ -82,6 +82,10 @@ body.vis-on #status:empty{display:none}
 #visGrid .vgst s{text-decoration-color:#e0189a;text-decoration-thickness:2px}
 #visRC{display:flex;gap:10px;justify-content:flex-start;align-items:center;margin:4px 0 2px;font-size:.78rem;color:#2e5f80}
 #visRC[hidden],#visRC .vrcg[hidden]{display:none}
+#visRC .vrcv{display:contents}
+#visRC .vrcv[hidden]{display:none}
+#visRC .vrcv button{width:auto;min-width:24px;white-space:nowrap;padding:0 6px;font-size:.8rem}
+#visRC .vrcv button.on{background:#1f71de;color:#fff;border-color:#1f71de}
 #visRC .vrck button{width:auto;padding:0 6px;font-size:.8rem}
 #visRC .vrck button.on{background:#1f71de;color:#fff;border-color:#1f71de}
 #visRC .vrcst button{width:auto;padding:0 6px;font-size:.8rem}
@@ -624,7 +628,7 @@ function LG(ch){ const c=MATHLETTER[ch]; if (c==null) return ch; if (LG_KEEP.has
 const MIRROR = {'<':'>','>':'<','≤':'≥','≥':'≤','∈':'∋','∋':'∈','∉':'∌','⊂':'⊃','⊃':'⊂','⊆':'⊇','⊇':'⊆','⊄':'⊅','⊅':'⊄','⊈':'⊉','⊉':'⊈','∌':'∉','(':')',')':'(','[':']',']':'[','«':'»','»':'«'};
 const CMD_RENAME = [["شبكةموجبةخالية", "شبكة.موجبة.خالية"], ["شبكةموجبةفارغة", "شبكة.موجبة.فارغة"], ["خطأعدادفارغ", "خط.أعداد.فارغ"], ["توافيقأقواس", "توافيق.أقواس"], ["جدولداخلي", "جدول.داخلي"], ["جدولعنوان", "جدول.عنوان"], ["دائرةملونة", "دائرة.ملونة"], ["شبكةمرقمة", "شبكة.مرقمة"], ["شبكةموجبة", "شبكة.موجبة"], ["شبكةخالية", "شبكة.خالية"], ["جدولقيم", "جدول.قيم"], ["خطأعداد", "خط.أعداد"], ["شطبتحت", "شطب.تحت"]]; // old one-word names -> dotted names (old names still work)
 const renameCmds = s => typeof s==='string' ? CMD_RENAME.reduce((t,[a,b])=>t.split(a).join(b), s) : s;
-const CMDS = [['بخط','lfont'],['مسافة','space'],['حاصرة.فوق','brt'],['حاصرة.تحت','brb'],['حاصرة.يمين','brr'],['حاصرة.يسار','brl'],['حاصرة','brt'],['سهم.يمين','xarrr'],['سهم','xarr'],['ضرب.رأسي','vmul'],['محاور.موجبة.خالية','axespx'],['محاور.موجبة','axesp'],['محاور.خالية','axesx'],['محاور','axes'],['ترتيب','arr'],['فوق','over'],['تسطير','under'],['مربع','box'],['مصفوفة','mat'],['جدولداخلي','tbli'],['جدولعنوان','tblh'],['جدولقيم','tblv'],['جدول','tbl'],['دائرةملونة','circf'],['دائرة','circ'],['شبكةمرقمة','planen'],['شبكةموجبةخالية','planepx'],['شبكةخالية','planex'],['شبكةموجبةفارغة','planep0'],['شبكةموجبة','planep'],['خطأعدادفارغ','nline0'],['خطأعداد','nline'],['شبكة','plane'],['محدد','det'],['نظام','sys'],['قواعد','cases'],['قسمة','ldiv'],['عمودي','vert'],['شطب','strike'],['شطبتحت','strikeb'],['لون','color'],['رمز','mathify'],['نص','plain'],['حجم','size'],['سماكة','wt'],['زاوية','angle'],['نها','lim'],['مجموع','sum'],['تكامل','int'],['توافيقأقواس','binom'],['توافيق','comb'],['تباديل','perm'],['مثلث','triu'],['مستقيم','line'],['قوس','arc'],['متجه','vec'],['جذر','root'],['كسر','frac'],['مطلق','abs'],['خط','bar'],['\\sqrt','root'],['\\frac','frac'],['\\overline','bar'],['\\abs','abs']];
+const CMDS = [['بخط','lfont'],['مسافة','space'],['حاصرة.فوق','brt'],['حاصرة.تحت','brb'],['حاصرة.يمين','brr'],['حاصرة.يسار','brl'],['حاصرة','brt'],['سهم.يمين.تحت','xarrrb'],['سهم.تحت','xarrb'],['سهم.يمين','xarrr'],['سهم','xarr'],['مستقيم.تحت','lineb'],['متجه.يمين.تحت','vecrb'],['متجه.يمين','vecr'],['متجه.تحت','vecb'],['قوس.تحت','arcb'],['زاوية.تحت','angleb'],['مثلث.تحت','trid'],['ضرب.رأسي','vmul'],['محاور.موجبة.خالية','axespx'],['محاور.موجبة','axesp'],['محاور.خالية','axesx'],['محاور','axes'],['ترتيب','arr'],['فوق','over'],['تسطير','under'],['مربع','box'],['مصفوفة','mat'],['جدولداخلي','tbli'],['جدولعنوان','tblh'],['جدولقيم','tblv'],['جدول','tbl'],['دائرةملونة','circf'],['دائرة','circ'],['شبكةمرقمة','planen'],['شبكةموجبةخالية','planepx'],['شبكةخالية','planex'],['شبكةموجبةفارغة','planep0'],['شبكةموجبة','planep'],['خطأعدادفارغ','nline0'],['خطأعداد','nline'],['شبكة','plane'],['محدد','det'],['نظام','sys'],['قواعد','cases'],['قسمة','ldiv'],['عمودي','vert'],['شطب','strike'],['شطبتحت','strikeb'],['لون','color'],['رمز','mathify'],['نص','plain'],['حجم','size'],['سماكة','wt'],['زاوية','angle'],['نها','lim'],['مجموع','sum'],['تكامل','int'],['توافيقأقواس','binom'],['توافيق','comb'],['تباديل','perm'],['مثلث','triu'],['مستقيم','line'],['قوس','arc'],['متجه','vec'],['جذر','root'],['كسر','frac'],['مطلق','abs'],['خط','bar'],['\\sqrt','root'],['\\frac','frac'],['\\overline','bar'],['\\abs','abs']];
 for (const [a,b] of CMD_RENAME){ const t=CMDS.find(x=>x[0]===a)[1]; CMDS.unshift([b,t]); }
 CMDS.push(['ق','comb'],['ل','perm']); // short forms: ق{ن}{ر} = توافيق ، ل{ن}{ر} = تباديل (only when { follows right away)
 
@@ -865,6 +869,7 @@ class P {
           if (t==='bar') return {t:'bar',c:this.group()};
           if (t==='under') return {t:'under',c:this.group()};
           if (t==='line'||t==='vec'||t==='arc') return {t:'deco',kind:t,c:this.group()};
+          if (/^(line|vec|arc)(r?b|r)$/.test(t)){ const m=/^(line|vec|arc)(r?)(b?)$/.exec(t); return {t:'deco',kind:m[1],right:!!m[2],below:!!m[3],c:this.group()}; } // marks below / arrow to the right (2026-12-14)
           if (t==='triu'||t==='trid') return {t:'tri',below:t==='trid',c:this.group()};
           const opt = () => this.peek()==='{' ? this.group() : null;
           if (t==='over'){ const c=this.group(); return {t:'strike',noline:true,c,r:opt()}; } // small number above, no strike line
@@ -923,10 +928,10 @@ class P {
             const a=int(this.raw()); const b=this.peek()==='{' ? int(this.raw()) : null;
             let lo, hi; if (b===null){ const m=Math.abs(a ?? 5) || 5; lo=-m; hi=m; } else { lo=Math.min(a??0,b); hi=Math.max(a??0,b); if (lo===hi) hi=lo+1; }
             return {t:'nline',lo,hi,num:t==='nline'}; }
-          if (t==='xarr'||t==='xarrr') return {t:'xarr',right:t==='xarrr',c:this.group()};
+          if (/^xarrr?b?$/.test(t)) return {t:'xarr',right:/^xarrr/.test(t),under:/b$/.test(t),c:this.group()};
           if (t==='space'){ const v=parseFloat(toLatinDigits(this.raw()).replace(/[٫،,]/g,'.')); return {t:'space', n: isFinite(v) ? Math.max(0, Math.min(v, 30)) : 0.5}; } // an empty gap, in cm: مسافة{٢} = 2 cm
           if (/^br[tblr]$/.test(t)){ const c=this.group(); this.ws&&this.ws(); const l=this.peek()==='{' ? this.group() : []; return {t:'brace', side:t[2], c, l}; } // a curly brace over/under/beside, with its writing
-          if (t==='angle') return {t:'angle',c:this.group()};
+          if (t==='angle'||t==='angleb') return {t:'angle',below:t==='angleb',c:this.group()};
           if (t==='box') return {t:'box',c:this.group()};
           if (t==='lim') return {t:'lim',c:this.group()};
           if (t==='sum'||t==='int'){ const lo=this.group(); return {t:'big',kind:t,lo,up:opt()}; }
@@ -1261,16 +1266,18 @@ function barBox(n, sz){
 function decoBox(n, sz){
   const b=rowBox(n.c, sz), t=lw(sz), gap=sz*.12, hh=sz*.11, hl=sz*.17, ext=sz*.05;
   const w=Math.max(b.w, sz*.6)+2*ext;
-  return { w, a:b.a+gap+2*hh+t, d:b.d, draw(g,x,y){
+  const mh=gap+2*hh+t, M=n.below?-1:1; // below: the same mark mirrored under the letters
+  return { w, a:n.below?b.a:b.a+mh, d:n.below?b.d+mh:b.d, draw(g,x,y){
     b.draw(g, x+(w-b.w)/2, y);
-    const ly=y-b.a-gap-hh-t/2, x0=x+ext*.4, x1=x+w-ext*.4;
+    const ly=n.below?y+b.d+gap+hh+t/2:y-b.a-gap-hh-t/2; let x0=x+ext*.4, x1=x+w-ext*.4;
+    if (n.right){ const q=x0; x0=x1; x1=q; } // the arrow points right: draw it mirrored
     g.save(); g.lineWidth=t; g.lineCap='round'; g.lineJoin='round'; g.strokeStyle=g.fillStyle;
     const chevron=(xt,dir)=>{ g.beginPath(); g.moveTo(xt+dir*hl, ly-hh); g.lineTo(xt, ly); g.lineTo(xt+dir*hl, ly+hh); g.stroke(); };
     if (n.kind==='arc'){
-      const h=hh*1.9; g.beginPath(); g.moveTo(x0, ly+hh); g.quadraticCurveTo((x0+x1)/2, ly+hh-2*h, x1, ly+hh); g.stroke();
-    } else if (n.kind==='vec'){
-      g.beginPath(); g.moveTo(x0+hl*.7, ly); g.lineTo(x1, ly); g.stroke();
-      g.beginPath(); g.moveTo(x0, ly); g.lineTo(x0+hl*1.15, ly-hh*1.1); g.lineTo(x0+hl*1.15, ly+hh*1.1); g.closePath(); g.fill();
+      const h=hh*1.9; g.beginPath(); g.moveTo(x0, ly+M*hh); g.quadraticCurveTo((x0+x1)/2, ly+M*(hh-2*h), x1, ly+M*hh); g.stroke();
+    } else if (n.kind==='vec'){ const D=n.right?-1:1;
+      g.beginPath(); g.moveTo(x0+D*hl*.7, ly); g.lineTo(x1, ly); g.stroke();
+      g.beginPath(); g.moveTo(x0, ly); g.lineTo(x0+D*hl*1.15, ly-hh*1.1); g.lineTo(x0+D*hl*1.15, ly+hh*1.1); g.closePath(); g.fill();
     } else {
       g.beginPath(); g.moveTo(x0, ly); g.lineTo(x1, ly); g.stroke();
       chevron(x0, 1); if (n.kind==='line') chevron(x1, -1);
@@ -1827,6 +1834,10 @@ function braceBox(n, sz){ // حاصرة.فوق/تحت/يمين/يسار{…}{ا�
 }
 function xarrBox(n, sz){ // سهم{…}: an arrow (← or →) that stretches under its writing
   const c=rowBox(n.c, sz*.8), t=lw(sz), ah=sz*.22, pad=sz*.25, W=Math.max(c.w+pad*2, sz*1.6), ax=AXIS(sz), gap=sz*.12;
+  if (n.under) return { w:W+sz*.1, a:ax+ah*.6+t, d:Math.max(0,gap+t+c.a+c.d-ax), draw(g,x,y){ // the writing under the arrow
+    const ly=y-ax, xs=x+sz*.05, xe=xs+W;
+    stroke(g,t,()=>{ g.moveTo(xs,ly); g.lineTo(xe,ly); if (n.right){ g.moveTo(xe-ah,ly-ah*.6); g.lineTo(xe,ly); g.lineTo(xe-ah,ly+ah*.6); } else { g.moveTo(xs+ah,ly-ah*.6); g.lineTo(xs,ly); g.lineTo(xs+ah,ly+ah*.6); } });
+    c.draw(g, xs+(W-c.w)/2, ly+gap+t+c.a); } };
   return { w:W+sz*.1, a:ax+gap+c.d+c.a+t, d:Math.max(0,ah*.6-ax+t), draw(g,x,y){
     const ly=y-ax, xs=x+sz*.05, xe=xs+W;
     stroke(g,t,()=>{ g.moveTo(xs,ly); g.lineTo(xe,ly); if (n.right){ g.moveTo(xe-ah,ly-ah*.6); g.lineTo(xe,ly); g.lineTo(xe-ah,ly+ah*.6); } else { g.moveTo(xs+ah,ly-ah*.6); g.lineTo(xs,ly); g.lineTo(xs+ah,ly+ah*.6); } });
@@ -1865,10 +1876,11 @@ function primeBox(n, sz){ // mirrored primes at the top-left of the letter
 function angleBox(n, sz){ // wide hat ^ over the angle's letters
   const b=rowBox(n.c, sz), t=lw(sz), gap=sz*.1, h=sz*.24;
   const w=Math.max(b.w, sz*.5);
-  return { w, a:b.a+gap+h+t, d:b.d, draw(g,x,y){
+  const B=n.below;
+  return { w, a:B?b.a:b.a+gap+h+t, d:B?b.d+gap+h+t:b.d, draw(g,x,y){
     b.draw(g, x+(w-b.w)/2, y);
-    const base=y-b.a-gap, x0=x+sz*.04, x1=x+w-sz*.04;
-    stroke(g,t,()=>{ g.moveTo(x0, base); g.lineTo((x0+x1)/2, base-h); g.lineTo(x1, base); });
+    const base=B?y+b.d+gap:y-b.a-gap, x0=x+sz*.04, x1=x+w-sz*.04;
+    stroke(g,t,()=>{ g.moveTo(x0, base); g.lineTo((x0+x1)/2, B?base+h:base-h); g.lineTo(x1, base); });
   }};
 }
 function boxBox(n, sz){ // frame around a final answer
@@ -5389,9 +5401,9 @@ window.__aeqGrid = (function(){
     const up = () => { document.removeEventListener('pointermove', mv); grip.classList.remove('on'); localStorage.setItem(H_KEY, Math.round(box.getBoundingClientRect().height)); setH(+localStorage.getItem(H_KEY)); src.focus(); };
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up, {once: true}); });
   grip.addEventListener('dblclick', () => { localStorage.removeItem(H_KEY); setH(0); });
-  function rcSync(){ if (src.nextElementSibling !== grip) src.after(grip); if (grip.nextElementSibling !== rc) grip.after(rc); /* after the (hidden) writing code, so right under the box */ const show = on && document.activeElement === src && !B; const G0 = show ? gridAt(src.value, src.selectionStart) : null;
+  let rcSync = function(){ if (src.nextElementSibling !== grip) src.after(grip); if (grip.nextElementSibling !== rc) grip.after(rc); /* after the (hidden) writing code, so right under the box */ const show = on && document.activeElement === src && !B; const G0 = show ? gridAt(src.value, src.selectionStart) : null;
     const S0 = show ? strikeAt(src.value, src.selectionStart) : null; rc.hidden = !G0 && !S0; stb.hidden = !S0;
-    rc.querySelectorAll('.vrcg:not(.vrcst)').forEach(x => x.hidden = !G0); if (!G0) rc.querySelector('.vrco').hidden = true;
+    rc.querySelectorAll(':scope > .vrcg:not(.vrcst)').forEach(x => x.hidden = !G0); if (!G0) rc.querySelector('.vrco').hidden = true;
     if (S0){ stb.querySelector('[data-st="up"]').classList.toggle('on', !S0.below); stb.querySelector('[data-st="dn"]').classList.toggle('on', S0.below); }
     if (G0){ const mk = rc.querySelector('.vrck'); mk.hidden = !/^(مصفوفة|محدد|ترتيب)$/.test(G0.cmd); mk.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.mk === G0.cmd)); const isT = /^جدول/.test(G0.cmd), o = rc.querySelector('.vrco'); o.hidden = !isT;
       if (isT){ const f = tflags(G0.cmd); o.querySelectorAll('input').forEach(c => c.checked = f[c.dataset.tf]); } } }
@@ -5442,10 +5454,37 @@ window.__aeqGrid = (function(){
     const nm = b.dataset.st === 'dn' ? 'شطب.تحت' : 'شطب', d = nm.length - S0.n; if (!d) return;
     src.focus(); src.setRangeText(nm, S0.s, S0.s + S0.n, 'preserve'); src.setSelectionRange(p + d, q + d); src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
 
+  // one mark tool, one arrow-with-writing tool, one brace tool (Zaher 2026-12-14): the kind and the place are buttons under the box
+  const FAM = [
+    {k: 'mark', rows: [['النوع', [['bar', 'خط', '―'], ['line', 'مستقيم', '↔'], ['vl', 'سهم ←', '←'], ['vr', 'سهم →', '→'], ['arc', 'قوس', '⌒'], ['ang', 'زاوية', '^'], ['tri', 'مثلث', '△']]], ['المكان', [['up', 'فوق', '↑ فوق'], ['dn', 'تحت', '↓ تحت']]]],
+      names: {'bar,up': 'خط', 'bar,dn': 'تسطير', 'line,up': 'مستقيم', 'line,dn': 'مستقيم.تحت', 'vl,up': 'متجه', 'vl,dn': 'متجه.تحت', 'vr,up': 'متجه.يمين', 'vr,dn': 'متجه.يمين.تحت',
+        'arc,up': 'قوس', 'arc,dn': 'قوس.تحت', 'ang,up': 'زاوية', 'ang,dn': 'زاوية.تحت', 'tri,up': 'مثلث', 'tri,dn': 'مثلث.تحت'}},
+    {k: 'xarr', rows: [['السهم', [['l', 'لليسار', '←'], ['r', 'لليمين', '→']]], ['الكتابة', [['up', 'فوق السهم', '↑ فوق'], ['dn', 'تحت السهم', '↓ تحت']]]],
+      names: {'l,up': 'سهم', 'l,dn': 'سهم.تحت', 'r,up': 'سهم.يمين', 'r,dn': 'سهم.يمين.تحت'}},
+    {k: 'brace', rows: [['الحاصرة', [['t', 'فوق', '↑ فوق'], ['b', 'تحت', '↓ تحت'], ['r', 'يمين', '→ يمين'], ['l', 'يسار', '← يسار']]]],
+      names: {'t': 'حاصرة.فوق', 'b': 'حاصرة.تحت', 'r': 'حاصرة.يمين', 'l': 'حاصرة.يسار'}, alias: {'حاصرة': 't'}}];
+  FAM.forEach(f => { f.of = {}; for (const [key, nm] of Object.entries(f.names)) f.of[nm] = key.split(','); for (const [nm, key] of Object.entries(f.alias || {})) f.of[nm] = key.split(','); });
+  const VNAMES = FAM.flatMap(f => Object.keys(f.of)).sort((x, y) => y.length - x.length);
+  const VRE = new RegExp('(' + VNAMES.map(x => x.replace(/\./g, '\\.')).join('|') + ')\\{', 'g');
+  function varAt(v, p){ VRE.lastIndex = 0; let m, out = null;
+    while ((m = VRE.exec(v))){ if (/[ء-ي.]/.test(v[m.index - 1] || '')) continue; let d = 0, k = m.index + m[1].length;
+      for (let n = 0; k < v.length; k++){ if (v[k] === '{') d++; else if (v[k] === '}' && --d === 0){ if (++n === 2 || v[k + 1] !== '{') break; } }
+      if (p > m.index && p <= k && (!out || m.index > out.s)) out = {s: m.index, name: m[1], f: FAM.find(f => f.of[m[1]])}; }
+    return out; }
+  const vb = document.createElement('span'); vb.className = 'vrcv'; rc.appendChild(vb); let vbKey = '';
+  function vbSync(V0){ vb.hidden = !V0; if (!V0) return; const cur = V0.f.of[V0.name];
+    if (vbKey !== V0.f.k){ vbKey = V0.f.k; vb.innerHTML = V0.f.rows.map((r, i) => '<span class="vrcg"><b>' + r[0] + '</b>' + r[1].map(([k, t, l]) => '<button data-vi="' + i + '" data-vk="' + k + '" title="' + t + '">' + l + '</button>').join('') + '</span>').join(''); }
+    vb.querySelectorAll('button').forEach(b => b.classList.toggle('on', cur[+b.dataset.vi] === b.dataset.vk)); }
+  vb.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const p = src.selectionStart, q = src.selectionEnd, V0 = varAt(src.value, p); if (!V0) return;
+    const key = V0.f.of[V0.name].slice(); key[+b.dataset.vi] = b.dataset.vk; const nm = V0.f.names[key.join(',')]; if (!nm || nm === V0.name) return; const d = nm.length - V0.name.length;
+    src.focus(); src.setRangeText(nm, V0.s, V0.s + V0.name.length, 'preserve'); src.setSelectionRange(p + d, q + d); src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
+  const rcSync0 = rcSync; rcSync = function(){ rcSync0(); const show = on && document.activeElement === src && !B, V0 = show ? varAt(src.value, src.selectionStart) : null; vbSync(V0); if (V0) rc.hidden = false; };
+  for (const [v, t] of [['خط{|}', 'علامة فوق الحروف أو تحتها: خط، مستقيم، سهم، قوس، زاوية، مثلث (النوع والمكان تحت المربع)'], ['سهم{|}', 'سهم بكتابة: الاتجاه ومكان الكتابة تحت المربع'], ['حاصرة.فوق{|}{}', 'حاصرة بكتابة: المكان فوق، تحت، يمين، يسار (تحت المربع)']])
+    document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => { x.title = t; x.dataset.tip = t; });
   (function rcTick(){ rcSync(); requestAnimationFrame(rcTick); })();
 
   // one graph tool (Zaher 2026-12-14): the other graph buttons open the same editor, so they are hidden here
-  for (const v of ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}', 'محدد{| & ; & }', 'ترتيب{| & & ; & & ; & & }', 'قواعد{| & ; & }']) document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => x.classList.add('vis-merged'));
+  for (const v of ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}', 'محدد{| & ; & }', 'ترتيب{| & & ; & & ; & & }', 'قواعد{| & ; & }', 'تسطير{|}', 'مستقيم{|}', 'متجه{|}', 'قوس{|}', 'مثلث{|}', 'زاوية{|}', 'سهم.يمين{|}', 'حاصرة.تحت{|}{}', 'حاصرة.يمين{|}{}', 'حاصرة.يسار{|}{}']) document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => x.classList.add('vis-merged'));
 
   // ---------- start ----------
   document.body.classList.toggle('vis-on', on); setMode(on);

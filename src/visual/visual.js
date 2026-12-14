@@ -348,9 +348,9 @@
     const up = () => { document.removeEventListener('pointermove', mv); grip.classList.remove('on'); localStorage.setItem(H_KEY, Math.round(box.getBoundingClientRect().height)); setH(+localStorage.getItem(H_KEY)); src.focus(); };
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up, {once: true}); });
   grip.addEventListener('dblclick', () => { localStorage.removeItem(H_KEY); setH(0); });
-  function rcSync(){ if (src.nextElementSibling !== grip) src.after(grip); if (grip.nextElementSibling !== rc) grip.after(rc); /* after the (hidden) writing code, so right under the box */ const show = on && document.activeElement === src && !B; const G0 = show ? gridAt(src.value, src.selectionStart) : null;
+  let rcSync = function(){ if (src.nextElementSibling !== grip) src.after(grip); if (grip.nextElementSibling !== rc) grip.after(rc); /* after the (hidden) writing code, so right under the box */ const show = on && document.activeElement === src && !B; const G0 = show ? gridAt(src.value, src.selectionStart) : null;
     const S0 = show ? strikeAt(src.value, src.selectionStart) : null; rc.hidden = !G0 && !S0; stb.hidden = !S0;
-    rc.querySelectorAll('.vrcg:not(.vrcst)').forEach(x => x.hidden = !G0); if (!G0) rc.querySelector('.vrco').hidden = true;
+    rc.querySelectorAll(':scope > .vrcg:not(.vrcst)').forEach(x => x.hidden = !G0); if (!G0) rc.querySelector('.vrco').hidden = true;
     if (S0){ stb.querySelector('[data-st="up"]').classList.toggle('on', !S0.below); stb.querySelector('[data-st="dn"]').classList.toggle('on', S0.below); }
     if (G0){ const mk = rc.querySelector('.vrck'); mk.hidden = !/^(مصفوفة|محدد|ترتيب)$/.test(G0.cmd); mk.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.mk === G0.cmd)); const isT = /^جدول/.test(G0.cmd), o = rc.querySelector('.vrco'); o.hidden = !isT;
       if (isT){ const f = tflags(G0.cmd); o.querySelectorAll('input').forEach(c => c.checked = f[c.dataset.tf]); } } }
@@ -401,10 +401,37 @@
     const nm = b.dataset.st === 'dn' ? 'شطب.تحت' : 'شطب', d = nm.length - S0.n; if (!d) return;
     src.focus(); src.setRangeText(nm, S0.s, S0.s + S0.n, 'preserve'); src.setSelectionRange(p + d, q + d); src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
 
+  // one mark tool, one arrow-with-writing tool, one brace tool (Zaher 2026-12-14): the kind and the place are buttons under the box
+  const FAM = [
+    {k: 'mark', rows: [['النوع', [['bar', 'خط', '―'], ['line', 'مستقيم', '↔'], ['vl', 'سهم ←', '←'], ['vr', 'سهم →', '→'], ['arc', 'قوس', '⌒'], ['ang', 'زاوية', '^'], ['tri', 'مثلث', '△']]], ['المكان', [['up', 'فوق', '↑ فوق'], ['dn', 'تحت', '↓ تحت']]]],
+      names: {'bar,up': 'خط', 'bar,dn': 'تسطير', 'line,up': 'مستقيم', 'line,dn': 'مستقيم.تحت', 'vl,up': 'متجه', 'vl,dn': 'متجه.تحت', 'vr,up': 'متجه.يمين', 'vr,dn': 'متجه.يمين.تحت',
+        'arc,up': 'قوس', 'arc,dn': 'قوس.تحت', 'ang,up': 'زاوية', 'ang,dn': 'زاوية.تحت', 'tri,up': 'مثلث', 'tri,dn': 'مثلث.تحت'}},
+    {k: 'xarr', rows: [['السهم', [['l', 'لليسار', '←'], ['r', 'لليمين', '→']]], ['الكتابة', [['up', 'فوق السهم', '↑ فوق'], ['dn', 'تحت السهم', '↓ تحت']]]],
+      names: {'l,up': 'سهم', 'l,dn': 'سهم.تحت', 'r,up': 'سهم.يمين', 'r,dn': 'سهم.يمين.تحت'}},
+    {k: 'brace', rows: [['الحاصرة', [['t', 'فوق', '↑ فوق'], ['b', 'تحت', '↓ تحت'], ['r', 'يمين', '→ يمين'], ['l', 'يسار', '← يسار']]]],
+      names: {'t': 'حاصرة.فوق', 'b': 'حاصرة.تحت', 'r': 'حاصرة.يمين', 'l': 'حاصرة.يسار'}, alias: {'حاصرة': 't'}}];
+  FAM.forEach(f => { f.of = {}; for (const [key, nm] of Object.entries(f.names)) f.of[nm] = key.split(','); for (const [nm, key] of Object.entries(f.alias || {})) f.of[nm] = key.split(','); });
+  const VNAMES = FAM.flatMap(f => Object.keys(f.of)).sort((x, y) => y.length - x.length);
+  const VRE = new RegExp('(' + VNAMES.map(x => x.replace(/\./g, '\\.')).join('|') + ')\\{', 'g');
+  function varAt(v, p){ VRE.lastIndex = 0; let m, out = null;
+    while ((m = VRE.exec(v))){ if (/[ء-ي.]/.test(v[m.index - 1] || '')) continue; let d = 0, k = m.index + m[1].length;
+      for (let n = 0; k < v.length; k++){ if (v[k] === '{') d++; else if (v[k] === '}' && --d === 0){ if (++n === 2 || v[k + 1] !== '{') break; } }
+      if (p > m.index && p <= k && (!out || m.index > out.s)) out = {s: m.index, name: m[1], f: FAM.find(f => f.of[m[1]])}; }
+    return out; }
+  const vb = document.createElement('span'); vb.className = 'vrcv'; rc.appendChild(vb); let vbKey = '';
+  function vbSync(V0){ vb.hidden = !V0; if (!V0) return; const cur = V0.f.of[V0.name];
+    if (vbKey !== V0.f.k){ vbKey = V0.f.k; vb.innerHTML = V0.f.rows.map((r, i) => '<span class="vrcg"><b>' + r[0] + '</b>' + r[1].map(([k, t, l]) => '<button data-vi="' + i + '" data-vk="' + k + '" title="' + t + '">' + l + '</button>').join('') + '</span>').join(''); }
+    vb.querySelectorAll('button').forEach(b => b.classList.toggle('on', cur[+b.dataset.vi] === b.dataset.vk)); }
+  vb.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const p = src.selectionStart, q = src.selectionEnd, V0 = varAt(src.value, p); if (!V0) return;
+    const key = V0.f.of[V0.name].slice(); key[+b.dataset.vi] = b.dataset.vk; const nm = V0.f.names[key.join(',')]; if (!nm || nm === V0.name) return; const d = nm.length - V0.name.length;
+    src.focus(); src.setRangeText(nm, V0.s, V0.s + V0.name.length, 'preserve'); src.setSelectionRange(p + d, q + d); src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
+  const rcSync0 = rcSync; rcSync = function(){ rcSync0(); const show = on && document.activeElement === src && !B, V0 = show ? varAt(src.value, src.selectionStart) : null; vbSync(V0); if (V0) rc.hidden = false; };
+  for (const [v, t] of [['خط{|}', 'علامة فوق الحروف أو تحتها: خط، مستقيم، سهم، قوس، زاوية، مثلث (النوع والمكان تحت المربع)'], ['سهم{|}', 'سهم بكتابة: الاتجاه ومكان الكتابة تحت المربع'], ['حاصرة.فوق{|}{}', 'حاصرة بكتابة: المكان فوق، تحت، يمين، يسار (تحت المربع)']])
+    document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => { x.title = t; x.dataset.tip = t; });
   (function rcTick(){ rcSync(); requestAnimationFrame(rcTick); })();
 
   // one graph tool (Zaher 2026-12-14): the other graph buttons open the same editor, so they are hidden here
-  for (const v of ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}', 'محدد{| & ; & }', 'ترتيب{| & & ; & & ; & & }', 'قواعد{| & ; & }']) document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => x.classList.add('vis-merged'));
+  for (const v of ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}', 'محدد{| & ; & }', 'ترتيب{| & & ; & & ; & & }', 'قواعد{| & ; & }', 'تسطير{|}', 'مستقيم{|}', 'متجه{|}', 'قوس{|}', 'مثلث{|}', 'زاوية{|}', 'سهم.يمين{|}', 'حاصرة.تحت{|}{}', 'حاصرة.يمين{|}{}', 'حاصرة.يسار{|}{}']) document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => x.classList.add('vis-merged'));
 
   // ---------- start ----------
   document.body.classList.toggle('vis-on', on); setMode(on);
