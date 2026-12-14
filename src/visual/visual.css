@@ -242,3 +242,22 @@ header .vis-hed{margin:0}
 .visact #insertDoc{width:44px!important;padding:0}
 body.vis-lay .symhead.tbar>.airow:not(:has(> :not([hidden]))){display:none}
 .visact #ocrBtn{gap:0}.visact #ocrBtn>:not(svg){display:none}
+/* one toolbar row with small icons (Zaher 2026-12-14): the format controls join the buttons, no arrows, one size */
+body.vis-lay .symhead.tbar::after{display:none!important}
+body.vis-lay .symhead.tbar{flex-wrap:nowrap!important;gap:4px!important;align-items:center}
+body.vis-lay .symhead.tbar .fmtg{order:5!important;flex:0 0 auto!important;display:flex!important;gap:3px!important;margin:0!important;padding:0!important;border:0!important}
+body.vis-lay .symhead.tbar .fmtg .field{display:contents!important}
+body.vis-lay .symhead.tbar .fmtg .field>*,body.vis-lay .symhead.tbar .fmtg .vsel{flex:0 0 26px!important;width:26px!important;min-width:26px!important;max-width:26px!important;height:28px!important}
+body.vis-lay .symhead.tbar .fmtg .vsel>select{width:26px!important;height:28px!important;padding:0!important}
+body.vis-lay .symhead.tbar .vsel-a{display:none!important}
+body.vis-lay .symhead.tbar .vsel-l{inset:0!important;font-size:12px!important}
+body.vis-lay .symhead.tbar .fmtg .colorbtn{padding:0!important;justify-content:center}
+body.vis-lay .symhead.tbar .fmtg .colorbtn>:not(.sw):not([class*="sw"]){display:none}
+body.vis-lay .symhead.tbar .fmtg .alwrap #alignBtn{width:26px!important;height:28px!important;padding:0!important}
+body.vis-lay .symhead.tbar>.iconbar>.ibg>*{height:28px!important;max-width:28px!important;min-width:0!important}
+body.vis-lay .symhead.tbar>.iconbar{order:1;flex:1 1 auto;min-width:0}
+body.vis-lay .symhead.tbar .fmtg .colorbtn .sw{width:16px!important;height:16px!important;border-radius:4px}
+body.vis-lay .symhead.tbar .fmtg{padding-inline-start:5px!important;border-inline-start:1px solid var(--line)!important}
+body.vis-lay .symhead.tbar{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+body.vis-lay .symhead.tbar>.iconbar{display:flex;min-width:0;gap:2px}
+body.vis-lay .symhead.tbar>.iconbar>.ibg{min-width:0!important;gap:2px!important}
