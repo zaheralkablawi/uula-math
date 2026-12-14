@@ -230,3 +230,15 @@ body.vis-lay .p2sec.vis-tools .p2strip{display:none!important}
 header .appmenu:has(.vis-heds){display:flex;gap:6px;align-items:center}
 header .vis-heds{display:inline-flex;gap:6px;align-items:center}
 header .vis-hed{margin:0}
+
+/* insert · ✨ · edit an old picture · copy picture: one row under the writing box, at its bottom left (Zaher 2026-12-14) */
+.visact{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
+.visact>*{flex:none;width:38px!important;height:32px!important;min-width:0;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
+.visact>[hidden]{display:none!important}
+.visact #ocrBtn{font-size:0;border:1px solid var(--line);background:var(--panel)}
+.visact #ocrBtn svg{width:16px!important;height:16px!important;min-width:16px}
+.visact>*{margin:0!important}
+.visact #insertDoc{order:99}
+.visact #insertDoc{width:44px!important;padding:0}
+body.vis-lay .symhead.tbar>.airow:not(:has(> :not([hidden]))){display:none}
+.visact #ocrBtn{gap:0}.visact #ocrBtn>:not(svg){display:none}

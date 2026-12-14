@@ -23,7 +23,8 @@
   // its buttons (insert, copy picture, dark background, background colour) move into the toolbar, the pane hides
   const outG = document.createElement('span'); outG.className = 'ibg visout'; outG.dataset.g = 'out';
   const acts = document.querySelector('#sheet ~ .actions'), errEl = document.getElementById('err'), stEl = document.getElementById('status');
-  const moved = acts ? [...acts.children].filter(x => x.id !== 'status') : [];
+  const BOT = ['insertDoc', 'ocrBtn', 'editEq', 'copyImg']; // these four sit under the writing box, bottom left (Zaher 2026-12-14)
+  const moved = acts ? [...acts.children].filter(x => x.id !== 'status' && !BOT.includes(x.id)) : [];
   function placeOut(){ if (!acts) return;
     if (true){ const bar = document.querySelector('.iconbar'); if (bar && outG.parentNode !== bar) bar.append(outG); for (const x of moved) if (x.parentNode !== outG) outG.append(x); if (stEl && errEl && stEl.previousElementSibling !== errEl) errEl.after(stEl); }
     else { for (const x of moved) if (x.parentNode !== acts) acts.insertBefore(x, stEl && stEl.parentNode === acts ? stEl : null); if (stEl && stEl.parentNode !== acts) acts.append(stEl); outG.remove(); } }
@@ -536,6 +537,12 @@
   // centred when the pane is wider and scaled down (zoom) when it is narrower, so rows never reflow
   const FIXW = 530; function fixWidth(){ const w = document.querySelector('.wrap'); if (!w) return;
     const vw = document.documentElement.clientWidth; w.style.width = FIXW + 'px'; w.style.maxWidth = 'none'; w.style.margin = '0 auto'; w.style.zoom = vw < FIXW ? (vw / FIXW).toFixed(4) : ''; }
+  { const bar = document.createElement('div'); bar.className = 'visact'; bar.dir = 'rtl';
+    const place = () => { const after = document.getElementById('visRC') || document.getElementById('visGrip'); if (!after) return;
+      if (after.nextElementSibling !== bar) after.after(bar);
+      BOT.forEach((id, k) => { const e = document.getElementById(id); if (e && e.parentNode !== bar) bar.appendChild(e); });
+      BOT.forEach(id => { const e = document.getElementById(id); if (e) bar.appendChild(e); }); };
+    place(); setInterval(() => { const ok = BOT.every((id, k) => { const e = document.getElementById(id); return !e || e.parentNode === bar; }); const r = document.getElementById('visRC') || document.getElementById('visGrip'); if (!ok || (r && r.nextElementSibling !== bar)) place(); }, 500); }
   window.addEventListener('resize', fixWidth); setInterval(fixWidth, 1000); fixWidth();
   setInterval(() => document.querySelectorAll('.symhead.tbar>.iconbar>.ibg, .symhead.tbar>.airow').forEach(g => g.style.setProperty('--n', [...g.children].filter(x => x.offsetParent).length || 1)), 800); // each toolbar group grows by its number of buttons
 
