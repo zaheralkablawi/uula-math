@@ -5004,7 +5004,7 @@ window.__aeqGrid = (function(){
     const arr = arrOf(i.dataset.k), j = +i.dataset.k.split(':')[1]; let v = i.value;
     if (v.includes('/')){ v = v.replace(/\//g, ''); arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); }
     v = i.classList.contains('carry') ? [...v].slice(-2).join('') : [...v].pop() || ''; v = v.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); i.value = v; arr[j].c = v; if (!v) arr[j].s = false, i.classList.remove('st');
-    commit(); restruct(); if (v && e.inputType !== 'deleteContentBackward' && !(i.classList.contains('carry') && v.length < 2 && /^[١1]$/.test(v))) move(i.dataset.k, 0, 1); }); // a carry box waits after ١ (it may become ١٣) // the next digit goes in the box on the right (numbers are read left to right)
+    commit(); restruct(); }); // the caret stays in its box after a digit: no jump to the next box (Zaher 2026-12-14); arrows and clicks move it // a carry box waits after ١ (it may become ١٣) // the next digit goes in the box on the right (numbers are read left to right)
   // a double click selects the digit as usual; striking is only the ⧄ button (Zaher 2026-12-14)
   el.addEventListener('keydown', e => { const i = e.target;
     if (G && G.kind === 'graph'){ if (e.key === 'Escape'){ e.preventDefault(); onClose && onClose(); } if (e.key === 'Enter' && /^it/.test(i.dataset.k || '')){ e.preventDefault(); G.items.splice(+i.dataset.k.slice(2) + 1, 0, {t: 'fn', v: ''}); commit(); renderGraph('it' + (+i.dataset.k.slice(2) + 1)); } return; }
