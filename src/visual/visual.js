@@ -111,7 +111,9 @@
     if (on) draw();
     requestAnimationFrame(tick);
   }
-  src.addEventListener('input', () => { lastVal = src.value; blinkT = Date.now(); if (on && window.__aeqIn) try { window.__aeqIn.update(); } catch(e){} sync(); });
+  let typT = 0; // while typing, an unfinished part (كسر بلا مقام…) is not an error yet: the message waits for a pause
+  src.addEventListener('input', () => { document.body.classList.add('vis-typing'); clearTimeout(typT); typT = setTimeout(() => document.body.classList.remove('vis-typing'), 2500);
+    lastVal = src.value; blinkT = Date.now(); if (on && window.__aeqIn) try { window.__aeqIn.update(); } catch(e){} sync(); });
   document.addEventListener('selectionchange', () => { blinkT = Date.now(); dirty = true; });
 
   // ---------- mouse ----------
@@ -161,6 +163,14 @@
     const sel = e.shiftKey, focusP = src.selectionDirection === 'backward' ? a : b, anchor = src.selectionDirection === 'backward' ? b : a;
     const go = p => { e.preventDefault(); e.stopImmediatePropagation(); blinkT = Date.now();
       if (sel){ src.setSelectionRange(Math.min(anchor, p), Math.max(anchor, p), p < anchor ? 'backward' : 'forward'); } else { src.setSelectionRange(p, p); hintSel(p, k === 'ArrowLeft' || k === 'ArrowDown' || k === 'End' ? 1 : -1); } dirty = true; };
+    if (k === '/' && !e.altKey){ // a fraction at once: what is just before the caret becomes the numerator
+      e.preventDefault(); e.stopImmediatePropagation();
+      let o0 = a; if (a === b){ const h = S.H.filter(h => !h.ph && h.o1 === a && h.o1 > h.o0 && !/\s/.test(v.slice(h.o0, h.o1))).sort((x, y) => (y.o1 - y.o0) - (x.o1 - x.o0))[0];
+        if (h && !/[=+−\-×÷<>≤≥،,]/.test(v.slice(h.o0, h.o1))){ o0 = h.o0; // a number or letters glued to it (٢س) go up together
+          for (;;){ const p = S.H.find(x => !x.ph && x.leaf && x.o1 === o0 && x.o1 > x.o0 && /^[0-9٠-٩\u0621-\u064A]+$/.test(v.slice(x.o0, x.o1))); if (!p) break; o0 = p.o0; } } }
+      const num = v.slice(o0, b), t = 'كسر{' + num + '}{}';
+      src.setRangeText(t, o0, b, 'end'); const c = num ? o0 + t.length - 1 : o0 + 4; src.setSelectionRange(c, c);
+      src.dispatchEvent(new Event('input', {bubbles:true})); dirty = true; return; }
     if (k === 'ArrowLeft' || k === 'ArrowRight'){ const fwd = k === 'ArrowLeft' ? 1 : -1; // right to left
       if (!sel && a !== b) return go(fwd > 0 ? b : a);
       return go(move(sel ? focusP : a, fwd)); }

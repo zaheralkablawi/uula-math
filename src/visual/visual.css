@@ -7,3 +7,5 @@ body.vis-on #src{position:absolute!important;opacity:0!important;width:1px!impor
 body.vis-on .fcaret{display:none!important}
 #visMode[aria-pressed="true"]{color:var(--accent)}
 #visBox.dark{background:#2b3340}
+body.vis-on.vis-typing #err{visibility:hidden}
+body.vis-on #err{color:#8a94a3}
