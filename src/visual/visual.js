@@ -660,3 +660,9 @@
     eq.addEventListener('click', () => { for (let n = 0; n < 4; n++){ const R = window.__tbl.rows(); if (!R) return; const mx = Math.max(...R.rows.map(r => r.h));
         const todo = R.rows.filter(r => mx - r.h > .3); if (!todo.length) break; todo.forEach(r => window.__tbl.rowStep(r.key, (mx - r.h) / 2)); } last = ''; sync(); }); }
 })();
+// an error that stays (Zaher 2026-12-14: «يقولي خطأ، وما في شي واضح بالشاشة»): after 2.5 s the code itself shows under the picture,
+// with the bad character, and the old picture is dimmed; it goes away as soon as the code is right again
+(function(){ const src = document.getElementById('src'); if (!src) return; let t0 = 0;
+  setInterval(() => { const bad = src.classList.contains('bad') && !!src.value.trim(); if (!bad){ t0 = 0; document.body.classList.remove('vis-bad'); return; }
+    if (!t0) t0 = Date.now(); if (Date.now() - t0 > 2500) document.body.classList.add('vis-bad'); }, 400);
+  document.getElementById('err').addEventListener('click', e => { if (e.target.closest('button')) document.body.classList.add('vis-bad'); }, true); })();

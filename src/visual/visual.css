@@ -313,3 +313,7 @@ body.vis-lay .tblbar #tblW:hover,body.vis-lay .tblbar #tblH:hover{border-color:#
 #visBlk .vbcol.on{box-shadow:0 0 0 2px #1f2937}
 #visBlk .vbshp{display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:100%;margin-bottom:4px}
 #visBlk .vbmix{margin-inline-start:auto}
+/* an error that stays: the code shows (red frame) under the picture, the old picture is dimmed */
+body.vis-on.vis-bad #src{position:static!important;opacity:1!important;width:100%!important;height:52px!important;min-height:52px!important;padding:4px 6px!important;border:1.5px solid #e0322b!important;border-radius:8px!important;pointer-events:auto!important;margin-top:4px;box-sizing:border-box;font-size:13px!important}
+body.vis-on.vis-bad #visBox canvas{opacity:.3}
+body.vis-bad #err{visibility:visible!important;color:#c62828}
