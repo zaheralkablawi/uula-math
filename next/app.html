@@ -141,6 +141,11 @@ body.vis-on .p2body>.p2sec.vis-tools{height:auto!important;min-height:0}
 body.vis-on .p2body>.p2sec.vis-tools{flex-direction:row;align-items:flex-start;gap:6px}
 body.vis-on .p2sec.vis-tools .p2items{max-height:104px;overflow-y:auto;flex:1 1 0;min-width:0}
 body.vis-on .p2sec.vis-tools .p2strip{flex:none;margin:0;padding:0;background:none;border:0} /* the word beside the tools: three rows (Zaher 2026-12-14) */
+/* fixed 11px text in the shape editors (Zaher 2026-12-14); the digit boxes of the vertical operations keep their size */
+#visBlk,#visBlk *,#visGrid,#visGrid *:not(input.vgc):not(.vgop):not(input.vgdiv):not(.vgop *){font-size:11px!important}
+#visGrid select,#visGrid .vgr input,#visGrid .vgrr input,#visGrid .vgrt input{height:24px!important;padding:1px 6px!important}
+#visGrid input.vgn{height:22px}
+#visBlk input{padding:2px 6px}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2741,6 +2746,10 @@ const TABS = [
   {id:'calc', icon:'\uE2BF', name:'تفاضل وتكامل ودوال', groups:[T('نها{|}','مجموع{|}{}','تكامل{|}{}','توافيق{|}{}','تباديل{|}{}','توافيق.أقواس{|}{}'), FUNCS, [{t:'sym',ch:"'",name:'َ المشتقة: بعد الحرف (ص\' = صَ)'}], catSyms('تكامل ومجموع')]},
   {id:'oth', icon:'١٢٣', name:'أرقام وعلامات', groups:[T('دائرة{|}'), catSyms('أرقام'), catSyms('علامات وأخرى')]},
 ];
+{ // «أخرى» (Zaher 2026-12-14): every symbol that no other tab holds (like the red Q), now and for any symbol added later
+  const SYMTABS=['ops','sets','geo','arr','let','mfn','lat','calc','oth'], have=new Set();
+  for (const t of TABS) if (SYMTABS.includes(t.id)) for (const g of t.groups||[]) for (const it of g) if (it.t==='sym') have.add(it.ch);
+  TABS.push({id:'more', icon:'…', name:'رموز أخرى', groups:[ALLSYM.filter(x=>!have.has(x.ch)).map(x=>({t:'sym',ch:x.ch,name:x.name}))]}); }
 let favEdit=false, curTab='fav';
 const isFav = it => it.t==='tool' ? toolCfg.vis.includes(it.ins) : it.t==='circ' ? false : visOrder.includes(it.ch);
 function toggleFav(it){
@@ -2795,7 +2804,7 @@ showTab(load('aeq-tab','fav'));
 (() => {
   const ribbon=document.querySelector('.ribbon'); if (!ribbon) return;
   const TOOLCATS=[['tpl','كسور وجذور'],['geo','هندسة'],['sets','مجموعات'],['graph','تمثيل بياني'],['mat','مصفوفات وجداول'],['arr','أسهم وأقواس'],['calc','تفاضل وتكامل']];
-  const SYMCATS=[['let','الحروف العربية'],['oth','أرقام وعلامات'],['ops','عمليات وعلاقات'],['mfn','رموز الرياضيات'],['calc','دوال وتكامل'],['sets','مجموعات'],['geo','هندسة'],['arr','أسهم'],['lat','لاتينية ويونانية']]; // order (Zaher 2026-12-14): all, letters, digits, ±, then the rest
+  const SYMCATS=[['let','الحروف العربية'],['oth','أرقام وعلامات'],['ops','عمليات وعلاقات'],['mfn','رموز الرياضيات'],['calc','دوال وتكامل'],['sets','مجموعات'],['geo','هندسة'],['arr','أسهم'],['lat','لاتينية ويونانية'],['more','رموز أخرى']]; // order (Zaher 2026-12-14): all, letters, digits, ±, then the rest
   const tabItems=(id, kind)=>{ const t=TABS.find(x=>x.id===id); const out=[], seen=new Set(); if (!t) return out;
     for (const g of t.groups||[]) for (const it of g){ const isT=it.t==='tool'; if ((kind==='tool')!==isT) continue; if (isT && !TOOLEL[it.ins]) continue;
       const k=isT?'t:'+it.ins:'s:'+(it.ch||it.s)+(it.fill?'*':''); if (seen.has(k)) continue; seen.add(k); out.push(it); } return out; };
@@ -2848,7 +2857,7 @@ showTab(load('aeq-tab','fav'));
   // the category bars: an icon each, its name in the tooltip
   const ALLIC='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>';
   const CHIPICON={ tools:{ all:ALLIC, tpl:'√', geo:'△', sets:'∩', graph:'<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 14V2M2 14h12"/><path d="M3.5 12C6 4 9 4 13.5 3"/></svg>', mat:'⊞', arr:'↔', calc:'∫' },
-    syms:{ all:ALLIC, ops:'±', sets:'∈', geo:'∠', arr:'→', let:'ب', mfn:'جا', lat:'α', calc:'ƒ', oth:'٣' } };
+    syms:{ all:ALLIC, ops:'±', sets:'∈', geo:'∠', arr:'→', let:'ب', mfn:'جا', lat:'α', more:'…', calc:'ƒ', oth:'٣' } };
   const SECS={ tools:{cats:TOOLCATS, all:allTools, kind:'tool'}, syms:{cats:SYMCATS, all:allSyms, kind:'sym'} };
   function drawSec(sec){ const S=SECS[sec], el=box.querySelector('.p2sec[data-sec="'+sec+'"]'), chips=el.querySelector('.p2chips'), items=el.querySelector('.p2items');
     const cur=load('aeq-p2-'+sec,'all'); chips.innerHTML='';

@@ -136,3 +136,8 @@ body.vis-on .p2body>.p2sec.vis-tools{height:auto!important;min-height:0}
 body.vis-on .p2body>.p2sec.vis-tools{flex-direction:row;align-items:flex-start;gap:6px}
 body.vis-on .p2sec.vis-tools .p2items{max-height:104px;overflow-y:auto;flex:1 1 0;min-width:0}
 body.vis-on .p2sec.vis-tools .p2strip{flex:none;margin:0;padding:0;background:none;border:0} /* the word beside the tools: three rows (Zaher 2026-12-14) */
+/* fixed 11px text in the shape editors (Zaher 2026-12-14); the digit boxes of the vertical operations keep their size */
+#visBlk,#visBlk *,#visGrid,#visGrid *:not(input.vgc):not(.vgop):not(input.vgdiv):not(.vgop *){font-size:11px!important}
+#visGrid select,#visGrid .vgr input,#visGrid .vgrr input,#visGrid .vgrt input{height:24px!important;padding:1px 6px!important}
+#visGrid input.vgn{height:22px}
+#visBlk input{padding:2px 6px}
