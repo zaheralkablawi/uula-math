@@ -187,3 +187,11 @@ body.vis-on .vsel-l{direction:ltr}
 #visGrid .vgcl button{width:16px;height:16px;border-radius:50%;border:1.5px solid #fff;outline:1px solid var(--line);background:var(--c);padding:0;cursor:pointer}
 #visGrid .vgcl button:hover{outline-color:#1d3a55}
 #visGrid input.vgc.vpk{background:#cfe0ff!important;box-shadow:0 0 0 2px #3b7ddd inset}
+/* option buttons under the box: the whole word shows (Zaher 2026-12-14) */
+#visRC button{height:auto;min-height:22px;line-height:1.5;padding-top:1px;padding-bottom:2px;box-sizing:border-box;overflow:visible}
+#visRC .vrcv button,#visRC .vrck button{padding:2px 7px 3px;line-height:1.5;font-size:.85rem}
+/* regrouping over any row (Zaher 2026-12-14) */
+#visGrid .vglc{display:inline-flex;gap:2px;align-items:center;justify-self:end}
+#visGrid .vgcs{width:18px;height:22px;border:1px dashed #8fb0d8;border-radius:3px;background:#dce8f7;color:#2e5f80;cursor:pointer;padding:0;font-size:12px!important;line-height:1}
+#visGrid .vgcs.on{border-style:solid;background:#b9d0ee}
+#visGrid .vgdlv{justify-self:stretch;align-self:stretch;border-right:3px solid #e0322b;margin:-3px 0}

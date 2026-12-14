@@ -22,17 +22,19 @@ window.__aeqGrid = (function(){
   const blank = n => Array.from({length: n}, () => ({c: '', s: false}));
   function fromCode(kind, body){
     const lines = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n|[;؛]/).map(x => x.trim());
-    const g = {kind, n: 3, carry: blank(0), carries: null, top: [], bot: [], q: [], num: [], div: ''};
+    const g = {kind, n: 3, carry: blank(0), carries: null, top: [], bot: [], q: [], num: [], numCs: [], div: ''};
     const row = t => isHint(t) ? [] : cellsOf(t);
     const opOf = l => /^[−\-+×÷*]/.test(l) ? l[0].replace('-', '−').replace('*', '×') : '';
     const strip = l => l.replace(/^[−\-+×÷*]\s*/, '');
-    const walk = rest => { let pend = false; for (const l of rest){ if (!l) continue;
+    const walk = rest => { let pend = false, pc = []; for (const l of rest){ if (!l) continue;
+        if (/^\^/.test(l)){ pc.unshift(cellsOf(l.slice(1).replace(/ /g, BL))); continue; } // regrouping over the next row (Zaher 2026-12-14)
         if (l === '='){ pend = true; continue; } let line = pend; pend = false; let t = l; if (/^=/.test(t)){ line = true; t = t.slice(1).trim(); }
-        g.bot.push({line, op: opOf(t), cells: row(strip(t))}); }
-      if (pend) g.bot.push({line: true, op: '', cells: []}); };
+        g.bot.push({line, op: opOf(t), cells: row(strip(t)), cs: pc}); pc = []; }
+      if (pend) g.bot.push({line: true, op: '', cells: [], cs: []}); };
     if (kind === 'div'){
-      g.q = row(lines[0] || ''); const [a, b = ''] = (lines[1] || '').split('&'); g.num = row(a || ''); g.div = isHint(b) ? '' : b.trim();
-      walk(lines.slice(2)); if (!g.bot.length) g.bot.push({line: false, op: '−', cells: []}, {line: true, op: '', cells: []});
+      let li = 1; while (/^\^/.test(lines[li] || '')){ g.numCs.unshift(cellsOf(lines[li].slice(1).replace(/ /g, BL))); li++; } // regrouping over the dividend
+      g.q = row(lines[0] || ''); const [a, b = ''] = (lines[li] || '').split('&'); g.num = row(a || ''); g.div = isHint(b) ? '' : b.trim();
+      walk(lines.slice(li + 1)); if (!g.bot.length) g.bot.push({line: false, op: '−', cells: []}, {line: true, op: '', cells: []});
     } else {
       let i = 0; const cs = []; while (/^\^/.test(lines[i] || '')){ cs.unshift(cellsOf(lines[i].slice(1).replace(/ /g, BL))); i++; } // several ^ lines: the first is the highest
       if (cs.length) g.carry = cs[0]; g.carries = cs.length ? cs : [g.carry];
@@ -43,7 +45,7 @@ window.__aeqGrid = (function(){
       if (!g.bot.length) g.bot.push({line: true, op: '', cells: []});
     }
     if (!g.carries) g.carries = [g.carry];
-    g.n = Math.max(3, ...g.carries.map(c => c.length), g.q.length, g.num.length, ...g.top.map(o => o.cells.length), ...g.bot.map(o => o.cells.length));
+    g.n = Math.max(3, ...g.carries.map(c => c.length), g.q.length, g.num.length, ...g.top.map(o => o.cells.length), ...g.bot.map(o => o.cells.length), ...g.numCs.map(c => c.length), ...g.bot.flatMap(o => (o.cs || []).map(c => c.length)));
     fit(g); return g; }
   // carry rows: one more (empty) row above while the highest row has a struck box; empty rows on top go away
   function levels(g){ const C = g.carries, used = r => r.some(x => x.c);
@@ -51,7 +53,11 @@ window.__aeqGrid = (function(){
     if (C[C.length - 1].some(x => x.s)) C.push(blank(g.n)); g.carry = C[0]; return C.length; }
   function pad(r, n){ r = r.slice(-n); return blank(n - r.length).concat(r); } // right aligned
   function fit(g){ const n = g.n; g.carries = g.carries.map(c => pad(c, n)); g.carry = g.carries[0]; g.q = pad(g.q, n); g.num = pad(g.num, n);
-    g.top.forEach(o => o.cells = pad(o.cells, n)); g.bot.forEach(o => o.cells = pad(o.cells, n)); }
+    g.top.forEach(o => o.cells = pad(o.cells, n)); g.bot.forEach(o => { o.cells = pad(o.cells, n); o.cs = (o.cs || []).map(c => pad(c, n)); }); g.numCs = (g.numCs || []).map(c => pad(c, n)); }
+  // one carry row more above a struck box in the highest row; empty rows on top go away (but one stays while it is on)
+  function lev(C, n){ if (!C.length) return false; const k = C.length, used = r => r.some(x => x.c);
+    while (C.length > 1 && !used(C[C.length - 1]) && !C[C.length - 2].some(x => x.s)) C.pop();
+    if (C[C.length - 1].some(x => x.s)) C.push(blank(n)); return C.length !== k; }
 
   // ---------- model -> code ----------
   const colWrap = (x, t) => x.c && x.col ? 'لون{' + x.col + '}{' + t + '}' : t;
@@ -59,16 +65,18 @@ window.__aeqGrid = (function(){
   function rowCode(r, full){ let a = r.map(cellCode).join('');
     if (!full && r.some(x => x.c)) a = a.replace(new RegExp('^' + BL + '+'), ''); // an empty row stays (as blank columns); the empty columns on the left are not needed (rows are right aligned)
     return a; }
+  const carryCode = r => r.map(x => colWrap(x, (!x.c ? BL : x.c.length > 1 ? '{' + x.c + '}' : x.c) + (x.c && x.s ? STK : ''))).join('').replace(/^\u2800+/, '');
+  const pushCs = (L, cs) => { const u = (cs || []).map(c => c.some(x => x.c)), hi = u.lastIndexOf(true); for (let lv = hi; lv >= 0; lv--) L.push('^' + carryCode(cs[lv])); };
   function toCode(g){
     const L = [];
     if (g.kind === 'div'){ const full = r => { const t = rowCode(r, true); return t.includes(BL) ? t : BL + t; }; // ⠀ marks a row written column by column
-      L.push(full(g.q), rowCode(g.num, false) + ' & ' + (g.div || ''));
-      for (const r of g.bot){ if (r.line) L.push('='); L.push((r.op === '−' ? '−' : '') + full(r.cells)); }
+      L.push(full(g.q)); pushCs(L, g.numCs); L.push(rowCode(g.num, false) + ' & ' + (g.div || ''));
+      for (const r of g.bot){ if (r.line) L.push('='); pushCs(L, r.cs); L.push((r.op === '−' ? '−' : '') + full(r.cells)); }
       return '\n' + L.join('\n') + '\n'; }
     const used = g.carries.map(c => c.some(x => x.c)), hi = used.lastIndexOf(true);
     for (let lv = hi; lv >= 0; lv--) L.push('^' + g.carries[lv].map(x => colWrap(x, (!x.c ? BL : x.c.length > 1 ? '{' + x.c + '}' : x.c) + (x.c && x.s ? STK : ''))).join('').replace(/^\u2800+/, '')); // an empty box keeps its column (⠀), also at the end; the highest carry row first
     g.top.forEach(o => L.push((o.op || '') + rowCode(o.cells, false)));
-    for (const r of g.bot){ if (r.line) L.push('='); L.push((r.op || '') + rowCode(r.cells, false)); }
+    for (const r of g.bot){ if (r.line) L.push('='); pushCs(L, r.cs); L.push((r.op || '') + rowCode(r.cells, false)); }
     return '\n' + L.join('\n') + '\n'; }
 
   // ---------- view ----------
@@ -96,14 +104,19 @@ window.__aeqGrid = (function(){
     const line = () => { const d = document.createElement('div'); d.className = 'vgline'; d.style.gridColumn = '1 / -1'; return d; };
     const cells = (arr, key, cls) => arr.forEach((x, j) => { const i = document.createElement('input'); i.className = 'vgc ' + (cls || '') + (x.s ? ' st' : ''); i.value = x.c; if (x.col) i.style.color = x.col; i.maxLength = 2; i.dataset.k = key + ':' + j; i.inputMode = 'numeric'; i.title = TIP.cell; grid.append(i); });
     const lineBtn = (r, k) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vgln' + (r.line ? ' on' : ''); b.dataset.ln = k; b.title = '▔ خط فوق هذا الصف'; return b; };
+    const csBtn = (key, on) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vgcs' + (on ? ' on' : ''); b.dataset.cs = key; b.title = on ? '− إزالة مربعات إعادة التسمية فوق هذا الصف' : '＋ مربعات إعادة التسمية فوق هذا الصف'; b.textContent = on ? '⌄' : '⌃'; return b; };
+    const csRows = (cs, key, first) => { for (let lv = cs.length - 1; lv >= 0; lv--){ grid.append(first ? first() : empty()); cells(cs[lv], key + '_' + lv, 'carry'); grid.append(empty()); } };
     const bottom = () => g.bot.forEach((r, k) => {
       if (r.line) grid.append(line());
-      grid.append(lineBtn(r, k)); cells(r.cells, 'b' + k); grid.append(opCell(r.op, 'b' + k)); });
+      csRows(r.cs || [], 'cb' + k);
+      const lc = document.createElement('span'); lc.className = 'vglc'; lc.append(csBtn('b' + k, (r.cs || []).length), lineBtn(r, k));
+      grid.append(lc); cells(r.cells, 'b' + k); grid.append(opCell(r.op, 'b' + k)); });
     if (g.kind === 'div'){
       grid.append(empty()); cells(g.q, 'q'); grid.append(empty());
       { const bar = document.createElement('div'); bar.className = 'vgdl'; bar.style.gridColumn = '2 / span ' + n; grid.append(bar, empty()); } // the division sign: a coloured line over the dividend, down beside the divisor
       const dv = document.createElement('input'); dv.className = 'vgdiv'; dv.value = g.div; dv.dataset.k = 'div'; dv.dir = 'ltr'; dv.title = 'المقسوم عليه';
-      grid.append(dv); cells(g.num, 'num', 'top'); grid.append(empty());
+      csRows(g.numCs, 'cn', () => { const v = document.createElement('span'); v.className = 'vgdlv'; return v; }); // the division sign goes down beside the regrouping too
+      grid.append(dv); cells(g.num, 'num', 'top'); grid.append(csBtn('n', g.numCs.length));
       bottom();
     } else {
       levels(g); for (let lv = g.carries.length - 1; lv >= 0; lv--){ grid.append(empty()); cells(g.carries[lv], 'carry' + (lv || ''), 'carry'); grid.append(empty()); } // a struck carry gets another carry row above it (Zaher 2026-12-14)
@@ -113,9 +126,11 @@ window.__aeqGrid = (function(){
     if (focusKey){ const f = el.querySelector('[data-k="' + focusKey + '"]') || el.querySelector('input.vgc'); if (f){ f.focus(); f.select(); } }
   }
   function arrOf(k){ const g = G; const [a] = k.split(':');
+    { const m = /^c([nb])(\d*)_(\d+)$/.exec(a); if (m) return (m[1] === 'n' ? g.numCs : g.bot[+m[2]].cs)[+m[3]]; }
     if (a === 'q') return g.q; if (a === 'num') return g.num; const cm = /^carry(\d*)$/.exec(a); if (cm) return g.carries[+(cm[1] || 0)]; if (a === 'res') return g.res;
     const m = /^([tb])(\d+)$/.exec(a); if (!m) return null; return (m[1] === 't' ? g.top : g.bot)[+m[2]].cells; }
-  const restruct = () => { const g = G; if (!g || !g.carries || g.kind === 'div') return; const n = g.carries.length; if (levels(g) !== n) render(); }; // show / drop the carry row above
+  const restruct = () => { const g = G; if (!g || !g.carries) return; let ch = false; if (g.kind !== 'div'){ const n = g.carries.length; if (levels(g) !== n) ch = true; }
+    if (lev(g.numCs || [], g.n)) ch = true; g.bot.forEach(r => { if (lev(r.cs || [], g.n)) ch = true; }); if (ch) render(); }; // show / drop the carry row above
   const commit = () => { if (onChange) onChange(G.kind === 'ladder' ? ladderCode(G) : G.kind === 'tree' ? treeCode(G) : G.kind === 'ptree' ? ptreeCode(G) : G.kind === 'graph' ? graphOut(G) : toCode(G)); };
   const keyAt = (k, dj) => { const [a, j] = k.split(':'); const nj = +j + dj; return nj >= 0 && nj < G.n ? a + ':' + nj : null; };
   function move(from, dr, dc){ const all = [...el.querySelectorAll('input.vgc')];
@@ -181,6 +196,8 @@ window.__aeqGrid = (function(){
       if (t[0] === '+') n.k.push({v: '', k: []}, {v: '', k: []}); else n.k = []; renderTree(t[0] === '+' ? 'n' + (t.slice(1) ? t.slice(1) + '.' : '.') + (n.k.length - 2) : 'n' + t.slice(1)); commit(); return; }
     if (b.dataset.op){ const k = b.dataset.op, o = (k[0] === 't' ? g.top : g.bot)[+k.slice(1)];
       const cyc = k[0] === 't' ? ['+', '−'] : g.kind === 'div' ? ['', '−'] : ['', '+', '−']; o.op = cyc[(cyc.indexOf(o.op) + 1) % cyc.length]; b.textContent = o.op; commit(); return; }
+    if (b.dataset.cs){ const key = b.dataset.cs, o = key === 'n' ? g : g.bot[+key.slice(1)], f = key === 'n' ? 'numCs' : 'cs';
+      o[f] = (o[f] || []).length ? [] : [blank(g.n)]; render(o[f].length ? (key === 'n' ? 'cn_0:' : 'c' + key + '_0:') + (g.n - 1) : null); commit(); return; } // ⌃ regrouping boxes over any row (Zaher 2026-12-14)
     if (b.dataset.ln){ const r = g.bot[+b.dataset.ln]; r.line = !r.line; render(); commit(); return; }
     if (a === 'x'){ onClose && onClose(); return; }
     if (a === 'col'){ const ae = document.activeElement, i = ae && ae.matches && ae.matches('#visGrid input.vgc') ? ae : lastK && el.querySelector('input.vgc[data-k="' + lastK + '"]'); const all = picked().length ? picked() : i ? [i] : []; if (!all.length) return;
