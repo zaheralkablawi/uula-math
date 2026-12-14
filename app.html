@@ -5276,7 +5276,7 @@ window.__aeqGrid = (function(){
   // its buttons (insert, copy picture, dark background, background colour) move into the toolbar, the pane hides
   const outG = document.createElement('span'); outG.className = 'ibg visout'; outG.dataset.g = 'out';
   const acts = document.querySelector('#sheet ~ .actions'), errEl = document.getElementById('err'), stEl = document.getElementById('status');
-  const BOT = ['insertDoc', 'ocrBtn', 'editEq', 'copyImg']; // these four sit under the writing box, bottom left (Zaher 2026-12-14)
+  const BOT = ['insertDoc', 'ocrBtn', 'toShapes', 'editEq', 'copyImg']; // these four sit under the writing box, bottom left (Zaher 2026-12-14)
   const moved = acts ? [...acts.children].filter(x => x.id !== 'status' && !BOT.includes(x.id)) : [];
   function placeOut(){ if (!acts) return;
     if (true){ const bar = document.querySelector('.iconbar'); if (bar && outG.parentNode !== bar) bar.append(outG); for (const x of moved) if (x.parentNode !== outG) outG.append(x); if (stEl && errEl && stEl.previousElementSibling !== errEl) errEl.after(stEl); }
@@ -5291,11 +5291,11 @@ window.__aeqGrid = (function(){
   btn.hidden = true; btn.style.display = 'none';
   { const tbl = document.querySelector('[role="menuitem"][data-act="tbl"]');
     if (tbl){ const mi = document.createElement('button'); mi.type = 'button'; mi.setAttribute('role', 'menuitem'); mi.dataset.act = 'vcode'; tbl.after(mi);
-      const lab = () => { mi.textContent = on ? '</> الكتابة بالكود' : '▦ الكتابة المرئية'; }; lab();
+      const lab = () => { mi.textContent = on ? 'الكتابة بالكود' : 'الكتابة المرئية'; }; lab();
       mi.addEventListener('click', () => { setMode(!on); lab(); const m = mi.closest('[role="menu"]'); if (m && !m.hidden) document.body.click(); });
       setInterval(lab, 1000); } }
   { const tbl = document.querySelector('[role="menuitem"][data-act="tbl"]'); // back to the old version 1.1 when needed (Zaher 2026-12-14)
-    if (tbl){ const mi = document.createElement('button'); mi.type = 'button'; mi.setAttribute('role', 'menuitem'); mi.dataset.act = 'vclassic'; mi.textContent = '↶ النسخة القديمة 1.1';
+    if (tbl){ const mi = document.createElement('button'); mi.type = 'button'; mi.setAttribute('role', 'menuitem'); mi.dataset.act = 'vclassic'; mi.textContent = 'النسخة القديمة 1.1';
       const at = document.querySelector('[data-act="vcode"]') || tbl; at.after(mi);
       mi.addEventListener('click', () => { try { localStorage.setItem('aeq-classic', '1'); } catch(e){}
         if (/\/uula-math\/(next\/)?(app\.html)?$/.test(location.pathname)) location.replace(location.pathname.replace(/(next\/)?(app\.html)?$/, '') + 'classic/app.html'); else location.reload(); }); } }
@@ -5796,6 +5796,18 @@ window.__aeqGrid = (function(){
       BOT.forEach((id, k) => { const e = document.getElementById(id); if (e && e.parentNode !== bar) bar.appendChild(e); });
       BOT.forEach(id => { const e = document.getElementById(id); if (e) bar.appendChild(e); }); };
     place(); setInterval(() => { const ok = BOT.every((id, k) => { const e = document.getElementById(id); return !e || e.parentNode === bar; }); const r = document.getElementById('visRC') || document.getElementById('visGrip'); if (!ok || (r && r.nextElementSibling !== bar)) place(); }, 500); }
+  // an icon beside every ☰ item, drawn like UULA Toolkit's menu icons (24px grid, stroke 2) (Zaher 2026-12-14)
+  { const I = {tbl: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.5h18M12 9v11"/>',
+      vcode: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>', vclassic: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+      ai: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
+      upd: '<path d="M20 11a8 8 0 0 0-14.9-3.5L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.9 3.5L20 15"/><path d="M20 20v-5h-5"/>',
+      about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>'};
+    const st = document.createElement('style'); st.textContent = '.vmi{display:flex!important;align-items:center;gap:8px}.vmi::before{content:"";flex:none;width:15px;height:15px;background:currentColor;-webkit-mask:var(--vmi) center/contain no-repeat;mask:var(--vmi) center/contain no-repeat}'; document.head.appendChild(st);
+    const put = () => { document.querySelectorAll('#appMenu [role="menuitem"]').forEach(el => { if (el.classList.contains('tki') || el.classList.contains('vmi')) return;
+      const k = el.dataset.act || (el.id === 'chkUpd' || /تحديث/.test(el.textContent) ? 'upd' : /حول/.test(el.textContent) ? 'about' : ''); if (!I[k]) return;
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + I[k] + '</svg>';
+      el.classList.add('vmi'); el.style.setProperty('--vmi', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'); }); };
+    put(); setInterval(put, 1000); }
   window.addEventListener('resize', fixWidth); setInterval(fixWidth, 1000); fixWidth();
   setInterval(() => document.querySelectorAll('.symhead.tbar>.iconbar>.ibg, .symhead.tbar>.airow').forEach(g => g.style.setProperty('--n', [...g.children].filter(x => x.offsetParent).length || 1)), 800); // each toolbar group grows by its number of buttons
 
