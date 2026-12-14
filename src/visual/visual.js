@@ -19,7 +19,15 @@
   btn.innerHTML = '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5L2.5 10L7 15M13 5L17.5 10L13 15"/></svg>';
   { const bar = document.querySelector('.iconbar .ibg[data-g="eq"]') || document.querySelector('.iconbar'); if (bar) bar.append(btn); else src.before(btn); }
 
-  function setMode(v){ on = v; localStorage.setItem(MODE_KEY, v ? 'vis' : 'code');
+  // the preview pane is not needed when the writing box shows the equation itself (Zaher 2026-12-14):
+  // its buttons (insert, copy picture, dark background, background colour) move into the toolbar, the pane hides
+  const outG = document.createElement('span'); outG.className = 'ibg visout'; outG.dataset.g = 'out';
+  const acts = document.querySelector('#sheet ~ .actions'), errEl = document.getElementById('err'), stEl = document.getElementById('status');
+  const moved = acts ? [...acts.children].filter(x => x.id !== 'status') : [];
+  function placeOut(){ if (!acts) return;
+    if (on){ const bar = document.querySelector('.iconbar'); if (bar && outG.parentNode !== bar) bar.append(outG); for (const x of moved) if (x.parentNode !== outG) outG.append(x); if (stEl && errEl && stEl.previousElementSibling !== errEl) errEl.after(stEl); }
+    else { for (const x of moved) if (x.parentNode !== acts) acts.insertBefore(x, stEl && stEl.parentNode === acts ? stEl : null); if (stEl && stEl.parentNode !== acts) acts.append(stEl); outG.remove(); } }
+  function setMode(v){ on = v; localStorage.setItem(MODE_KEY, v ? 'vis' : 'code'); placeOut();
     document.body.classList.toggle('vis-on', on);
     btn.title = on ? '</> كتابة بالكود' : '▦ كتابة مرئية'; btn.setAttribute('aria-label', btn.title); btn.setAttribute('aria-pressed', on ? 'false' : 'true');
     dirty = true; if (on) src.focus(); }
@@ -76,7 +84,7 @@
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); g.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
     const focused = document.activeElement === src;
     { const h = (st.color || '#000').replace('#', ''), L = .299 * parseInt(h.slice(0, 2), 16) + .587 * parseInt(h.slice(2, 4), 16) + .114 * parseInt(h.slice(4, 6), 16);
-      box.classList.toggle('dark', L > 200); } // white writing: a dark box, as in the preview
+      const sh = document.getElementById('sheet'); box.classList.toggle('dark', L > 200 || !!(sh && (sh.classList.contains('dark') || sh.classList.contains('dark2')))); } // dark background: as the preview had it // white writing: a dark box, as in the preview
     const a = src.selectionStart, b = src.selectionEnd;
     // selection: the biggest pieces fully inside it
     if (S && a !== b && text === src.value){

@@ -57,3 +57,13 @@ body.vis-on #err{color:#8a94a3}
 #visBlk .vbset span{flex:none;color:#2e5f80;font-weight:700}
 #visBlk .vbset input.vm{flex:1}
 body.vis-on #ctxRow{display:none!important}
+body.vis-on #sheet{display:none!important}
+body.vis-on section.panel:has(> #sheet):has(> #tblBox[hidden]){display:none!important}
+body.vis-on .visout{display:inline-flex;align-items:center;gap:4px}
+body.vis-on .visout .btn.iconbtn{height:auto;padding:4px 8px}
+body.vis-on #status:empty{display:none}
+#visGrid .vgw{display:flex;align-items:flex-end;justify-content:flex-end;gap:6px}
+#visGrid .vgw .vgg,#visGrid .vgw .vgl{margin-inline-start:0}
+#visGrid .vgrc{display:inline-flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;flex:none}
+#visGrid .vgrc button{border:0;background:#b9d0ee;width:26px;height:24px;cursor:pointer;font-weight:700;padding:0}
+#visGrid .vgrc button+button{border-top:1px solid var(--line)}

@@ -64,17 +64,22 @@ window.__aeqGrid = (function(){
   // ---------- view ----------
   const TIP = {cols: '▥ عمود: ＋ يسارًا · − الأيسر', rows: '☰ صف تحت: ＋ · −', op: 'اضغط لتغيير العملية', cell: 'رقم واحد · نقرتان أو / للشطب'};
   let lastK = null;
+  function rowsCtl(inner){ // ☰ rows: − above ＋, at the bottom beside the last row (Zaher 2026-12-14)
+    const w = document.createElement('div'); w.className = 'vgw'; w.dir = 'ltr';
+    const c = document.createElement('span'); c.className = 'vgrc'; c.title = TIP.rows;
+    c.innerHTML = '<button data-a="r-" title="− حذف آخر صف">−</button><button data-a="r+" title="＋ صف جديد تحت">＋</button>';
+    w.append(c, inner); return w; }
   function render(focusKey){
     focusKey = focusKey || lastK; // rebuilding the boxes must not lose the focus (that would close the editor)
     const g = G, n = g.n; el.innerHTML = '';
     const head = document.createElement('div'); head.className = 'vgh';
     const title = {add: 'جمع وطرح رأسي', mul: 'ضرب رأسي', div: 'قسمة مطولة'}[g.kind];
     head.innerHTML = '<b>' + title + '</b><span class="vgb" title="' + TIP.cols + '"><i>▥</i><button data-a="c+">＋</button><button data-a="c-">−</button></span>'
-      + '<span class="vgb" title="' + TIP.rows + '"><i>☰</i><button data-a="r+">＋</button><button data-a="r-">−</button></span><span class="vgtip">⌫ يمسح · نقرتان أو / للشطب</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+      + '<span class="vgtip">⌫ يمسح · نقرتان أو / للشطب</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head);
     const grid = document.createElement('div'); grid.className = 'vgg'; grid.dir = 'ltr';
+    el.append(rowsCtl(grid));
     grid.style.gridTemplateColumns = 'auto repeat(' + n + ', var(--vgc)) auto';
-    el.append(grid);
     const opCell = (txt, key, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vgop ' + (cls || ''); b.textContent = txt || ''; if (key) b.dataset.op = key; if (!key) b.disabled = true; b.title = key ? TIP.op : ''; return b; };
     const empty = () => document.createElement('span');
     const line = () => { const d = document.createElement('div'); d.className = 'vgline'; d.style.gridColumn = '1 / -1'; return d; };
@@ -162,8 +167,8 @@ window.__aeqGrid = (function(){
   const ar = v => v.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   function renderLadder(fk){ const g = G; el.innerHTML = '';
     const head = document.createElement('div'); head.className = 'vgh';
-    head.innerHTML = '<b>تحليل بالأعمدة</b><span class="vgb" title="☰ صف: ＋ · −"><i>☰</i><button data-a="r+">＋</button><button data-a="r-">−</button></span><span class="vgtip">العدد يمينًا والعامل يسارًا</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
-    el.append(head); const box = document.createElement('div'); box.className = 'vgl'; el.append(box);
+    head.innerHTML = '<b>تحليل بالأعمدة</b><span class="vgtip">العدد يمينًا والعامل يسارًا</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+    el.append(head); const box = document.createElement('div'); box.className = 'vgl'; el.append(rowsCtl(box));
     g.rows.forEach((r, i) => { const row = document.createElement('div'); row.className = 'vglr';
       r.forEach((v, j) => { const inp = document.createElement('input'); inp.className = 'vgn ' + (j ? 'fac' : 'num'); inp.value = v; inp.dataset.k = 'l' + i + ':' + j; inp.dir = 'ltr'; inp.title = j ? 'العامل' : 'العدد'; row.append(inp); });
       box.append(row); });
