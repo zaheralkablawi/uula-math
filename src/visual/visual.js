@@ -508,12 +508,14 @@
   (function qOrNum(){ const Q = document.getElementById('tblQ'), I = document.getElementById('tblNum'); if (!Q || !I){ setTimeout(qOrNum, 1000); return; }
     const isQ = () => Q.getAttribute('aria-pressed') === 'true';
     I.title = I.dataset.tip = 'رقم السؤال، أو اكتب Q للـQ الحمراء'; I.classList.add('vis-qn');
-    const EN = v => v.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0); // the number is always 1 2 3 (Zaher 2026-12-14)
+    const EN = v => v.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0);
+    const AR = v => v.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); // shown in Arabic-Indic digits ١٦ (Zaher 2026-12-14, replaces «always 1 2 3»); kept 1 2 3 inside
+    I.addEventListener('input', () => setTimeout(() => { if (AR(I.value) !== I.value){ const a = I.selectionStart; I.value = AR(I.value); try { I.setSelectionRange(a, a); } catch(e){} } }, 0));
     I.addEventListener('input', e => { if (EN(I.value) !== I.value) I.value = EN(I.value); const v = I.value.trim();
       if (/^[qQ]$/.test(v)){ e.stopImmediatePropagation(); if (!isQ()) Q.click(); I.hidden = false; I.value = 'Q'; return; }
       if (isQ()){ Q.click(); I.hidden = false; I.value = v.replace(/[qQ]/g, ''); } }, true);
     setInterval(() => { if (I.hidden) I.hidden = false; if (document.activeElement !== I && isQ() && I.value !== 'Q') I.value = 'Q';
-      if (!isQ() && EN(I.value) !== I.value) I.dispatchEvent(new Event('input', {bubbles: true})); }, 250); })();
+      if (!isQ() && document.activeElement !== I && AR(I.value) !== I.value) I.value = AR(I.value); }, 250); })();
   // the font weight and font type lists show a symbol when closed; the arrow opens the full names (Zaher 2026-12-14)
   // the size and spacing lists get the same face, so the whole row has one size, one arrow, one text size (Zaher 2026-12-14: «وحّد الأحجام»)
   (function fontFaces(){ const W = document.getElementById('weight'), F = document.getElementById('lf'), Z = document.getElementById('size'), L = document.getElementById('lsp'); if (!W || !F || !Z || !L){ setTimeout(fontFaces, 1000); return; }

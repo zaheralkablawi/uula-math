@@ -3778,7 +3778,7 @@ const TBL = (() => {
     const L1 = (() => { const c = cell('س', al); return c.H - 2*c.pad; })(); // one line of writing
     // content box placed so its writing starts `ind` from the cell's start edge (right in rtl), centred in the row
     const place = (b, x, w, y, h, ind) => o.boxes.push({ b, x: T.rtl ? x + w - ind - (b.W - b.pad) : x + ind - b.pad, y: y + (h - b.H)/2 });
-    const num = (t, x, w, y, h, m, b) => { if (t && T.rtl) t = t.replace(/^(.*)\.$/, '.$1'); /* Arabic: read from the right, 9 then the dot (as in the booklet) */ if (t) o.texts.push({ t, x: T.rtl ? x + w - m : x + m, cy: b && b.H - 2*b.pad > L1*1.4 ? y + (h - b.H)/2 + b.pad + L1/2 : y + h/2, by: b && b.bl != null ? y + (h - b.H)/2 + b.bl : null, f: 'num', anchor: T.rtl ? 'end' : 'start' }); };
+    const num = (t, x, w, y, h, m, b) => { if (t && T.rtl) t = t.replace(/^(.*)\.$/, '.$1').replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); /* Arabic-Indic digits ١٦ (Zaher 2026-12-14) */ /* Arabic: read from the right, 9 then the dot (as in the booklet) */ if (t) o.texts.push({ t, x: T.rtl ? x + w - m : x + m, cy: b && b.H - 2*b.pad > L1*1.4 ? y + (h - b.H)/2 + b.pad + L1/2 : y + h/2, by: b && b.bl != null ? y + (h - b.H)/2 + b.bl : null, f: 'num', anchor: T.rtl ? 'end' : 'start' }); };
     // the question's mark: its red number «n.», or the booklet's red Q (the editor's own Q, set where the number goes)
     // a picture in a cell (a graph, a box plot…): at the cell's far end, centred; the writing keeps the rest of the cell, the row grows to fit it
     const IMV = 4, IMG = 8, pic = (key, inner, hasText) => { const im = T.img[key]; if (!im || !im.src) return null; const k = Math.min(1, (hasText ? inner*.6 : inner) / im.w); return { src: im.src, w: im.w*k, h: im.h*k }; };
@@ -5780,12 +5780,14 @@ window.__aeqGrid = (function(){
   (function qOrNum(){ const Q = document.getElementById('tblQ'), I = document.getElementById('tblNum'); if (!Q || !I){ setTimeout(qOrNum, 1000); return; }
     const isQ = () => Q.getAttribute('aria-pressed') === 'true';
     I.title = I.dataset.tip = 'رقم السؤال، أو اكتب Q للـQ الحمراء'; I.classList.add('vis-qn');
-    const EN = v => v.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0); // the number is always 1 2 3 (Zaher 2026-12-14)
+    const EN = v => v.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0);
+    const AR = v => v.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); // shown in Arabic-Indic digits ١٦ (Zaher 2026-12-14, replaces «always 1 2 3»); kept 1 2 3 inside
+    I.addEventListener('input', () => setTimeout(() => { if (AR(I.value) !== I.value){ const a = I.selectionStart; I.value = AR(I.value); try { I.setSelectionRange(a, a); } catch(e){} } }, 0));
     I.addEventListener('input', e => { if (EN(I.value) !== I.value) I.value = EN(I.value); const v = I.value.trim();
       if (/^[qQ]$/.test(v)){ e.stopImmediatePropagation(); if (!isQ()) Q.click(); I.hidden = false; I.value = 'Q'; return; }
       if (isQ()){ Q.click(); I.hidden = false; I.value = v.replace(/[qQ]/g, ''); } }, true);
     setInterval(() => { if (I.hidden) I.hidden = false; if (document.activeElement !== I && isQ() && I.value !== 'Q') I.value = 'Q';
-      if (!isQ() && EN(I.value) !== I.value) I.dispatchEvent(new Event('input', {bubbles: true})); }, 250); })();
+      if (!isQ() && document.activeElement !== I && AR(I.value) !== I.value) I.value = AR(I.value); }, 250); })();
   // the font weight and font type lists show a symbol when closed; the arrow opens the full names (Zaher 2026-12-14)
   // the size and spacing lists get the same face, so the whole row has one size, one arrow, one text size (Zaher 2026-12-14: «وحّد الأحجام»)
   (function fontFaces(){ const W = document.getElementById('weight'), F = document.getElementById('lf'), Z = document.getElementById('size'), L = document.getElementById('lsp'); if (!W || !F || !Z || !L){ setTimeout(fontFaces, 1000); return; }
