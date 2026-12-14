@@ -170,6 +170,19 @@ body:not(.vis-on) .tblbar .vis-lay1{display:none}
 /* one column at any width (Zaher 2026-12-14): the writing box, then the tools and the symbols under it — never side by side */
 body.vis-on .grid{grid-template-columns:minmax(0,1fr)!important}
 body.vis-on .grid>section:last-child{order:-1}
+/* Q or number in one field (Zaher 2026-12-14) */
+body.vis-on .tblbar #tblQ{display:none!important}
+body.vis-on .tblbar #tblNum{display:inline-block!important;color:#e00;font-weight:700;text-align:center}
+/* weight and font type show a symbol when closed, the names when open (Zaher 2026-12-14) */
+.vsel{display:contents}
+body.vis-on .vsel{display:inline-block;position:relative;order:5;flex:1 1 0;min-width:0}
+body.vis-on .vsel>select{width:100%!important;color:transparent}
+body.vis-on .vsel>select option{color:#1d2b3a}
+body.vis-on .vsel-l{position:absolute;inset:0 0 0 14px;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:15px;color:#1d3a55}
+body.vis-on .vsel-a{position:absolute;left:7px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none;color:#1d2b3a}
+body:not(.vis-on) .vsel-l,body:not(.vis-on) .vsel-a{display:none}
+/* menu without «تعليمات الكتابة», «اختصارات لوحة المفاتيح», «ما الجديد» (Zaher 2026-12-14) */
+body.vis-on [data-act="help"],body.vis-on [data-act="keys"],body.vis-on [data-act="news"]{display:none!important}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -5576,6 +5589,23 @@ window.__aeqGrid = (function(){
     const pm = (e, d1) => { const d = D(); if (d.kind !== 'mcq' || d.lay !== 'col') return; e.stopImmediatePropagation(); const n = Math.max(2, Math.min(6, d.n + d1)); if (n !== d.n) setN(n); sync(); };
     document.getElementById('tblAdd').addEventListener('click', e => pm(e, 1), true); document.getElementById('tblDel').addEventListener('click', e => pm(e, -1), true);
     setInterval(sync, 300); sync(); })();
+  // Q or the question number, never both (Zaher 2026-12-14): one red field; typing Q gives the red Q, a number gives the number
+  (function qOrNum(){ const Q = document.getElementById('tblQ'), I = document.getElementById('tblNum'); if (!Q || !I){ setTimeout(qOrNum, 1000); return; }
+    const isQ = () => Q.getAttribute('aria-pressed') === 'true';
+    I.title = I.dataset.tip = 'رقم السؤال، أو اكتب Q للـQ الحمراء'; I.classList.add('vis-qn');
+    I.addEventListener('input', e => { const v = I.value.trim();
+      if (/^[qQ]$/.test(v)){ e.stopImmediatePropagation(); if (!isQ()) Q.click(); I.hidden = false; I.value = 'Q'; return; }
+      if (isQ()){ Q.click(); I.hidden = false; I.value = v.replace(/[qQ]/g, ''); } }, true);
+    setInterval(() => { if (!on) return; if (I.hidden) I.hidden = false; if (document.activeElement !== I && isQ() && I.value !== 'Q') I.value = 'Q'; }, 250); })();
+  // the font weight and font type lists show a symbol when closed; the arrow opens the full names (Zaher 2026-12-14)
+  (function fontFaces(){ const W = document.getElementById('weight'), F = document.getElementById('lf'); if (!W || !F){ setTimeout(fontFaces, 1000); return; }
+    const FS = {'': 'Aa', 'نسخ': 'ن', 'علا': 'ع', 'رموز': '∑'};
+    [[W, s => ({t: 'B', w: s.value})], [F, s => ({t: FS[s.value] || 'Aa', w: 400, f: s.value === 'نسخ' ? '"UULA Naskh"' : s.value === 'رموز' ? '"UULA Maz1","UULA Sans"' : '"UULA Sans"'})]].forEach(([s, face]) => {
+      const box = document.createElement('span'), lab = document.createElement('span'), arr = document.createElement('span'); box.className = 'vsel'; lab.className = 'vsel-l'; arr.className = 'vsel-a';
+      arr.innerHTML = '<svg viewBox="0 0 10 6" width="10" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      s.before(box); box.append(s, lab, arr);
+      const sync = () => { const f = face(s); if (lab.textContent !== f.t) lab.textContent = f.t; lab.style.fontWeight = f.w; lab.style.fontFamily = f.f || ''; };
+      s.addEventListener('change', sync); s.addEventListener('input', sync); setInterval(sync, 400); sync(); }); })();
   // a pasted picture goes into the cell being written (Zaher 2026-12-14), like 🖼 but from the clipboard
   window.addEventListener('paste', e => { if (!on || !(window.__tbl && window.__tbl.on)) return; const cd = e.clipboardData; if (!cd) return;
     const f = [...(cd.files || [])].find(x => /^image\//.test(x.type)) || ([...(cd.items || [])].find(i => i.kind === 'file' && /^image\//.test(i.type)) || {getAsFile: () => null}).getAsFile();

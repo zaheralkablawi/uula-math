@@ -452,6 +452,23 @@
     const pm = (e, d1) => { const d = D(); if (d.kind !== 'mcq' || d.lay !== 'col') return; e.stopImmediatePropagation(); const n = Math.max(2, Math.min(6, d.n + d1)); if (n !== d.n) setN(n); sync(); };
     document.getElementById('tblAdd').addEventListener('click', e => pm(e, 1), true); document.getElementById('tblDel').addEventListener('click', e => pm(e, -1), true);
     setInterval(sync, 300); sync(); })();
+  // Q or the question number, never both (Zaher 2026-12-14): one red field; typing Q gives the red Q, a number gives the number
+  (function qOrNum(){ const Q = document.getElementById('tblQ'), I = document.getElementById('tblNum'); if (!Q || !I){ setTimeout(qOrNum, 1000); return; }
+    const isQ = () => Q.getAttribute('aria-pressed') === 'true';
+    I.title = I.dataset.tip = 'رقم السؤال، أو اكتب Q للـQ الحمراء'; I.classList.add('vis-qn');
+    I.addEventListener('input', e => { const v = I.value.trim();
+      if (/^[qQ]$/.test(v)){ e.stopImmediatePropagation(); if (!isQ()) Q.click(); I.hidden = false; I.value = 'Q'; return; }
+      if (isQ()){ Q.click(); I.hidden = false; I.value = v.replace(/[qQ]/g, ''); } }, true);
+    setInterval(() => { if (!on) return; if (I.hidden) I.hidden = false; if (document.activeElement !== I && isQ() && I.value !== 'Q') I.value = 'Q'; }, 250); })();
+  // the font weight and font type lists show a symbol when closed; the arrow opens the full names (Zaher 2026-12-14)
+  (function fontFaces(){ const W = document.getElementById('weight'), F = document.getElementById('lf'); if (!W || !F){ setTimeout(fontFaces, 1000); return; }
+    const FS = {'': 'Aa', 'نسخ': 'ن', 'علا': 'ع', 'رموز': '∑'};
+    [[W, s => ({t: 'B', w: s.value})], [F, s => ({t: FS[s.value] || 'Aa', w: 400, f: s.value === 'نسخ' ? '"UULA Naskh"' : s.value === 'رموز' ? '"UULA Maz1","UULA Sans"' : '"UULA Sans"'})]].forEach(([s, face]) => {
+      const box = document.createElement('span'), lab = document.createElement('span'), arr = document.createElement('span'); box.className = 'vsel'; lab.className = 'vsel-l'; arr.className = 'vsel-a';
+      arr.innerHTML = '<svg viewBox="0 0 10 6" width="10" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      s.before(box); box.append(s, lab, arr);
+      const sync = () => { const f = face(s); if (lab.textContent !== f.t) lab.textContent = f.t; lab.style.fontWeight = f.w; lab.style.fontFamily = f.f || ''; };
+      s.addEventListener('change', sync); s.addEventListener('input', sync); setInterval(sync, 400); sync(); }); })();
   // a pasted picture goes into the cell being written (Zaher 2026-12-14), like 🖼 but from the clipboard
   window.addEventListener('paste', e => { if (!on || !(window.__tbl && window.__tbl.on)) return; const cd = e.clipboardData; if (!cd) return;
     const f = [...(cd.files || [])].find(x => /^image\//.test(x.type)) || ([...(cd.items || [])].find(i => i.kind === 'file' && /^image\//.test(i.type)) || {getAsFile: () => null}).getAsFile();
