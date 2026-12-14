@@ -3498,6 +3498,7 @@ const TBL = (() => {
   }
   // the finished picture: SVG + PNG (×6) and its size in px
   async function build(){
+    try { await document.fonts.load(FONTS.num[0], '0123456789.'); } catch(e){} // the bold number font, loaded before drawing (canvas does not wait for it)
     let o = scene(); if (o.images.length){ await Promise.all(o.images.map(im => imgEl(im.src).decode().catch(() => {}))); o = scene(); }
     const { svg, W, H } = toSVG(o);
     const cv = document.createElement('canvas'), k = st.scale; cv.width = Math.ceil(W*k); cv.height = Math.ceil(H*k);
@@ -3516,6 +3517,7 @@ const TBL = (() => {
   // ----- the panel (☰ «جدول اختيارات»): it takes the place of the preview; the cell being written is in the writing box -----
   const box = $('tblBox'), cv = $('tblCv');
   const L = () => T.ar ? LET.ar : LET.en;
+  try { document.fonts.load('700 15px "UULA Sans"', '0123456789.').then(() => draw()); } catch(e){}
   function draw(){ if (!on) return; S = scene();
     const s = Math.max(1, (cv.clientWidth || 300) / (TFULL + BW)) * (window.devicePixelRatio || 1);
     cv.width = Math.ceil((S.W + BW) * s); cv.height = Math.ceil((S.H + BW) * s);
