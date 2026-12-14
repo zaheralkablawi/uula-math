@@ -300,3 +300,14 @@ body.vis-lay .tblbar #tblW,body.vis-lay .tblbar #tblH{width:28px!important;min-w
 body.vis-lay .tblbar #tblW option,body.vis-lay .tblbar #tblH option{color:#111}
 body.vis-lay .tblbar #tblW:hover,body.vis-lay .tblbar #tblH:hover{border-color:#1f71de}
 .vrowg[hidden]{display:none!important} /* only beside the selected row (Zaher 2026-12-14) */
+/* فن: ش on/off and shading chips (Zaher 2026-12-14) */
+#visBlk .vbU{display:inline-flex;align-items:center;gap:4px;font-size:11px;margin-inline-start:auto;cursor:pointer}
+#visBlk .vbU[hidden]{display:none}
+#visBlk .vbshade{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 2px 2px;font-size:11px}
+#visBlk .vbshade[hidden]{display:none}
+#visBlk .vbsl{color:#5d6878;font-weight:600}
+#visBlk .vbsr{border:1px solid var(--line);background:#fff;border-radius:5px;padding:2px 7px;cursor:pointer;font:inherit;font-size:11px}
+#visBlk .vbsr.on{background:#1f71de;color:#fff;border-color:#1f71de}
+#visBlk .vbsc{display:inline-flex;gap:3px;margin-inline-start:auto}
+#visBlk .vbcol{width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c9d3e0;padding:0;cursor:pointer}
+#visBlk .vbcol.on{box-shadow:0 0 0 2px #1f2937}
