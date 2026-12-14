@@ -241,13 +241,14 @@
     GR.el.addEventListener('focusout', () => setTimeout(() => { if (B && B.grid && !GR.el.contains(document.activeElement) && document.activeElement !== src) closeBlock(false); }, 0)); }
   function writeBody(body){ if (!B) return; const blk = blockAtStart(src.value, B.s); if (!blk){ closeBlock(false); return; }
     const f = document.activeElement, a = f && f.selectionStart, b = f && f.selectionEnd;
-    src.setRangeText(body, blk.b0, blk.b1, 'preserve'); src.setSelectionRange(blk.b0 + 1, blk.b0 + 1);
+    if (typeof body === 'object'){ src.setRangeText(body.cmd + '{' + body.body + '}', blk.s, blk.b1 + 1, 'preserve'); const b0 = blk.s + body.cmd.length + 1; src.setSelectionRange(b0, b0); B.cmd = body.cmd; } // the graph editor may change the command (ربع أول)
+    else { src.setRangeText(body, blk.b0, blk.b1, 'preserve'); src.setSelectionRange(blk.b0 + 1, blk.b0 + 1); }
     src.dispatchEvent(new Event('input', {bubbles: true}));
     if (f && f !== document.activeElement && f.isConnected){ f.focus(); try { f.setSelectionRange(a, b); } catch(e){} } }
   function openBlock(blk, row, focus){
-    const gk = GR && GR.kindOf(blk.cmd);
+    const gk = GR && GR.kindOf(blk.cmd, src.value.slice(blk.b0, blk.b1));
     if (gk){ B = {s: blk.s, cmd: blk.cmd, grid: true}; bp.hidden = true; dirty = true; lastGIn = null;
-      GR.open(gk, src.value.slice(blk.b0, blk.b1), row, writeBody, () => closeBlock(true)); return; }
+      GR.open(gk, src.value.slice(blk.b0, blk.b1), row, writeBody, () => closeBlock(true), blk.cmd); return; }
     B = {s: blk.s, cmd: blk.cmd}; const v = src.value, lines = linesOf(v.slice(blk.b0, blk.b1));
     bp.querySelector('b').textContent = (BNAME.find(([r]) => r.test(blk.cmd)) || [0, blk.cmd])[1];
     const opts = optsOf(blk.cmd), on0 = new Set(); optEl.innerHTML = ''; optEl.hidden = !opts.length;
@@ -348,6 +349,9 @@
     const cur = (rows[nr] || [])[ncur] || ''; src.focus(); src.setRangeText(body, G0.b0, G0.b1, 'end'); src.setSelectionRange(pos, pos + (isHint(cur) ? cur.length : 0)); // the grey word is selected: typing replaces it
     src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
   (function rcTick(){ rcSync(); requestAnimationFrame(rcTick); })();
+
+  // one graph tool (Zaher 2026-12-14): the other graph buttons open the same editor, so they are hidden here
+  for (const v of ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}']) document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => x.classList.add('vis-merged'));
 
   // ---------- start ----------
   document.body.classList.toggle('vis-on', on); setMode(on);

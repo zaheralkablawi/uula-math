@@ -102,6 +102,23 @@ body.vis-on #visGrip{display:block}
 #visGrid .vptdot{width:9px;height:9px;border-radius:50%;background:#1f3a52;display:block;margin:4px}
 #visGrid .vptb.leaf{flex-direction:row;gap:4px}
 #visGrid .vptb.leaf .vgtb{flex-direction:column;gap:1px}
+body.vis-on .vis-merged{display:none!important}
+#visGrid .vgr{display:flex;flex-direction:column;gap:8px;padding:4px 2px}
+#visGrid .vgro{display:flex;gap:14px;flex-wrap:wrap;font-size:.9rem}
+#visGrid .vgro label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+#visGrid .vgro input{width:16px;height:16px;accent-color:#2e5f80}
+#visGrid .vgrt{border-collapse:collapse;font-size:.85rem}
+#visGrid .vgrt th{font-weight:600;color:#2e5f80;padding:0 4px 2px;text-align:center}
+#visGrid .vgrt td{padding:2px}
+#visGrid .vgrt input.vgn{width:64px;height:28px}
+#visGrid .vgrt input.vgn.tk{width:96px}
+#visGrid .vgri{display:flex;flex-direction:column;gap:5px}
+#visGrid .vgrr{display:flex;gap:4px;align-items:center}
+#visGrid .vgrr select{height:30px;border:1.5px solid #1d3a55;border-radius:4px;background:#eef4fb;font:inherit;font-size:.88rem;padding:0 4px}
+#visGrid .vgrr input.vgrv{flex:none;width:min(200px,48vw);text-align:right}
+#visGrid .vgrr button,#visGrid .vgra{border:1px solid var(--line);background:#b9d0ee;border-radius:4px;cursor:pointer;font:inherit}
+#visGrid .vgrr button{width:24px;height:24px;padding:0}
+#visGrid .vgra{align-self:flex-start;padding:2px 10px;font-size:.88rem}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -675,8 +692,13 @@ class P {
       if (parts.length===5) labs=[parts[2],parts[3]].map(w=>isG(w)||isN(w)?'':w); else labs=opt.filter(w=>w && !isG(w) && !isN(w));
       const xl=lab(labs[0]), yl=lab(labs[1]); return this.plotFrom(parts[0]||'', {pos:q1, grid, nums, nolab:!xl&&!yl, xl, yl}, i0); }
     const items=split(body,/;/).filter(Boolean); let grid=false, nums=false; const fns=[], axes=[];
-    const pts=[], asy=[];
+    const pts=[], asy=[], tk={};
     for (const it of items){ if (isG(it)) grid=true; else if (isN(it)) nums=true;
+      else if (/^تدريج/.test(it)){ const m=/^تدريج\s*(\.?\s*(س|ص))?\s*[:：]?\s*(.*)$/.exec(it); // تدريج س : ١/٤ (step) or تدريج س : ١، ٢، ٥ (the ticks themselves); fractions stay fractions
+        const vals=[]; for (let w of m[3].split(/[،,]/).map(x=>x.trim()).filter(Boolean)){ const km=/^كسر\s*\{([^{}]*)\}\s*\{([^{}]*)\}$/.exec(w); if (km) w=km[1]+'/'+km[2];
+          const neg=/^[−\-–]/.test(w), fm=/^[−\-–]?\s*([^/]+)\/(.+)$/.exec(w);
+          if (fm){ const p=num(fm[1]), q=num(fm[2]); if (p!=null && q) vals.push({v:(neg?-1:1)*p/q, p:(neg?-1:1)*p, q}); } else { const v=num(w); if (v!=null) vals.push({v}); } }
+        if (vals.length) for (const a of (m[2] ? [m[2]==='س'?'x':'y'] : ['x','y'])) tk[a]=vals; }
       else if (/^(ال)?علاقة\s*[:：]/.test(it)){ const re=/\(\s*([^()،,]+?)\s*[،,]\s*([^()]+?)\s*\)/g; let m; while ((m=re.exec(it))){ const x=num(m[1]), y=num(m[2]); if (x!=null && y!=null) pts.push({x,y,lab:'',rel:true}); } } // graph of a relation: a dot for each pair, no labels
       else if (/^نقط[ةه]/.test(it)){ const re=/([^\s()]*)\s*\(\s*([^()،,]+?)\s*[،,]\s*([^()]+?)\s*\)/g; let m; while ((m=re.exec(it.replace(/^نقط[ةه]\s*/,'')))){ const x=num(m[2]), y=num(m[3]); if (x!=null && y!=null) pts.push({x,y,lab:m[0].trim()}); } }
       else if (/^(خط\.?)?تقارب/.test(it)){ const m=/(س|ص)\s*=\s*(.+)$/.exec(it); if (m && num(m[2])!=null) asy.push({ax:m[1]==='س'?'x':'y', v:num(m[2])}); }
@@ -693,7 +715,7 @@ class P {
       const xs=rp.map(q=>q.x), ys=rp.map(q=>q.y);
       if (X.lo==null) x0=Math.min(q1?0:-1, Math.floor(Math.min(...xs))-1); if (X.hi==null) x1=Math.max(1, Math.ceil(Math.max(...xs))+1);
       if (Y.lo==null) y0=Math.min(q1?0:-1, Math.floor(Math.min(...ys))-1); if (Y.hi==null) y1=Math.max(1, Math.ceil(Math.max(...ys))+1); }
-    return this.plotFrom(fns.join(';'), {pos:q1, grid, nums, nolab:!X.nm&&!Y.nm, xl:X.nm, yl:Y.nm, range:[x0,x1,y0,y1], pts, asy}, i0); }
+    return this.plotFrom(fns.join(';'), {pos:q1, grid, nums, nolab:!X.nm&&!Y.nm, xl:X.nm, yl:Y.nm, range:[x0,x1,y0,y1], pts, asy, tk:(tk.x||tk.y)?tk:null}, i0); }
   plotFrom(body, F, i0){ const nums=[];
     while (this.peek()==='{' && nums.length<4){ const v=parseFloat(toLatinDigits(this.raw()).replace(/[−–]/g,'-').replace(/[٫،,]/g,'.')); nums.push(v); }
     const D0=F.pos?0:-5, D1=F.pos?10:5; let [x0=D0,x1=D1,y0,y1]=nums; if (!(x1>x0)){ x0=D0; x1=D1; } if (y0==null||isNaN(y0)) y0=x0; if (y1==null||isNaN(y1)||!(y1>y0)) y1=y0===x0?x1:y0+(x1-x0);
@@ -731,7 +753,7 @@ class P {
       const ex=e.replace(/^\s*(ص|y)\s*=\s*/i,'').trim();
       if (!ex || HINTW.has(ex)) return; let f; try { f=compileFn(e); } catch(er){ this.err('لم أفهم الدالة: '+e.trim(), this.at(i0)); }
       fns.push({f, style, color: col || PLOTCOL[k%PLOTCOL.length]}); });
-    return {t:'plot', fns, x0, x1, y0, y1, grid:F.grid, nums:F.nums, nolab:F.nolab, xl:F.xl, yl:F.yl, pts:F.pts||[], asy:F.asy||[]}; }
+    return {t:'plot', fns, x0, x1, y0, y1, grid:F.grid, nums:F.nums, nolab:F.nolab, xl:F.xl, yl:F.yl, pts:F.pts||[], asy:F.asy||[], tk:F.tk||null}; }
   atom(end){ const i0=this.i; const r=this.atom0(end); if (r && typeof r==='object' && this.map){ r.o0=this.at(i0); r.o1=this.at(this.i); } return r; }
   atom0(end){
     const s=this.s; const c=this.peek(); if(c===undefined) return null;
@@ -1685,7 +1707,9 @@ function factorBox(n, sz){ // تحليل.رأسي: numbers on the right of a ver
 }
 function plotBox(n, sz){
   const {x0,x1,y0,y1}=n, sx=x1-x0, sy=y1-y0, t=lw(sz), ext=sz*.6, ah=sz*.22;
-  const u=Math.min(sz*1.1, sz*13/sx, sz*13/sy), gw=sx*u, gh=sy*u, stx=niceStep(sx, sz*.85/u), sty=niceStep(sy, sz*.7/u);
+  const tkGap=V=>{ if (!V) return 1; if (V.length===1) return V[0].v>0?V[0].v:1; const a=V.map(o=>o.v).sort((p,q)=>p-q); let m=Infinity; for (let i=1;i<a.length;i++) if (a[i]-a[i-1]>1e-9) m=Math.min(m,a[i]-a[i-1]); return isFinite(m)?m:1; };
+  const g0=n.tk ? Math.min(1, tkGap(n.tk.x), tkGap(n.tk.y)) : 1; // ticks chosen by hand (١/٤…): the unit grows so they keep room for their numbers
+  const u=n.tk ? Math.min(Math.max(Math.min(sz*1.1, sz*13/sx, sz*13/sy), sz*1.25/g0), sz*24/sx, sz*24/sy) : Math.min(sz*1.1, sz*13/sx, sz*13/sy), gw=sx*u, gh=sy*u, stx=niceStep(sx, sz*.85/u), sty=niceStep(sy, sz*.7/u);
   const L1=w=>{ if (!w) return null; if (w.length===1 && MATHLETTER[w]!=null) return rowBox([{t:'txt',s:LG(w),k:'word'}], sz); try { return rowBox(new P(normalizeMap(w).s).seq(null), sz); } catch(e){ return rowBox([{t:'txt',s:w,k:'word'}], sz); } };
   const xl=n.nolab?null:L1(n.xl!=null?n.xl:'س'), yl=n.nolab?null:L1(n.yl!=null?n.yl:'ص');
   const numB=v=>{ const r=Math.round(v*100)/100; return rowBox(new P(normalizeMap(r<0?'−'+(-r):String(r)).s).seq(null), sz*.55); };
@@ -1695,14 +1719,19 @@ function plotBox(n, sz){
     const T0=y-ax-H/2, gx=x+padL, gy=T0+padT, X=v=>gx+(v-x0)*u, Y=v=>gy+(y1-v)*u;
     const ox=X(Math.min(x1,Math.max(x0,0))), oy=Y(Math.min(y1,Math.max(y0,0)));
     const xsT=[], ysT=[]; for (let v=Math.ceil(x0/stx)*stx; v<=x1+1e-9; v+=stx) xsT.push(v); for (let v=Math.ceil(y0/sty)*sty; v<=y1+1e-9; v+=sty) ysT.push(v);
+    const LB=new Map(); // تدريج: the ticks chosen by hand (a step like ١/٤, or the values themselves); fractions are written as fractions
+    for (const [ax_,T,a0,a1] of [['x',xsT,x0,x1],['y',ysT,y0,y1]]){ const V=n.tk && n.tk[ax_]; if (!V) continue; T.length=0;
+      if (V.length===1 && V[0].v>0){ const st=V[0].v, q=V[0].q||0; for (let k=Math.ceil(a0/st-1e-9); k*st<=a1+1e-9; k++){ const v=k*st; T.push(v); if (q){ const p=k*V[0].p, gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a), d=gcd(Math.round(p),Math.round(q)); LB.set(ax_+v.toFixed(6), [Math.round(p)/d, Math.round(q)/d]); } } }
+      else for (const o of V){ if (o.v>=a0-1e-9 && o.v<=a1+1e-9){ T.push(o.v); if (o.q) LB.set(ax_+o.v.toFixed(6), [o.p,o.q]); } } }
+    const numT=(ax_,v)=>{ const f=LB.get(ax_+v.toFixed(6)); if (!f || f[1]===1) return numB(f?f[0]:v); return rowBox(new P(normalizeMap((f[0]<0?'−':'')+'كسر{'+Math.abs(f[0])+'}{'+f[1]+'}').s).seq(null), sz*.55); };
     if (n.grid){ g.save(); g.globalAlpha=.35; stroke(g,t*.55,()=>{ for (const v of xsT){ g.moveTo(X(v),gy); g.lineTo(X(v),gy+gh); } for (const v of ysT){ g.moveTo(gx,Y(v)); g.lineTo(gx+gw,Y(v)); } }); g.restore(); }
     else stroke(g,t*.8,()=>{ for (const v of xsT) if (Math.abs(v)>1e-9){ g.moveTo(X(v),oy-sz*.09); g.lineTo(X(v),oy+sz*.09); } for (const v of ysT) if (Math.abs(v)>1e-9){ g.moveTo(ox-sz*.09,Y(v)); g.lineTo(ox+sz*.09,Y(v)); } });
     const PX=x0>=0, PY=y0>=0, xs=PX?ox:gx-ext, xe=gx+gw+ext, ys=PY?oy:gy+gh+ext, ye=gy-ext;
     stroke(g,t*1.15,()=>{ g.moveTo(xs,oy); g.lineTo(xe,oy); g.moveTo(xe-ah,oy-ah*.6); g.lineTo(xe,oy); g.lineTo(xe-ah,oy+ah*.6); if (!PX){ g.moveTo(xs+ah,oy-ah*.6); g.lineTo(xs,oy); g.lineTo(xs+ah,oy+ah*.6); }
       g.moveTo(ox,ys); g.lineTo(ox,ye); g.moveTo(ox-ah*.6,ye+ah); g.lineTo(ox,ye); g.lineTo(ox+ah*.6,ye+ah); if (!PY){ g.moveTo(ox-ah*.6,ys-ah); g.lineTo(ox,ys); g.lineTo(ox+ah*.6,ys-ah); } });
     if (xl) xl.draw(g, xe+sz*.12, oy+(xl.a-xl.d)/2); if (yl) yl.draw(g, ox-yl.w/2, ye-sz*.08-yl.d);
-    if (n.nums){ for (const v of xsT) if (Math.abs(v)>1e-9){ const b=numB(v); b.draw(g, X(v)-b.w/2, oy+b.a+sz*.12); }
-      for (const v of ysT) if (Math.abs(v)>1e-9){ const b=numB(v); b.draw(g, ox-b.w-sz*.12, Y(v)+(b.a-b.d)/2); }
+    if (n.nums){ for (const v of xsT) if (Math.abs(v)>1e-9){ const b=numT('x',v); b.draw(g, X(v)-b.w/2, oy+b.a+sz*.12); }
+      for (const v of ysT) if (Math.abs(v)>1e-9){ const b=numT('y',v); b.draw(g, ox-b.w-sz*.12, Y(v)+(b.a-b.d)/2); }
       if (x0<=0&&0<=x1&&y0<=0&&0<=y1){ const b=numB(0); b.draw(g, ox-b.w-sz*.1, oy+b.a+sz*.12); } }
     // curves, clipped to the grid
     const clip=(ax_,ay,bx,by)=>{ let t0=0,t1=1; const dx=bx-ax_, dy=by-ay; for (const [pp,q] of [[-dx,ax_-gx],[dx,gx+gw-ax_],[-dy,ay-gy],[dy,gy+gh-ay]]){ if (pp===0){ if (q<0) return null; } else { const r=q/pp; if (pp<0){ if (r>t1) return null; if (r>t0) t0=r; } else { if (r<t0) return null; if (r<t1) t1=r; } } } return [ax_+t0*dx, ay+t0*dy, ax_+t1*dx, ay+t1*dy]; };
@@ -4780,7 +4809,7 @@ window.__aeqGrid = (function(){
     if (a === 'q') return g.q; if (a === 'num') return g.num; const cm = /^carry(\d*)$/.exec(a); if (cm) return g.carries[+(cm[1] || 0)]; if (a === 'res') return g.res;
     const m = /^([tb])(\d+)$/.exec(a); if (!m) return null; return (m[1] === 't' ? g.top : g.bot)[+m[2]].cells; }
   const restruct = () => { const g = G; if (!g || !g.carries || g.kind === 'div') return; const n = g.carries.length; if (levels(g) !== n) render(); }; // show / drop the carry row above
-  const commit = () => { if (onChange) onChange(G.kind === 'ladder' ? ladderCode(G) : G.kind === 'tree' ? treeCode(G) : G.kind === 'ptree' ? ptreeCode(G) : toCode(G)); };
+  const commit = () => { if (onChange) onChange(G.kind === 'ladder' ? ladderCode(G) : G.kind === 'tree' ? treeCode(G) : G.kind === 'ptree' ? ptreeCode(G) : G.kind === 'graph' ? graphOut(G) : toCode(G)); };
   const keyAt = (k, dj) => { const [a, j] = k.split(':'); const nj = +j + dj; return nj >= 0 && nj < G.n ? a + ':' + nj : null; };
   function move(from, dr, dc){ const all = [...el.querySelectorAll('input.vgc')];
     const cur = el.querySelector('[data-k="' + from + '"]'); if (!cur) return;
@@ -4789,7 +4818,11 @@ window.__aeqGrid = (function(){
     if (ri < 0 || ri >= keys.length) return; const t = el.querySelector('[data-k="' + keys[ri] + ':' + from.split(':')[1] + '"]'); if (t){ t.focus(); t.select(); } }
 
   el.addEventListener('input', e => { const i = e.target; if (!i.dataset.k) return;
-    if (G.kind === 'ptree'){ const n = nodeAt(i.dataset.k.slice(2)); n[i.dataset.k[1] === 'e' ? 'e' : 'p'] = i.value.trim(); commit(); return; }
+    if (G.kind === 'graph' || G.kind === 'ptree'){ const p0 = i.selectionStart, p1 = i.selectionEnd; inputRtl(i); if (i.isConnected){ if (document.activeElement !== i) i.focus(); i.setSelectionRange(p0, p1); } return; }
+  }); function inputRtl(i){
+    if (G.kind === 'graph'){ const k = i.dataset.k, m = /^ax(\d):(\w+)$/.exec(k); if (m) G.ax[+m[1]][m[2]] = m[2] === 'nm' ? i.value.trim() : ar(i.value.trim()).replace(/^-/, '−').replace(/\./g, '٫'); else if (/^it\d+$/.test(k)) G.items[+k.slice(2)].v = i.value; commit(); return; }
+    if (G.kind === 'ptree'){ const n = nodeAt(i.dataset.k.slice(2)); n[i.dataset.k[1] === 'e' ? 'e' : 'p'] = i.value.trim(); commit(); return; } }
+  el.addEventListener('input', e => { const i = e.target; if (!i.dataset.k || G.kind === 'graph' || G.kind === 'ptree') return;
     if (G.kind === 'ladder' || G.kind === 'tree'){ const p = i.selectionStart; i.value = ar(i.value); i.setSelectionRange(p, p);
       if (G.kind === 'ladder'){ const m = /^l(\d+):(\d)$/.exec(i.dataset.k); G.rows[+m[1]][+m[2]] = i.value.trim(); } else nodeAt(i.dataset.k.slice(1)).v = i.value.trim();
       commit(); return; }
@@ -4801,6 +4834,7 @@ window.__aeqGrid = (function(){
   el.addEventListener('dblclick', e => { const i = e.target; if (!i.matches || !i.matches('input.vgc')) return; const arr = arrOf(i.dataset.k), j = +i.dataset.k.split(':')[1];
     if (!arr[j].c) return; arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); commit(); restruct(); });
   el.addEventListener('keydown', e => { const i = e.target;
+    if (G && G.kind === 'graph'){ if (e.key === 'Escape'){ e.preventDefault(); onClose && onClose(); } if (e.key === 'Enter' && /^it/.test(i.dataset.k || '')){ e.preventDefault(); G.items.splice(+i.dataset.k.slice(2) + 1, 0, {t: 'fn', v: ''}); commit(); renderGraph('it' + (+i.dataset.k.slice(2) + 1)); } return; }
     if (G && (G.kind === 'ladder' || G.kind === 'tree' || G.kind === 'ptree')){ if (e.key === 'Escape'){ e.preventDefault(); onClose && onClose(); return; }
       if (G.kind === 'ladder' && i.dataset && i.dataset.k && e.key === 'Tab'){ const m = /^l(\d+):(\d)$/.exec(i.dataset.k); const t = m && el.querySelector('[data-k="l' + m[1] + ':' + (e.shiftKey ? 0 : 1) + '"]');
         if (t && t !== i){ e.preventDefault(); t.focus(); t.select(); } return; } // number → its factor (the factor is drawn on the right)
@@ -4814,11 +4848,13 @@ window.__aeqGrid = (function(){
     else if (e.key === 'Backspace' && !i.value){ e.preventDefault(); move(k, 0, -1); }
     else if (e.key === 'Escape'){ e.preventDefault(); onClose && onClose(); } });
   // select() also focuses: select only the box that still has the focus (else the focus ping-pongs between boxes)
-  el.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.k) lastK = e.target.dataset.k; const t = e.target; if (t.select) setTimeout(() => { if (document.activeElement === t) t.select(); }, 0); });
+  el.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.k) lastK = e.target.dataset.k; const t = e.target, v0 = t.value; if (t.select) setTimeout(() => { if (document.activeElement === t && t.value === v0) t.select(); }, 0); });
   el.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const g = G, a = b.dataset.a;
     if (a === 'x'){ onClose && onClose(); return; }
     if (g.kind === 'ladder'){ if (a === 'r+') g.rows.push(['', '']); if (a === 'r-' && g.rows.length > 1) g.rows.pop(); renderLadder(lastK); commit(); return; }
+    if (g.kind === 'graph'){ const t = b.dataset.gi; if (t == null) return; if (t === '+'){ g.items.push({t: 'fn', v: ''}); renderGraph('it' + (g.items.length - 1)); }
+      else { g.items.splice(+t.slice(1), 1); if (!g.items.length) g.items.push({t: 'fn', v: ''}); renderGraph(); } commit(); return; }
     if (g.kind === 'ptree'){ const t = b.dataset.pt; if (t == null) return; const path = t.slice(1);
       if (t[0] === '+'){ const n = path ? nodeAt(path) : g.root; n.k.push({e: '', p: '', k: []}); if (path && n.k.length === 1) n.k.push({e: '', p: '', k: []}); renderPtree('pp' + path + '.' + (n.k.length - (path && n.k.length === 2 ? 2 : 1))); }
       else { const ix = path.split('.'), j = +ix.pop(), par = ix.join('.') ? nodeAt(ix.join('.')) : g.root; if (par === g.root && par.k.length < 2) return; par.k.splice(j, 1); renderPtree(par === g.root ? 'pp.0' : 'pp' + ix.join('.')); }
@@ -4901,8 +4937,8 @@ window.__aeqGrid = (function(){
     const make = (n, path) => { const w = document.createElement('div'); w.className = 'vptn';
       const b = document.createElement('div'); b.className = 'vptb'; b.append(inp(n.p, 'pp' + path, 'pr', PR), inp(n.e, 'pe' + path, 'ev', EV));
       const bt = document.createElement('span'); bt.className = 'vgtb';
-      bt.innerHTML = '<button data-pt="-' + path + '" title="− حذف هذا الفرع">−</button><button data-pt="+' + path + '" title="＋ فرعان من هذا الحدث">＋</button>';
-      if (!n.k.length){ b.classList.add('leaf'); b.append(bt); } w.append(b); // ＋ − only on the last column, at its left (Zaher 2026-12-14)
+      bt.innerHTML = '<button data-pt="-' + path + '" title="− حذف هذا الفرع">−</button><button data-pt="+' + path + '" title="＋ فرع من هذا الحدث">＋</button>';
+      b.classList.add('leaf'); b.append(bt); w.append(b); // ＋ − beside every event, at its left (Zaher 2026-12-14: a branch may be added anywhere)
       if (n.k.length){ const kids = document.createElement('div'); kids.className = 'vptk'; n.k.forEach((c, i) => kids.append(make(c, path + '.' + i))); w.append(kids); }
       return w; };
     const top = document.createElement('div'); top.className = 'vptn root';
@@ -4920,13 +4956,68 @@ window.__aeqGrid = (function(){
         // the probability sits on its branch, at the middle of the line: above it for the upper branches, under it for the lower ones (as drawn)
         const pr = c.parentNode.querySelector(':scope > .pr'); if (!pr) return; const up = i < evs.length / 2, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, w = pr.offsetWidth, h = pr.offsetHeight;
         const lift = Math.abs((y2 - y1) / ((x2 - x1) || 1)) * w / 2 + 3; pr.style.left = (mx - w / 2) + 'px'; pr.style.top = (up ? my - h - lift : my + lift) + 'px'; }); }); }
+  // ---------- one graph editor for every graph (Zaher 2026-12-14): function, relation, points, first quadrant, grid — one box ----------
+  // it writes تمثيل.بياني{…} (or تمثيل.بياني.ربع.أول{…}); شبكة{…} is the same drawing engine, so old codes open here too
+  const GT = [['fn', 'دالة'], ['rel', 'علاقة'], ['pt', 'نقطة'], ['asy', 'خط تقارب']];
+  const gkey = w => w.replace(/\s+/g, '').replace(/[أإآ]/g, 'ا').replace(/ة$/, 'ه');
+  function graphFrom(cmd, body){ const g = {kind: 'graph', q1: /ربع/.test(cmd), grid: false, nums: false, ax: [{nm: 'س', lo: '', hi: '', tk: ''}, {nm: 'ص', lo: '', hi: '', tk: ''}], items: []};
+    const L = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n|[;؛]/).map(x => x.trim()).filter(Boolean); let na = 0;
+    const blankHint = t => /^(عدد|الدالة|اكتب\.هنا)$/.test(t.trim()) ? '' : t.trim();
+    for (const l of L){ const k = gkey(l);
+      const tm = /^تدريج\s*\.?\s*(س|ص)?\s*[:：]?\s*(.*)$/.exec(l);
+      if (tm){ (tm[1] === 'ص' ? [g.ax[1]] : tm[1] ? [g.ax[0]] : g.ax).forEach(A => A.tk = tm[2].trim()); continue; }
+      if (k === 'شبكه') g.grid = true; else if (/^(ارقام|الارقام)$/.test(k)) g.nums = true;
+      else if (/^(ال)?علاقة\s*[:：]/.test(l)) g.items.push({t: 'rel', v: l.replace(/^(ال)?علاقة\s*[:：]\s*/, '')});
+      else if (/^نقط[ةه]/.test(l)) g.items.push({t: 'pt', v: l.replace(/^نقط[ةه]\s*/, '')});
+      else if (/^(خط\.?)?تقارب/.test(l)) g.items.push({t: 'asy', v: l.replace(/^(خط\.?)?تقارب\s*/, '')});
+      else if (/[سص]/.test(l) && (l.match(/[<>≤≥⩽⩾]/g) || []).length === 1 && !/^\s*(عدد|[−\-]?[0-9٠-٩])/.test(l)) g.items.push({t: 'fn', v: l});
+      else if (/[≤≥<>⩽⩾]/.test(l) && na < 2){ const ps = l.split(/[≤≥<>⩽⩾]/).map(x => x.trim()); const A = g.ax[na++];
+        if (ps.length >= 3){ A.lo = blankHint(ps[0]); A.nm = ps[1]; A.hi = blankHint(ps[ps.length - 1]); } else { A.nm = ps[0]; A.hi = blankHint(ps[1]); } }
+      else g.items.push({t: 'fn', v: blankHint(l)}); }
+    if (!g.items.length) g.items.push({t: 'fn', v: ''});
+    return g; }
+  function graphCode(g){ const L = [];
+    for (const it of g.items){ const v = it.v.trim(); if (it.t === 'fn') L.push(v || 'الدالة'); else if (!v) continue; else if (it.t === 'rel') L.push('العلاقة : ' + v); else if (it.t === 'pt') L.push('نقطة ' + v); else L.push('تقارب ' + v); }
+    if (g.grid) L.push('شبكة');
+    g.ax.forEach(A => L.push((A.lo || (g.q1 ? '٠' : 'عدد')) + ' ≤ ' + A.nm + ' ≤ ' + (A.hi || 'عدد')));
+    if (g.nums) L.push('أرقام');
+    g.ax.forEach((A, i) => { if (A.tk.trim()) L.push('تدريج ' + (i ? 'ص' : 'س') + ' : ' + A.tk.trim()); });
+    return {cmd: g.q1 ? 'تمثيل.بياني.ربع.أول' : 'تمثيل.بياني', body: '\n' + L.join('\n') + '\n'}; }
+  const graphOut = g => { const o = graphCode(g); if (o.cmd === g.cmd) return o.body; g.cmd = o.cmd; return o; }; // the command is rewritten only when it changes
+  function renderGraph(fk){ const g = G; el.innerHTML = '';
+    const head = document.createElement('div'); head.className = 'vgh';
+    head.innerHTML = '<b>تمثيل بياني</b><span class="vgtip">دالة · علاقة · نقطة · خط تقارب — كلها في شبكة واحدة</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+    el.append(head); const box = document.createElement('div'); box.className = 'vgr'; box.dir = 'rtl'; el.append(box);
+    const opts = document.createElement('div'); opts.className = 'vgro';
+    [['grid', 'شبكة'], ['nums', 'أرقام'], ['q1', 'الربع الأول فقط']].forEach(([k, t]) => { const lb = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.dataset.go = k; c.checked = !!g[k]; lb.append(c, ' ' + t); opts.append(lb); });
+    box.append(opts);
+    const tb = document.createElement('table'); tb.className = 'vgrt';
+    tb.innerHTML = '<tr><th>المحور</th><th>من</th><th>إلى</th><th title="خطوة مثل ١/٤ أو ٠٫٥، أو القيم نفسها: ١، ٢، ٥، ١٠">التدريج</th></tr>';
+    g.ax.forEach((A, i) => { const tr = document.createElement('tr');
+      [['nm', A.nm, 'اسم المحور'], ['lo', A.lo, g.q1 ? '٠' : 'تلقائي'], ['hi', A.hi, 'تلقائي'], ['tk', A.tk, 'تلقائي']].forEach(([k, v, ph]) => { const td = document.createElement('td'); const inp = document.createElement('input'); inp.className = 'vgn'; inp.value = v; inp.placeholder = ph; inp.dataset.k = 'ax' + i + ':' + k; inp.dir = k === 'nm' || k === 'tk' ? 'rtl' : 'ltr'; if (k === 'tk'){ inp.classList.add('tk'); inp.title = 'خطوة مثل ١/٤، أو القيم نفسها: ١، ٢، ٥، ١٠'; } td.append(inp); tr.append(td); });
+      tb.append(tr); });
+    box.append(tb);
+    const list = document.createElement('div'); list.className = 'vgri';
+    g.items.forEach((it, i) => { const row = document.createElement('div'); row.className = 'vgrr';
+      const sel = document.createElement('select'); sel.dataset.gt = i; GT.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; o.selected = it.t === v; sel.append(o); });
+      const inp = document.createElement('input'); inp.className = 'vgn vgrv'; inp.value = it.v; inp.dataset.k = 'it' + i; inp.dir = 'rtl';
+      inp.placeholder = {fn: 'ص = ٢س + ١', rel: '(١، ٢)، (٣، ٤)', pt: 'أ(١، ٢)', asy: 'س = ٢'}[it.t];
+      const del = document.createElement('button'); del.dataset.gi = '-' + i; del.title = '− حذف'; del.textContent = '−';
+      row.append(sel, inp, del); list.append(row); });
+    const add = document.createElement('button'); add.className = 'vgra'; add.dataset.gi = '+'; add.textContent = '＋ دالة أو علاقة'; list.append(add);
+    box.append(list);
+    const f = fk && el.querySelector('[data-k="' + fk + '"]'); (f || el.querySelector('input.vgrv')).focus(); }
+  el.addEventListener('change', e => { const t = e.target; if (!G || G.kind !== 'graph') return;
+    if (t.dataset.go){ G[t.dataset.go] = t.checked; commit(); if (t.dataset.go === 'q1') renderGraph(lastK); return; }
+    if (t.dataset.gt != null){ G.items[+t.dataset.gt].t = t.value; commit(); renderGraph('it' + t.dataset.gt); } });
   const nodeAt = path => { let n = G.root; for (const i of path.split('.').filter(x => x !== '')) n = n.k[+i]; return n; };
   return {
-    el, kindOf: cmd => /^تحليل\.ر/.test(cmd) ? 'ladder' : /^شجرة\.احتمالات/.test(cmd) ? 'ptree' : /^تحليل\.شجرة/.test(cmd) ? 'tree' : /^عمودي/.test(cmd) ? 'add' : /^ضرب/.test(cmd) ? 'mul' : /^قسمة/.test(cmd) ? 'div' : null,
-    open(kind, body, row, change, close){ lastK = null; onChange = change; onClose = close; el.hidden = false;
+    el, kindOf: (cmd, body) => /^تمثيل\.بياني/.test(cmd) || /^شبكة/.test(cmd) && (/ربع/.test(cmd) || /[;≤≥<>⩽⩾\n]|شبكة|[أا]رقام/.test(body || '')) ? 'graph' : /^تحليل\.ر/.test(cmd) ? 'ladder' : /^شجرة\.احتمالات/.test(cmd) ? 'ptree' : /^تحليل\.شجرة/.test(cmd) ? 'tree' : /^عمودي/.test(cmd) ? 'add' : /^ضرب/.test(cmd) ? 'mul' : /^قسمة/.test(cmd) ? 'div' : null,
+    open(kind, body, row, change, close, cmdOf){ lastK = null; onChange = change; onClose = close; el.hidden = false;
       if (kind === 'ladder'){ G = ladderFrom(body); renderLadder('l' + Math.max(0, Math.min(row || 0, G.rows.length - 1)) + ':0'); return; }
       if (kind === 'tree'){ G = treeFrom(body); renderTree('n'); return; }
       if (kind === 'ptree'){ G = ptreeFrom(body); renderPtree('pp.0'); return; }
+      if (kind === 'graph'){ G = graphFrom(cmdOf, body); G.cmd = cmdOf; renderGraph(); return; }
       G = fromCode(kind, body); render(kind === 'div' ? 'num:0' : 't0:0'); },
     close(){ el.hidden = true; G = null; },
     get open_(){ return !!G; }, toCode: () => G && toCode(G), fromCode, model: () => G
@@ -5176,13 +5267,14 @@ window.__aeqGrid = (function(){
     GR.el.addEventListener('focusout', () => setTimeout(() => { if (B && B.grid && !GR.el.contains(document.activeElement) && document.activeElement !== src) closeBlock(false); }, 0)); }
   function writeBody(body){ if (!B) return; const blk = blockAtStart(src.value, B.s); if (!blk){ closeBlock(false); return; }
     const f = document.activeElement, a = f && f.selectionStart, b = f && f.selectionEnd;
-    src.setRangeText(body, blk.b0, blk.b1, 'preserve'); src.setSelectionRange(blk.b0 + 1, blk.b0 + 1);
+    if (typeof body === 'object'){ src.setRangeText(body.cmd + '{' + body.body + '}', blk.s, blk.b1 + 1, 'preserve'); const b0 = blk.s + body.cmd.length + 1; src.setSelectionRange(b0, b0); B.cmd = body.cmd; } // the graph editor may change the command (ربع أول)
+    else { src.setRangeText(body, blk.b0, blk.b1, 'preserve'); src.setSelectionRange(blk.b0 + 1, blk.b0 + 1); }
     src.dispatchEvent(new Event('input', {bubbles: true}));
     if (f && f !== document.activeElement && f.isConnected){ f.focus(); try { f.setSelectionRange(a, b); } catch(e){} } }
   function openBlock(blk, row, focus){
-    const gk = GR && GR.kindOf(blk.cmd);
+    const gk = GR && GR.kindOf(blk.cmd, src.value.slice(blk.b0, blk.b1));
     if (gk){ B = {s: blk.s, cmd: blk.cmd, grid: true}; bp.hidden = true; dirty = true; lastGIn = null;
-      GR.open(gk, src.value.slice(blk.b0, blk.b1), row, writeBody, () => closeBlock(true)); return; }
+      GR.open(gk, src.value.slice(blk.b0, blk.b1), row, writeBody, () => closeBlock(true), blk.cmd); return; }
     B = {s: blk.s, cmd: blk.cmd}; const v = src.value, lines = linesOf(v.slice(blk.b0, blk.b1));
     bp.querySelector('b').textContent = (BNAME.find(([r]) => r.test(blk.cmd)) || [0, blk.cmd])[1];
     const opts = optsOf(blk.cmd), on0 = new Set(); optEl.innerHTML = ''; optEl.hidden = !opts.length;
@@ -5283,6 +5375,9 @@ window.__aeqGrid = (function(){
     const cur = (rows[nr] || [])[ncur] || ''; src.focus(); src.setRangeText(body, G0.b0, G0.b1, 'end'); src.setSelectionRange(pos, pos + (isHint(cur) ? cur.length : 0)); // the grey word is selected: typing replaces it
     src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
   (function rcTick(){ rcSync(); requestAnimationFrame(rcTick); })();
+
+  // one graph tool (Zaher 2026-12-14): the other graph buttons open the same editor, so they are hidden here
+  for (const v of ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}']) document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => x.classList.add('vis-merged'));
 
   // ---------- start ----------
   document.body.classList.toggle('vis-on', on); setMode(on);

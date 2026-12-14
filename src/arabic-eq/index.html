@@ -567,8 +567,13 @@ class P {
       if (parts.length===5) labs=[parts[2],parts[3]].map(w=>isG(w)||isN(w)?'':w); else labs=opt.filter(w=>w && !isG(w) && !isN(w));
       const xl=lab(labs[0]), yl=lab(labs[1]); return this.plotFrom(parts[0]||'', {pos:q1, grid, nums, nolab:!xl&&!yl, xl, yl}, i0); }
     const items=split(body,/;/).filter(Boolean); let grid=false, nums=false; const fns=[], axes=[];
-    const pts=[], asy=[];
+    const pts=[], asy=[], tk={};
     for (const it of items){ if (isG(it)) grid=true; else if (isN(it)) nums=true;
+      else if (/^تدريج/.test(it)){ const m=/^تدريج\s*(\.?\s*(س|ص))?\s*[:：]?\s*(.*)$/.exec(it); // تدريج س : ١/٤ (step) or تدريج س : ١، ٢، ٥ (the ticks themselves); fractions stay fractions
+        const vals=[]; for (let w of m[3].split(/[،,]/).map(x=>x.trim()).filter(Boolean)){ const km=/^كسر\s*\{([^{}]*)\}\s*\{([^{}]*)\}$/.exec(w); if (km) w=km[1]+'/'+km[2];
+          const neg=/^[−\-–]/.test(w), fm=/^[−\-–]?\s*([^/]+)\/(.+)$/.exec(w);
+          if (fm){ const p=num(fm[1]), q=num(fm[2]); if (p!=null && q) vals.push({v:(neg?-1:1)*p/q, p:(neg?-1:1)*p, q}); } else { const v=num(w); if (v!=null) vals.push({v}); } }
+        if (vals.length) for (const a of (m[2] ? [m[2]==='س'?'x':'y'] : ['x','y'])) tk[a]=vals; }
       else if (/^(ال)?علاقة\s*[:：]/.test(it)){ const re=/\(\s*([^()،,]+?)\s*[،,]\s*([^()]+?)\s*\)/g; let m; while ((m=re.exec(it))){ const x=num(m[1]), y=num(m[2]); if (x!=null && y!=null) pts.push({x,y,lab:'',rel:true}); } } // graph of a relation: a dot for each pair, no labels
       else if (/^نقط[ةه]/.test(it)){ const re=/([^\s()]*)\s*\(\s*([^()،,]+?)\s*[،,]\s*([^()]+?)\s*\)/g; let m; while ((m=re.exec(it.replace(/^نقط[ةه]\s*/,'')))){ const x=num(m[2]), y=num(m[3]); if (x!=null && y!=null) pts.push({x,y,lab:m[0].trim()}); } }
       else if (/^(خط\.?)?تقارب/.test(it)){ const m=/(س|ص)\s*=\s*(.+)$/.exec(it); if (m && num(m[2])!=null) asy.push({ax:m[1]==='س'?'x':'y', v:num(m[2])}); }
@@ -585,7 +590,7 @@ class P {
       const xs=rp.map(q=>q.x), ys=rp.map(q=>q.y);
       if (X.lo==null) x0=Math.min(q1?0:-1, Math.floor(Math.min(...xs))-1); if (X.hi==null) x1=Math.max(1, Math.ceil(Math.max(...xs))+1);
       if (Y.lo==null) y0=Math.min(q1?0:-1, Math.floor(Math.min(...ys))-1); if (Y.hi==null) y1=Math.max(1, Math.ceil(Math.max(...ys))+1); }
-    return this.plotFrom(fns.join(';'), {pos:q1, grid, nums, nolab:!X.nm&&!Y.nm, xl:X.nm, yl:Y.nm, range:[x0,x1,y0,y1], pts, asy}, i0); }
+    return this.plotFrom(fns.join(';'), {pos:q1, grid, nums, nolab:!X.nm&&!Y.nm, xl:X.nm, yl:Y.nm, range:[x0,x1,y0,y1], pts, asy, tk:(tk.x||tk.y)?tk:null}, i0); }
   plotFrom(body, F, i0){ const nums=[];
     while (this.peek()==='{' && nums.length<4){ const v=parseFloat(toLatinDigits(this.raw()).replace(/[−–]/g,'-').replace(/[٫،,]/g,'.')); nums.push(v); }
     const D0=F.pos?0:-5, D1=F.pos?10:5; let [x0=D0,x1=D1,y0,y1]=nums; if (!(x1>x0)){ x0=D0; x1=D1; } if (y0==null||isNaN(y0)) y0=x0; if (y1==null||isNaN(y1)||!(y1>y0)) y1=y0===x0?x1:y0+(x1-x0);
@@ -623,7 +628,7 @@ class P {
       const ex=e.replace(/^\s*(ص|y)\s*=\s*/i,'').trim();
       if (!ex || HINTW.has(ex)) return; let f; try { f=compileFn(e); } catch(er){ this.err('لم أفهم الدالة: '+e.trim(), this.at(i0)); }
       fns.push({f, style, color: col || PLOTCOL[k%PLOTCOL.length]}); });
-    return {t:'plot', fns, x0, x1, y0, y1, grid:F.grid, nums:F.nums, nolab:F.nolab, xl:F.xl, yl:F.yl, pts:F.pts||[], asy:F.asy||[]}; }
+    return {t:'plot', fns, x0, x1, y0, y1, grid:F.grid, nums:F.nums, nolab:F.nolab, xl:F.xl, yl:F.yl, pts:F.pts||[], asy:F.asy||[], tk:F.tk||null}; }
   atom(end){ const i0=this.i; const r=this.atom0(end); if (r && typeof r==='object' && this.map){ r.o0=this.at(i0); r.o1=this.at(this.i); } return r; }
   atom0(end){
     const s=this.s; const c=this.peek(); if(c===undefined) return null;
@@ -1577,7 +1582,9 @@ function factorBox(n, sz){ // تحليل.رأسي: numbers on the right of a ver
 }
 function plotBox(n, sz){
   const {x0,x1,y0,y1}=n, sx=x1-x0, sy=y1-y0, t=lw(sz), ext=sz*.6, ah=sz*.22;
-  const u=Math.min(sz*1.1, sz*13/sx, sz*13/sy), gw=sx*u, gh=sy*u, stx=niceStep(sx, sz*.85/u), sty=niceStep(sy, sz*.7/u);
+  const tkGap=V=>{ if (!V) return 1; if (V.length===1) return V[0].v>0?V[0].v:1; const a=V.map(o=>o.v).sort((p,q)=>p-q); let m=Infinity; for (let i=1;i<a.length;i++) if (a[i]-a[i-1]>1e-9) m=Math.min(m,a[i]-a[i-1]); return isFinite(m)?m:1; };
+  const g0=n.tk ? Math.min(1, tkGap(n.tk.x), tkGap(n.tk.y)) : 1; // ticks chosen by hand (١/٤…): the unit grows so they keep room for their numbers
+  const u=n.tk ? Math.min(Math.max(Math.min(sz*1.1, sz*13/sx, sz*13/sy), sz*1.25/g0), sz*24/sx, sz*24/sy) : Math.min(sz*1.1, sz*13/sx, sz*13/sy), gw=sx*u, gh=sy*u, stx=niceStep(sx, sz*.85/u), sty=niceStep(sy, sz*.7/u);
   const L1=w=>{ if (!w) return null; if (w.length===1 && MATHLETTER[w]!=null) return rowBox([{t:'txt',s:LG(w),k:'word'}], sz); try { return rowBox(new P(normalizeMap(w).s).seq(null), sz); } catch(e){ return rowBox([{t:'txt',s:w,k:'word'}], sz); } };
   const xl=n.nolab?null:L1(n.xl!=null?n.xl:'س'), yl=n.nolab?null:L1(n.yl!=null?n.yl:'ص');
   const numB=v=>{ const r=Math.round(v*100)/100; return rowBox(new P(normalizeMap(r<0?'−'+(-r):String(r)).s).seq(null), sz*.55); };
@@ -1587,14 +1594,19 @@ function plotBox(n, sz){
     const T0=y-ax-H/2, gx=x+padL, gy=T0+padT, X=v=>gx+(v-x0)*u, Y=v=>gy+(y1-v)*u;
     const ox=X(Math.min(x1,Math.max(x0,0))), oy=Y(Math.min(y1,Math.max(y0,0)));
     const xsT=[], ysT=[]; for (let v=Math.ceil(x0/stx)*stx; v<=x1+1e-9; v+=stx) xsT.push(v); for (let v=Math.ceil(y0/sty)*sty; v<=y1+1e-9; v+=sty) ysT.push(v);
+    const LB=new Map(); // تدريج: the ticks chosen by hand (a step like ١/٤, or the values themselves); fractions are written as fractions
+    for (const [ax_,T,a0,a1] of [['x',xsT,x0,x1],['y',ysT,y0,y1]]){ const V=n.tk && n.tk[ax_]; if (!V) continue; T.length=0;
+      if (V.length===1 && V[0].v>0){ const st=V[0].v, q=V[0].q||0; for (let k=Math.ceil(a0/st-1e-9); k*st<=a1+1e-9; k++){ const v=k*st; T.push(v); if (q){ const p=k*V[0].p, gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a), d=gcd(Math.round(p),Math.round(q)); LB.set(ax_+v.toFixed(6), [Math.round(p)/d, Math.round(q)/d]); } } }
+      else for (const o of V){ if (o.v>=a0-1e-9 && o.v<=a1+1e-9){ T.push(o.v); if (o.q) LB.set(ax_+o.v.toFixed(6), [o.p,o.q]); } } }
+    const numT=(ax_,v)=>{ const f=LB.get(ax_+v.toFixed(6)); if (!f || f[1]===1) return numB(f?f[0]:v); return rowBox(new P(normalizeMap((f[0]<0?'−':'')+'كسر{'+Math.abs(f[0])+'}{'+f[1]+'}').s).seq(null), sz*.55); };
     if (n.grid){ g.save(); g.globalAlpha=.35; stroke(g,t*.55,()=>{ for (const v of xsT){ g.moveTo(X(v),gy); g.lineTo(X(v),gy+gh); } for (const v of ysT){ g.moveTo(gx,Y(v)); g.lineTo(gx+gw,Y(v)); } }); g.restore(); }
     else stroke(g,t*.8,()=>{ for (const v of xsT) if (Math.abs(v)>1e-9){ g.moveTo(X(v),oy-sz*.09); g.lineTo(X(v),oy+sz*.09); } for (const v of ysT) if (Math.abs(v)>1e-9){ g.moveTo(ox-sz*.09,Y(v)); g.lineTo(ox+sz*.09,Y(v)); } });
     const PX=x0>=0, PY=y0>=0, xs=PX?ox:gx-ext, xe=gx+gw+ext, ys=PY?oy:gy+gh+ext, ye=gy-ext;
     stroke(g,t*1.15,()=>{ g.moveTo(xs,oy); g.lineTo(xe,oy); g.moveTo(xe-ah,oy-ah*.6); g.lineTo(xe,oy); g.lineTo(xe-ah,oy+ah*.6); if (!PX){ g.moveTo(xs+ah,oy-ah*.6); g.lineTo(xs,oy); g.lineTo(xs+ah,oy+ah*.6); }
       g.moveTo(ox,ys); g.lineTo(ox,ye); g.moveTo(ox-ah*.6,ye+ah); g.lineTo(ox,ye); g.lineTo(ox+ah*.6,ye+ah); if (!PY){ g.moveTo(ox-ah*.6,ys-ah); g.lineTo(ox,ys); g.lineTo(ox+ah*.6,ys-ah); } });
     if (xl) xl.draw(g, xe+sz*.12, oy+(xl.a-xl.d)/2); if (yl) yl.draw(g, ox-yl.w/2, ye-sz*.08-yl.d);
-    if (n.nums){ for (const v of xsT) if (Math.abs(v)>1e-9){ const b=numB(v); b.draw(g, X(v)-b.w/2, oy+b.a+sz*.12); }
-      for (const v of ysT) if (Math.abs(v)>1e-9){ const b=numB(v); b.draw(g, ox-b.w-sz*.12, Y(v)+(b.a-b.d)/2); }
+    if (n.nums){ for (const v of xsT) if (Math.abs(v)>1e-9){ const b=numT('x',v); b.draw(g, X(v)-b.w/2, oy+b.a+sz*.12); }
+      for (const v of ysT) if (Math.abs(v)>1e-9){ const b=numT('y',v); b.draw(g, ox-b.w-sz*.12, Y(v)+(b.a-b.d)/2); }
       if (x0<=0&&0<=x1&&y0<=0&&0<=y1){ const b=numB(0); b.draw(g, ox-b.w-sz*.1, oy+b.a+sz*.12); } }
     // curves, clipped to the grid
     const clip=(ax_,ay,bx,by)=>{ let t0=0,t1=1; const dx=bx-ax_, dy=by-ay; for (const [pp,q] of [[-dx,ax_-gx],[dx,gx+gw-ax_],[-dy,ay-gy],[dy,gy+gh-ay]]){ if (pp===0){ if (q<0) return null; } else { const r=q/pp; if (pp<0){ if (r>t1) return null; if (r>t0) t0=r; } else { if (r<t0) return null; if (r<t1) t1=r; } } } return [ax_+t0*dx, ay+t0*dy, ax_+t1*dx, ay+t1*dy]; };
