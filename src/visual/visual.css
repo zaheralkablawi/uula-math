@@ -186,3 +186,4 @@ body.vis-on .vsel-l{direction:ltr}
 #visGrid .vgcl{display:inline-flex;gap:3px;align-items:center}
 #visGrid .vgcl button{width:16px;height:16px;border-radius:50%;border:1.5px solid #fff;outline:1px solid var(--line);background:var(--c);padding:0;cursor:pointer}
 #visGrid .vgcl button:hover{outline-color:#1d3a55}
+#visGrid input.vgc.vpk{background:#cfe0ff!important;box-shadow:0 0 0 2px #3b7ddd inset}

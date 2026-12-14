@@ -86,7 +86,7 @@ window.__aeqGrid = (function(){
     const head = document.createElement('div'); head.className = 'vgh';
     const title = {add: 'جمع وطرح رأسي', mul: 'ضرب رأسي', div: 'قسمة مطولة'}[g.kind];
     head.innerHTML = '<b>' + title + '</b><span class="vgb" title="' + TIP.cols + '"><button data-a="c-" title="− حذف العمود الأيسر">−</button><button data-a="c+" title="＋ عمود جديد يسارًا">＋</button></span>'
-      + '<button class="vgst" data-a="st" title="شطب الرقم المحدد (أو نقرتان أو /)"><s>٥</s></button><span class="vgcl" title="لون الرقم المحدد">' + COLS.map(([c, n]) => '<button data-a="col" data-c="' + c + '" title="' + n + '" style="--c:' + c + '"></button>').join('') + '</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+      + '<button class="vgst" data-a="st" title="شطب الرقم المحدد (أو نقرتان أو /)"><s>٥</s></button><span class="vgcl" title="لون المربع المحدد · اسحب على عدة مربعات أو ⇧ نقرة لتلوينها معًا">' + COLS.map(([c, n]) => '<button data-a="col" data-c="' + c + '" title="' + n + '" style="--c:' + c + '"></button>').join('') + '</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head);
     const grid = document.createElement('div'); grid.className = 'vgg'; grid.dir = 'ltr';
     el.append(rowsCtl(grid));
@@ -157,6 +157,16 @@ window.__aeqGrid = (function(){
   // select() also focuses: select only the box that still has the focus (else the focus ping-pongs between boxes)
   el.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.k) lastK = e.target.dataset.k; const t = e.target, v0 = t.value; if (t.select) setTimeout(() => { if (document.activeElement === t && t.value === v0) t.select(); }, 0); });
   el.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+  // several boxes at once (Zaher 2026-12-14): drag across the boxes (a rectangle) or ⇧/⌘-click to add a box; a colour then goes to all of them
+  let pick = null; const picked = () => [...el.querySelectorAll('input.vgc.vpk')];
+  const clearPick = () => picked().forEach(i => i.classList.remove('vpk'));
+  const rectPick = (a, b) => { const A = a.getBoundingClientRect(), B = b.getBoundingClientRect(), x0 = Math.min(A.left, B.left), x1 = Math.max(A.right, B.right), y0 = Math.min(A.top, B.top), y1 = Math.max(A.bottom, B.bottom);
+    el.querySelectorAll('input.vgc').forEach(i => { const r = i.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2; i.classList.toggle('vpk', cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1); }); };
+  el.addEventListener('mousedown', e => { const i = e.target.closest && e.target.closest('input.vgc'); if (!i || e.button) return;
+    if (e.shiftKey || e.metaKey || e.ctrlKey){ e.preventDefault(); const f = document.activeElement; if (f && f.matches && f.matches('#visGrid input.vgc') && !picked().length) f.classList.add('vpk'); i.classList.toggle('vpk'); return; }
+    clearPick(); pick = i; });
+  el.addEventListener('mousemove', e => { if (!pick || !(e.buttons & 1)) { pick = null; return; } const i = document.elementFromPoint(e.clientX, e.clientY); const t = i && i.closest && i.closest('#visGrid input.vgc'); if (t && t !== pick) rectPick(pick, t); });
+  document.addEventListener('mouseup', () => { pick = null; });
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const g = G, a = b.dataset.a;
     if (a === 'x'){ onClose && onClose(); return; }
     if (g.kind === 'ladder'){ if (a === 'r+') g.rows.push(['', '']); if (a === 'r-' && g.rows.length > 1) g.rows.pop(); renderLadder(lastK); commit(); return; }
@@ -172,8 +182,8 @@ window.__aeqGrid = (function(){
       const cyc = k[0] === 't' ? ['+', '−'] : g.kind === 'div' ? ['', '−'] : ['', '+', '−']; o.op = cyc[(cyc.indexOf(o.op) + 1) % cyc.length]; b.textContent = o.op; commit(); return; }
     if (b.dataset.ln){ const r = g.bot[+b.dataset.ln]; r.line = !r.line; render(); commit(); return; }
     if (a === 'x'){ onClose && onClose(); return; }
-    if (a === 'col'){ const ae = document.activeElement, i = ae && ae.matches && ae.matches('#visGrid input.vgc') ? ae : lastK && el.querySelector('input.vgc[data-k="' + lastK + '"]'); if (!i) return; const k = i.dataset.k, arr = arrOf(k), j = +k.split(':')[1];
-      const c = b.dataset.c === '#000000' ? '' : b.dataset.c; arr[j].col = c; i.style.color = c; commit(); i.focus(); return; } // the colour of the box being written (Zaher 2026-12-14)
+    if (a === 'col'){ const ae = document.activeElement, i = ae && ae.matches && ae.matches('#visGrid input.vgc') ? ae : lastK && el.querySelector('input.vgc[data-k="' + lastK + '"]'); const all = picked().length ? picked() : i ? [i] : []; if (!all.length) return;
+      const c = b.dataset.c === '#000000' ? '' : b.dataset.c; all.forEach(x => { const k = x.dataset.k, arr = arrOf(k), j = +k.split(':')[1]; arr[j].col = c; x.style.color = c; }); commit(); if (i) i.focus(); return; } // the colour of the box being written (Zaher 2026-12-14)
     if (a === 'st'){ const ae = document.activeElement, i = ae && ae.matches && ae.matches('#visGrid input.vgc') ? ae : lastK && el.querySelector('input.vgc[data-k="' + lastK + '"]'); if (!i) return; const k = i.dataset.k, arr = arrOf(k), j = +k.split(':')[1];
       if (arr[j].c){ arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); commit(); restruct(); } i.focus(); return; } // strike the box being written (Zaher: ٠ that became ١٠ above)
     if (a === 'c+'){ g.n = Math.min(12, g.n + 1); fit(g); }
