@@ -214,12 +214,12 @@ window.__aeqGrid = (function(){
     const f = fk && el.querySelector('[data-k="' + fk + '"]'); (f || el.querySelector('input')).focus(); }
   // arrows from each number down to its two factors, like the drawn tree (Zaher 2026-12-14: not flat bars)
   function treeLines(box){ const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'); sv.setAttribute('class', 'vgtl');
-    box.prepend(sv); const o = box.getBoundingClientRect(), sl = box.scrollLeft;
+    box.prepend(sv); const o = box.getBoundingClientRect(), sl = box.scrollLeft, kz = o.width ? box.offsetWidth / o.width : 1, B = el => { const q = el.getBoundingClientRect(); return {left: o.left + (q.left - o.left) * kz, top: o.top + (q.top - o.top) * kz, right: o.left + (q.right - o.left) * kz, bottom: o.top + (q.bottom - o.top) * kz, width: q.width * kz, height: q.height * kz}; } /* the page may be scaled (fixed layout) */;
     sv.setAttribute('width', box.scrollWidth); sv.setAttribute('height', box.scrollHeight);
     sv.innerHTML = '<defs><marker id="vgtA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#1f3a52" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>';
     box.querySelectorAll('.vgtn').forEach(w => { const kids = w.querySelector(':scope > .vgtk'); if (!kids) return;
-      const p = w.querySelector(':scope > .vgtv > input').getBoundingClientRect(), x1 = p.left + p.width / 2 - o.left + sl, y1 = p.bottom - o.top + 3;
-      kids.querySelectorAll(':scope > .vgtn > .vgtv > input').forEach(c => { const r = c.getBoundingClientRect(), x2 = r.left + r.width / 2 - o.left + sl, y2 = r.top - o.top - 3;
+      const p = B(w.querySelector(':scope > .vgtv > input')), x1 = p.left + p.width / 2 - o.left + sl, y1 = p.bottom - o.top + 3;
+      kids.querySelectorAll(':scope > .vgtn > .vgtv > input').forEach(c => { const r = B(c), x2 = r.left + r.width / 2 - o.left + sl, y2 = r.top - o.top - 3;
         const l = document.createElementNS(NS, 'line'); Object.entries({x1: x1 + Math.sign(x2 - x1) * 6, y1, x2, y2, stroke: '#1f3a52', 'stroke-width': 2, 'stroke-linecap': 'round', 'marker-end': 'url(#vgtA)'}).forEach(([k, v]) => l.setAttribute(k, v)); sv.append(l); }); }); }
   // ---------- probability tree (شجرة.احتمالات): the tree as drawn, a box for each event and its probability (Zaher 2026-12-14) ----------
   const EV = 'الحدث', PR = 'الاحتمال';
@@ -250,11 +250,11 @@ window.__aeqGrid = (function(){
     ptreeLines(box);
     const f = fk && el.querySelector('[data-k="' + fk + '"]'); (f || el.querySelector('input')).focus(); }
   function ptreeLines(box){ const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'); sv.setAttribute('class', 'vgtl'); box.prepend(sv);
-    const o = box.getBoundingClientRect(), sl = box.scrollLeft; sv.setAttribute('width', box.scrollWidth); sv.setAttribute('height', box.scrollHeight);
+    const o = box.getBoundingClientRect(), sl = box.scrollLeft, kz = o.width ? box.offsetWidth / o.width : 1, B = el => { const q = el.getBoundingClientRect(); return {left: o.left + (q.left - o.left) * kz, top: o.top + (q.top - o.top) * kz, right: o.left + (q.right - o.left) * kz, bottom: o.top + (q.bottom - o.top) * kz, width: q.width * kz, height: q.height * kz}; } /* the page may be scaled (fixed layout) */; sv.setAttribute('width', box.scrollWidth); sv.setAttribute('height', box.scrollHeight);
     box.querySelectorAll('.vptn').forEach(w => { const kids = w.querySelector(':scope > .vptk'); if (!kids) return;
-      const a = (w.querySelector(':scope > .vptb > .ev') || w.querySelector(':scope > .vptb > .vptdot')).getBoundingClientRect(), x1 = a.left - o.left + sl - 2, y1 = a.top + a.height / 2 - o.top;
+      const a = B(w.querySelector(':scope > .vptb > .ev') || w.querySelector(':scope > .vptb > .vptdot')), x1 = a.left - o.left + sl - 2, y1 = a.top + a.height / 2 - o.top;
       const evs = [...kids.querySelectorAll(':scope > .vptn > .vptb > .ev')];
-      evs.forEach((c, i) => { const r = c.getBoundingClientRect(), x2 = r.right - o.left + sl + 2, y2 = r.top + r.height / 2 - o.top;
+      evs.forEach((c, i) => { const r = B(c), x2 = r.right - o.left + sl + 2, y2 = r.top + r.height / 2 - o.top;
         const l = document.createElementNS(NS, 'line'); Object.entries({x1, y1, x2, y2, stroke: '#1f3a52', 'stroke-width': 2, 'stroke-linecap': 'round'}).forEach(([k, v]) => l.setAttribute(k, v)); sv.append(l);
         // the probability sits on its branch, at the middle of the line: above it for the upper branches, under it for the lower ones (as drawn)
         const pr = c.parentNode.querySelector(':scope > .pr'); if (!pr) return; const up = i < evs.length / 2, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, w = pr.offsetWidth, h = pr.offsetHeight;

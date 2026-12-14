@@ -129,7 +129,7 @@
   // ---------- mouse ----------
   function posAt(e){
     if (!S || !S.stops.length) return src.value.length;
-    const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / zoom, py = (e.clientY - r.top) / zoom;
+    const r = cv.getBoundingClientRect(), kz = r.width ? cv.offsetWidth / r.width : 1, px = (e.clientX - r.left) * kz / zoom, py = (e.clientY - r.top) * kz / zoom; /* kz: the page may be scaled (fixed layout) */
     // the smallest piece under the pointer decides the line; then the closest caret stop
     let bestP = null, bd = Infinity;
     for (const p of S.stops){ const c = S.best.get(p); const cy = py < c.y ? c.y - py : py > c.y + c.h ? py - c.y - c.h : 0;
@@ -139,7 +139,7 @@
   let dragA = null;
   box.addEventListener('mousedown', e => {
     if (e.button !== 0) return; e.preventDefault(); src.focus({preventScroll:true});
-    if (S){ const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / zoom, py = (e.clientY - r.top) / zoom;
+    if (S){ const r = cv.getBoundingClientRect(), kz = r.width ? cv.offsetWidth / r.width : 1, px = (e.clientX - r.left) * kz / zoom, py = (e.clientY - r.top) * kz / zoom; /* kz: the page may be scaled (fixed layout) */
       const under = S.H.filter(h => !h.ph && px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h).sort((x, y) => (x.o1 - x.o0) - (y.o1 - y.o0));
       for (const h of under){ const blk = blockAtStart(src.value, h.o0); if (blk){ const n = linesOf(src.value.slice(blk.b0, blk.b1)).length;
           const row = VERT.test(blk.cmd) ? Math.floor((py - h.y) / h.h * n) : 0; src.setSelectionRange(blk.b0 + 1, blk.b0 + 1); openBlock(blk, row, true); return; } } }
@@ -435,6 +435,13 @@
   for (const [v, t] of [['خط{|}', 'علامة فوق الحروف أو تحتها: خط، مستقيم، سهم، قوس، زاوية، مثلث (النوع والمكان تحت المربع)'], ['سهم{|}', 'سهم بكتابة: الاتجاه ومكان الكتابة تحت المربع'], ['حاصرة.فوق{|}{}', 'حاصرة بكتابة: المكان فوق، تحت، يمين، يسار (تحت المربع)'], ['توافيق{|}{}', 'توافيق وتباديل: النوع تحت المربع (ق، ل، أقواس)']])
     document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => { x.title = t; x.dataset.tip = t; });
   (function rcTick(){ rcSync(); requestAnimationFrame(rcTick); })();
+  // the pane keeps one fixed arrangement whatever its width (Zaher 2026-12-14): the page is laid out 530px wide,
+  // centred when the pane is wider and scaled down (zoom) when it is narrower, so rows never reflow
+  const FIXW = 530; function fixWidth(){ const w = document.querySelector('.wrap'); if (!w) return;
+    if (!on){ w.style.width = w.style.zoom = w.style.margin = ''; return; }
+    const vw = document.documentElement.clientWidth; w.style.width = FIXW + 'px'; w.style.maxWidth = 'none'; w.style.margin = '0 auto'; w.style.zoom = vw < FIXW ? (vw / FIXW).toFixed(4) : ''; }
+  window.addEventListener('resize', fixWidth); setInterval(fixWidth, 1000); fixWidth();
+  setInterval(() => document.querySelectorAll('.symhead.tbar>.iconbar>.ibg').forEach(g => g.style.setProperty('--n', [...g.children].filter(x => x.offsetParent).length || 1)), 800); // each toolbar group grows by its number of buttons
 
   // one graph tool (Zaher 2026-12-14): the other graph buttons open the same editor, so they are hidden here
   const MERGED = ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}', 'محدد{| & ; & }', 'ترتيب{| & & ; & & ; & & }', 'قواعد{| & ; & }', 'تسطير{|}', 'مستقيم{|}', 'متجه{|}', 'قوس{|}', 'مثلث{|}', 'زاوية{|}', 'سهم.يمين{|}', 'حاصرة.تحت{|}{}', 'حاصرة.يمين{|}{}', 'حاصرة.يسار{|}{}', 'تباديل{|}{}', 'توافيق.أقواس{|}{}'];

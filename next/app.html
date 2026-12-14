@@ -146,6 +146,22 @@ body.vis-on .p2sec.vis-tools .p2strip{flex:none;margin:0;padding:0;background:no
 #visGrid select,#visGrid .vgr input,#visGrid .vgrr input,#visGrid .vgrt input{height:24px!important;padding:1px 6px!important}
 #visGrid input.vgn{height:22px}
 #visBlk input{padding:2px 6px}
+/* the top toolbar is fixed in two rows in this order (Zaher 2026-12-14): row 1 = undo/redo · copy cut paste clear · previous ab code · picture dark frame · ✨ ; row 2 = colour size weight font spacing align */
+body.vis-on .symhead.tbar>.iconbar>.ibg{order:1;flex:var(--n,3) 1 0;min-width:0;max-width:calc(var(--n,3)*36px + 12px)}
+body.vis-on .symhead.tbar>.iconbar>.ibg>*{flex:1 1 0;min-width:0;max-width:34px;padding-left:0;padding-right:0}
+body.vis-on .symhead.tbar .visout{order:2}
+body.vis-on .symhead.tbar>.airow{order:3;flex:1 1 0;min-width:0;max-width:34px}
+body.vis-on .symhead.tbar>.airow #ocrBtn{width:100%;min-width:0}
+body.vis-on .symhead.tbar::after{content:'';order:4;flex-basis:100%;height:0}
+body.vis-on .symhead.tbar .fmtg .field>*{order:5;flex:1 1 0;min-width:0}
+body.vis-on .symhead.tbar>.label,body.vis-on .symhead.tbar>#ocrStatus,body.vis-on .symhead.tbar>input{order:6}
+/* the objective-table bar in one row, ✕ at the far left (Zaher 2026-12-14) */
+body.vis-on .tblbar{flex-wrap:nowrap;gap:3px}
+body.vis-on .tblbar>*{flex:0 1 auto;min-width:0}
+body.vis-on .tblbar .ib{width:28px;height:28px;padding:0;flex:0 1 28px}
+body.vis-on .tblbar select{min-width:0;padding:0 2px;font-size:.8rem}
+body.vis-on .tblbar .tblwhere{font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+body.vis-on .tblbar #tblX{order:99;margin-inline-start:auto}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -403,7 +419,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
     <div class="appmenu">
       <button type="button" class="ib" id="menuBtn" aria-haspopup="true" aria-expanded="false" data-tip="القائمة" aria-label="القائمة"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h12M4 10h12M4 14h12"/></svg></button>
       <div class="menu" id="appMenu" role="menu" hidden>
-        <button type="button" role="menuitem" data-act="tbl">جدول اختيارات</button>
+        <button type="button" role="menuitem" data-act="tbl">جدول الموضوعي</button>
         <div class="msep"></div>
         <button type="button" role="menuitem" data-act="help">تعليمات الكتابة</button>
         <button type="button" role="menuitem" data-act="keys">اختصارات لوحة المفاتيح</button>
@@ -4985,12 +5001,12 @@ window.__aeqGrid = (function(){
     const f = fk && el.querySelector('[data-k="' + fk + '"]'); (f || el.querySelector('input')).focus(); }
   // arrows from each number down to its two factors, like the drawn tree (Zaher 2026-12-14: not flat bars)
   function treeLines(box){ const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'); sv.setAttribute('class', 'vgtl');
-    box.prepend(sv); const o = box.getBoundingClientRect(), sl = box.scrollLeft;
+    box.prepend(sv); const o = box.getBoundingClientRect(), sl = box.scrollLeft, kz = o.width ? box.offsetWidth / o.width : 1, B = el => { const q = el.getBoundingClientRect(); return {left: o.left + (q.left - o.left) * kz, top: o.top + (q.top - o.top) * kz, right: o.left + (q.right - o.left) * kz, bottom: o.top + (q.bottom - o.top) * kz, width: q.width * kz, height: q.height * kz}; } /* the page may be scaled (fixed layout) */;
     sv.setAttribute('width', box.scrollWidth); sv.setAttribute('height', box.scrollHeight);
     sv.innerHTML = '<defs><marker id="vgtA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#1f3a52" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>';
     box.querySelectorAll('.vgtn').forEach(w => { const kids = w.querySelector(':scope > .vgtk'); if (!kids) return;
-      const p = w.querySelector(':scope > .vgtv > input').getBoundingClientRect(), x1 = p.left + p.width / 2 - o.left + sl, y1 = p.bottom - o.top + 3;
-      kids.querySelectorAll(':scope > .vgtn > .vgtv > input').forEach(c => { const r = c.getBoundingClientRect(), x2 = r.left + r.width / 2 - o.left + sl, y2 = r.top - o.top - 3;
+      const p = B(w.querySelector(':scope > .vgtv > input')), x1 = p.left + p.width / 2 - o.left + sl, y1 = p.bottom - o.top + 3;
+      kids.querySelectorAll(':scope > .vgtn > .vgtv > input').forEach(c => { const r = B(c), x2 = r.left + r.width / 2 - o.left + sl, y2 = r.top - o.top - 3;
         const l = document.createElementNS(NS, 'line'); Object.entries({x1: x1 + Math.sign(x2 - x1) * 6, y1, x2, y2, stroke: '#1f3a52', 'stroke-width': 2, 'stroke-linecap': 'round', 'marker-end': 'url(#vgtA)'}).forEach(([k, v]) => l.setAttribute(k, v)); sv.append(l); }); }); }
   // ---------- probability tree (شجرة.احتمالات): the tree as drawn, a box for each event and its probability (Zaher 2026-12-14) ----------
   const EV = 'الحدث', PR = 'الاحتمال';
@@ -5021,11 +5037,11 @@ window.__aeqGrid = (function(){
     ptreeLines(box);
     const f = fk && el.querySelector('[data-k="' + fk + '"]'); (f || el.querySelector('input')).focus(); }
   function ptreeLines(box){ const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'); sv.setAttribute('class', 'vgtl'); box.prepend(sv);
-    const o = box.getBoundingClientRect(), sl = box.scrollLeft; sv.setAttribute('width', box.scrollWidth); sv.setAttribute('height', box.scrollHeight);
+    const o = box.getBoundingClientRect(), sl = box.scrollLeft, kz = o.width ? box.offsetWidth / o.width : 1, B = el => { const q = el.getBoundingClientRect(); return {left: o.left + (q.left - o.left) * kz, top: o.top + (q.top - o.top) * kz, right: o.left + (q.right - o.left) * kz, bottom: o.top + (q.bottom - o.top) * kz, width: q.width * kz, height: q.height * kz}; } /* the page may be scaled (fixed layout) */; sv.setAttribute('width', box.scrollWidth); sv.setAttribute('height', box.scrollHeight);
     box.querySelectorAll('.vptn').forEach(w => { const kids = w.querySelector(':scope > .vptk'); if (!kids) return;
-      const a = (w.querySelector(':scope > .vptb > .ev') || w.querySelector(':scope > .vptb > .vptdot')).getBoundingClientRect(), x1 = a.left - o.left + sl - 2, y1 = a.top + a.height / 2 - o.top;
+      const a = B(w.querySelector(':scope > .vptb > .ev') || w.querySelector(':scope > .vptb > .vptdot')), x1 = a.left - o.left + sl - 2, y1 = a.top + a.height / 2 - o.top;
       const evs = [...kids.querySelectorAll(':scope > .vptn > .vptb > .ev')];
-      evs.forEach((c, i) => { const r = c.getBoundingClientRect(), x2 = r.right - o.left + sl + 2, y2 = r.top + r.height / 2 - o.top;
+      evs.forEach((c, i) => { const r = B(c), x2 = r.right - o.left + sl + 2, y2 = r.top + r.height / 2 - o.top;
         const l = document.createElementNS(NS, 'line'); Object.entries({x1, y1, x2, y2, stroke: '#1f3a52', 'stroke-width': 2, 'stroke-linecap': 'round'}).forEach(([k, v]) => l.setAttribute(k, v)); sv.append(l);
         // the probability sits on its branch, at the middle of the line: above it for the upper branches, under it for the lower ones (as drawn)
         const pr = c.parentNode.querySelector(':scope > .pr'); if (!pr) return; const up = i < evs.length / 2, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, w = pr.offsetWidth, h = pr.offsetHeight;
@@ -5229,7 +5245,7 @@ window.__aeqGrid = (function(){
   // ---------- mouse ----------
   function posAt(e){
     if (!S || !S.stops.length) return src.value.length;
-    const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / zoom, py = (e.clientY - r.top) / zoom;
+    const r = cv.getBoundingClientRect(), kz = r.width ? cv.offsetWidth / r.width : 1, px = (e.clientX - r.left) * kz / zoom, py = (e.clientY - r.top) * kz / zoom; /* kz: the page may be scaled (fixed layout) */
     // the smallest piece under the pointer decides the line; then the closest caret stop
     let bestP = null, bd = Infinity;
     for (const p of S.stops){ const c = S.best.get(p); const cy = py < c.y ? c.y - py : py > c.y + c.h ? py - c.y - c.h : 0;
@@ -5239,7 +5255,7 @@ window.__aeqGrid = (function(){
   let dragA = null;
   box.addEventListener('mousedown', e => {
     if (e.button !== 0) return; e.preventDefault(); src.focus({preventScroll:true});
-    if (S){ const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / zoom, py = (e.clientY - r.top) / zoom;
+    if (S){ const r = cv.getBoundingClientRect(), kz = r.width ? cv.offsetWidth / r.width : 1, px = (e.clientX - r.left) * kz / zoom, py = (e.clientY - r.top) * kz / zoom; /* kz: the page may be scaled (fixed layout) */
       const under = S.H.filter(h => !h.ph && px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h).sort((x, y) => (x.o1 - x.o0) - (y.o1 - y.o0));
       for (const h of under){ const blk = blockAtStart(src.value, h.o0); if (blk){ const n = linesOf(src.value.slice(blk.b0, blk.b1)).length;
           const row = VERT.test(blk.cmd) ? Math.floor((py - h.y) / h.h * n) : 0; src.setSelectionRange(blk.b0 + 1, blk.b0 + 1); openBlock(blk, row, true); return; } } }
@@ -5535,6 +5551,13 @@ window.__aeqGrid = (function(){
   for (const [v, t] of [['خط{|}', 'علامة فوق الحروف أو تحتها: خط، مستقيم، سهم، قوس، زاوية، مثلث (النوع والمكان تحت المربع)'], ['سهم{|}', 'سهم بكتابة: الاتجاه ومكان الكتابة تحت المربع'], ['حاصرة.فوق{|}{}', 'حاصرة بكتابة: المكان فوق، تحت، يمين، يسار (تحت المربع)'], ['توافيق{|}{}', 'توافيق وتباديل: النوع تحت المربع (ق، ل، أقواس)']])
     document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => { x.title = t; x.dataset.tip = t; });
   (function rcTick(){ rcSync(); requestAnimationFrame(rcTick); })();
+  // the pane keeps one fixed arrangement whatever its width (Zaher 2026-12-14): the page is laid out 530px wide,
+  // centred when the pane is wider and scaled down (zoom) when it is narrower, so rows never reflow
+  const FIXW = 530; function fixWidth(){ const w = document.querySelector('.wrap'); if (!w) return;
+    if (!on){ w.style.width = w.style.zoom = w.style.margin = ''; return; }
+    const vw = document.documentElement.clientWidth; w.style.width = FIXW + 'px'; w.style.maxWidth = 'none'; w.style.margin = '0 auto'; w.style.zoom = vw < FIXW ? (vw / FIXW).toFixed(4) : ''; }
+  window.addEventListener('resize', fixWidth); setInterval(fixWidth, 1000); fixWidth();
+  setInterval(() => document.querySelectorAll('.symhead.tbar>.iconbar>.ibg').forEach(g => g.style.setProperty('--n', [...g.children].filter(x => x.offsetParent).length || 1)), 800); // each toolbar group grows by its number of buttons
 
   // one graph tool (Zaher 2026-12-14): the other graph buttons open the same editor, so they are hidden here
   const MERGED = ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}', 'محدد{| & ; & }', 'ترتيب{| & & ; & & ; & & }', 'قواعد{| & ; & }', 'تسطير{|}', 'مستقيم{|}', 'متجه{|}', 'قوس{|}', 'مثلث{|}', 'زاوية{|}', 'سهم.يمين{|}', 'حاصرة.تحت{|}{}', 'حاصرة.يمين{|}{}', 'حاصرة.يسار{|}{}', 'تباديل{|}{}', 'توافيق.أقواس{|}{}'];
