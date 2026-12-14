@@ -92,6 +92,7 @@
       const c = caretAt(a);
       if (c){ g.fillStyle = '#1f71de'; const t = 1.6 / zoom; g.fillRect(c.x - t/2, c.y - 1/zoom, t, c.h + 2/zoom); keepInView(c); }
     }
+    if (S && B){ const h = S.H.find(h => h.o0 === B.s && !h.ph && h.o1 > h.o0 + 3); if (h){ g.save(); g.strokeStyle = '#1f71de'; g.lineWidth = 1.4 / zoom; g.setLineDash([4 / zoom, 3 / zoom]); g.strokeRect(h.x - 2/zoom, h.y - 2/zoom, h.w + 4/zoom, h.h + 4/zoom); g.restore(); } }
     // the structure the caret is in: a light frame, so it is clear where typing goes
     if (S && focused && text === src.value){
       const inner = S.H.filter(h => !h.leaf && h.o0 < a && h.o1 > b).sort((x, y) => (x.o1 - x.o0) - (y.o1 - y.o0))[0];
@@ -108,6 +109,7 @@
   function tick(){
     if (src.previousElementSibling !== box) src.before(box); // the add-in moves the writing box
     sync();
+    blockTick();
     if (on) draw();
     requestAnimationFrame(tick);
   }
@@ -129,6 +131,10 @@
   let dragA = null;
   box.addEventListener('mousedown', e => {
     if (e.button !== 0) return; e.preventDefault(); src.focus({preventScroll:true});
+    if (S){ const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / zoom, py = (e.clientY - r.top) / zoom;
+      const under = S.H.filter(h => !h.ph && px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h).sort((x, y) => (x.o1 - x.o0) - (y.o1 - y.o0));
+      for (const h of under){ const blk = blockAtStart(src.value, h.o0); if (blk){ const n = linesOf(src.value.slice(blk.b0, blk.b1)).length;
+          const row = VERT.test(blk.cmd) ? Math.floor((py - h.y) / h.h * n) : 0; src.setSelectionRange(blk.b0 + 1, blk.b0 + 1); openBlock(blk, row, true); return; } } }
     const p = posAt(e);
     if (e.detail === 2){ selectPiece(p); return; }
     if (e.shiftKey){ src.setSelectionRange(Math.min(src.selectionStart, p), Math.max(src.selectionEnd, p)); }
@@ -197,6 +203,66 @@
     }
   }, true);
   src.addEventListener('focus', () => { dirty = true; }); src.addEventListener('blur', () => { dirty = true; });
+
+
+  // ---------- blocks written line by line (vertical sums, long division, factor trees, Venn, arrow diagrams…) ----------
+  // Their inside is not a row of pieces, so they get a small line editor under the picture: one box per line, the picture updates as you type.
+  const BLK = /(عمودي|ضرب\.ر[أا]سي|قسمة|تحليل\.ر[أا]سي|تحليل\.شجرة|شجرة\.احتمالات|فن(?:\.ثلاثي)?|مخطط\.سهمي(?:\.[ء-ي.]+)?|شبكة(?:\.[ء-ي.]+)?|تمثيل\.بياني(?:\.[ء-ي.]+)?|خط\.أعداد(?:\.[ء-ي.]+)?|رسم(?:\.[ء-ي.]+)?)\{/g;
+  const BNAME = [[/^عمودي/, 'جمع وطرح رأسي'], [/^ضرب/, 'ضرب رأسي'], [/^قسمة/, 'قسمة مطولة'], [/^تحليل\.ر/, 'تحليل بالأعمدة'], [/^تحليل\.شجرة/, 'تحليل بالشجرة'],
+    [/^شجرة/, 'شجرة احتمالات'], [/^فن/, 'مخطط فن'], [/^مخطط/, 'مخطط سهمي'], [/^شبكة/, 'شبكة وعلاقة'], [/^تمثيل/, 'تمثيل بياني'], [/^خط/, 'خط أعداد'], [/^رسم/, 'رسم']];
+  const VERT = /^(عمودي|ضرب|قسمة|تحليل\.ر)/; // drawn top to bottom in the order of the lines
+  function findBlock(v, p){ BLK.lastIndex = 0; let m, out = null;
+    while ((m = BLK.exec(v))){ if (/[ء-ي.]/.test(v[m.index - 1] || '')) continue;
+      const o = m.index + m[0].length - 1; let d = 0, k = o; for (; k < v.length; k++){ if (v[k] === '{') d++; else if (v[k] === '}' && --d === 0) break; }
+      if (k >= v.length) continue; if (m[1] === 'قسمة' && v[k + 1] === '{') continue; // the old قسمة{…}{…} form is written in its boxes
+      if (p == null ? false : (p > o && p <= k)) out = {cmd: m[1], s: m.index, b0: o + 1, b1: k};
+      if (p === -1) out = out; }
+    return out; }
+  function blockAtStart(v, s){ BLK.lastIndex = s; const m = BLK.exec(v); if (!m || m.index !== s) return null; return findBlock(v, m.index + m[0].length); }
+  const bp = document.createElement('div'); bp.id = 'visBlk'; bp.dir = 'rtl'; bp.hidden = true;
+  bp.innerHTML = '<div class="vbh"><b></b><span class="vbtip">⏎ سطر جديد · ↑↓ بين الأسطر · Tab الكلمة الرمادية التالية</span><button type="button" class="vbx" title="تم ✓ (Esc)">✓</button></div><div class="vbrows"></div>';
+  const rowsEl = bp.querySelector('.vbrows'); let B = null; // the open block
+  const hintRe = () => window.__aeqIn ? new RegExp('(' + [...window.__aeqIn.HINTW].sort((a, b) => b.length - a.length).map(w => w.replace(/\./g, '\\.')).join('|') + ')', 'g') : /$^/g;
+  function linesOf(body){ const t = body.replace(/^\s*\n|\n\s*$/g, ''); return (t.includes('\n') ? t.split('\n') : t.split(/[;؛]/)).map(x => x.trim()); }
+  function openBlock(blk, row, focus){
+    B = {s: blk.s, cmd: blk.cmd}; const v = src.value, lines = linesOf(v.slice(blk.b0, blk.b1));
+    bp.querySelector('b').textContent = (BNAME.find(([r]) => r.test(blk.cmd)) || [0, blk.cmd])[1];
+    rowsEl.innerHTML = ''; lines.forEach(l => addRow(l)); if (!lines.length) addRow('');
+    bp.hidden = false; dirty = true;
+    if (focus){ const ins = rowsEl.querySelectorAll('input'); const i = ins[Math.max(0, Math.min(row || 0, ins.length - 1))]; i.focus(); pickHint(i, 0, 1) || i.setSelectionRange(i.value.length, i.value.length); } }
+  function addRow(val, after){ const i = document.createElement('input'); i.type = 'text'; i.dir = 'rtl'; i.value = val; i.spellcheck = false; i.autocomplete = 'off';
+    if (after) after.after(i); else rowsEl.append(i); return i; }
+  function closeBlock(toSrc){ if (!B) return; const blk = blockAtStart(src.value, B.s); B = null; bp.hidden = true; dirty = true;
+    if (toSrc){ src.focus(); if (blk){ src.setSelectionRange(blk.b1 + 1, blk.b1 + 1); } } }
+  function writeBack(){ if (!B) return; const blk = blockAtStart(src.value, B.s); if (!blk){ closeBlock(false); return; }
+    const body = '\n' + [...rowsEl.querySelectorAll('input')].map(i => i.value).join('\n') + '\n';
+    src.setRangeText(body, blk.b0, blk.b1, 'preserve'); src.setSelectionRange(blk.b0 + 1, blk.b0 + 1);
+    const f = document.activeElement, a = f && f.selectionStart, b = f && f.selectionEnd;
+    src.dispatchEvent(new Event('input', {bubbles: true}));
+    if (f && f !== document.activeElement && rowsEl.contains(f)){ f.focus(); f.setSelectionRange(a, b); } }
+  function pickHint(i, from, dir){ const re = hintRe(); let m, all = []; while ((m = re.exec(i.value))) all.push([m.index, m.index + m[0].length]);
+    const h = dir > 0 ? all.find(r => r[0] >= from) : all.reverse().find(r => r[1] <= from); if (!h) return false; i.setSelectionRange(h[0], h[1]); return true; }
+  let lastIn = null;
+  rowsEl.addEventListener('input', e => { lastIn = e.target; const a = lastIn.selectionStart, b = lastIn.selectionEnd; writeBack(); if (document.activeElement !== lastIn){ lastIn.focus(); lastIn.setSelectionRange(a, b); } });
+  rowsEl.addEventListener('focusin', e => { if (e.target.matches('input')){ const i = e.target; lastIn = i; setTimeout(() => { if (i.selectionStart === i.selectionEnd && i.selectionStart === i.value.length) pickHint(i, 0, 1); }, 0); } });
+  rowsEl.addEventListener('keydown', e => { const i = e.target; if (!i.matches('input') || e.isComposing) return;
+    const ins = [...rowsEl.querySelectorAll('input')], k = ins.indexOf(i);
+    if (e.key === 'Enter'){ e.preventDefault(); const a = i.selectionStart, rest = i.value.slice(i.selectionEnd); i.value = i.value.slice(0, a); const n = addRow(rest, i); n.focus(); n.setSelectionRange(0, 0); writeBack(); }
+    else if (e.key === 'Backspace' && !i.value && ins.length > 1){ e.preventDefault(); const pv = ins[k - 1] || ins[k + 1]; i.remove(); pv.focus(); pv.setSelectionRange(pv.value.length, pv.value.length); writeBack(); }
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown'){ const n = ins[k + (e.key === 'ArrowUp' ? -1 : 1)]; e.preventDefault(); if (n){ n.focus(); const c = Math.min(i.selectionStart, n.value.length); n.setSelectionRange(c, c); } else if (e.key === 'ArrowUp') closeBlock(true); else closeBlock(true); }
+    else if (e.key === 'Tab'){ e.preventDefault(); const d = e.shiftKey ? -1 : 1; if (pickHint(i, d > 0 ? i.selectionEnd : i.selectionStart, d)) return;
+      for (let j = k + d; j >= 0 && j < ins.length; j += d){ if (pickHint(ins[j], d > 0 ? 0 : ins[j].value.length, d)){ ins[j].focus(); return; } } }
+    else if (e.key === 'Escape'){ e.preventDefault(); closeBlock(true); } });
+  bp.querySelector('.vbx').addEventListener('click', () => closeBlock(true));
+  bp.addEventListener('focusout', () => setTimeout(() => { if (B && !bp.contains(document.activeElement) && document.activeElement !== src) closeBlock(false); }, 0));
+  function blockTick(){
+    if (bp.parentNode !== src.parentNode || !(src.compareDocumentPosition(bp) & Node.DOCUMENT_POSITION_FOLLOWING)) src.after(bp); // moving it every frame would take the focus away
+    if (!on){ if (B) closeBlock(false); return; }
+    if (document.activeElement === src){ const blk = findBlock(src.value, src.selectionStart);
+      if (blk && B && B.s === blk.s && lastIn && lastIn.isConnected){ const a = lastIn.selectionStart, b = lastIn.selectionEnd; lastIn.focus(); lastIn.setSelectionRange(a, b); return; } // the writing box took the focus back: return it to the line
+      if (blk){ const v = src.value, line = v.slice(blk.b0, src.selectionStart).replace(/^\s*\n/, '').split('\n').length - 1; openBlock(blk, line, true); }
+      else if (B) closeBlock(false); } }
+  window.__aeqVisBlock = { findBlock, open: () => B };
 
   // ---------- start ----------
   document.body.classList.toggle('vis-on', on); setMode(on);

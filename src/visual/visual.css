@@ -9,3 +9,11 @@ body.vis-on .fcaret{display:none!important}
 #visBox.dark{background:#2b3340}
 body.vis-on.vis-typing #err{visibility:hidden}
 body.vis-on #err{color:#8a94a3}
+#visBlk{margin-top:6px;border:1px solid var(--accent);border-radius:10px;padding:6px;background:#f6f9ff}
+#visBlk .vbh{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:.85rem}
+#visBlk .vbh b{color:var(--accent)}
+#visBlk .vbtip{flex:1;color:#8a94a3;font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#visBlk .vbx{border:1px solid var(--line);background:#fff;border-radius:8px;width:28px;height:26px;cursor:pointer;color:var(--accent)}
+#visBlk .vbrows{display:flex;flex-direction:column;gap:3px}
+#visBlk input{width:100%;box-sizing:border-box;font:inherit;font-size:.95rem;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;direction:rtl}
+#visBlk input:focus{outline:2px solid var(--accent);outline-offset:0}
