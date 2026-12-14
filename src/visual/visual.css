@@ -263,3 +263,17 @@ body.vis-lay .symhead.tbar>.iconbar{display:flex;min-width:0;gap:2px}
 body.vis-lay .symhead.tbar>.iconbar>.ibg{min-width:0!important;gap:2px!important}
 body.vis-lay .tblbar #tblW{order:86}body.vis-lay .tblbar #tblVp{order:87}body.vis-lay .tblbar #tblVm{order:88}
 body.vis-lay .tblbar #tblVp,body.vis-lay .tblbar #tblVm{font-size:12px;letter-spacing:-1px;color:#1f71de}
+/* row height ＋/− beside each table row (Zaher 2026-12-14) */
+.vrowsw{position:relative;padding-left:20px}
+.vrowsw>canvas{display:block;width:100%}
+.vrows{position:absolute;left:0;top:0;width:18px;height:100%;pointer-events:none}
+.vrowg{position:absolute;left:0;width:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px}
+.vrowb{pointer-events:auto;width:16px;height:9px;min-height:0;padding:0;border:1px solid #c9d6ea;border-radius:3px;background:#fff;color:#1f71de;font:700 9px/7px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.vrowb:hover{background:#1f71de;color:#fff;border-color:#1f71de}
+/* ✓ تم while hiding tools/symbols (the ☰ items «تعديل الأدوات/الرموز» start it) */
+.p2sec{position:relative}
+body .p2sec.vis-editing{padding-top:34px!important}
+.vis-done{position:absolute;left:4px;top:4px;z-index:5;display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 8px;border:1px solid #1f71de;border-radius:6px;background:#1f71de;color:#fff;font:600 12px system-ui,sans-serif;cursor:pointer}
+.vis-done svg{width:13px;height:13px}
+/* ☰ lines up with the left edge of the panels, in UULA Toolkit too (Zaher 2026-12-14) */
+body.vis-lay header .appmenu{left:0!important;margin-left:0!important;margin-right:0!important}

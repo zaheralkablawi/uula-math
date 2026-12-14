@@ -268,6 +268,20 @@ body.vis-lay .symhead.tbar>.iconbar{display:flex;min-width:0;gap:2px}
 body.vis-lay .symhead.tbar>.iconbar>.ibg{min-width:0!important;gap:2px!important}
 body.vis-lay .tblbar #tblW{order:86}body.vis-lay .tblbar #tblVp{order:87}body.vis-lay .tblbar #tblVm{order:88}
 body.vis-lay .tblbar #tblVp,body.vis-lay .tblbar #tblVm{font-size:12px;letter-spacing:-1px;color:#1f71de}
+/* row height ＋/− beside each table row (Zaher 2026-12-14) */
+.vrowsw{position:relative;padding-left:20px}
+.vrowsw>canvas{display:block;width:100%}
+.vrows{position:absolute;left:0;top:0;width:18px;height:100%;pointer-events:none}
+.vrowg{position:absolute;left:0;width:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px}
+.vrowb{pointer-events:auto;width:16px;height:9px;min-height:0;padding:0;border:1px solid #c9d6ea;border-radius:3px;background:#fff;color:#1f71de;font:700 9px/7px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.vrowb:hover{background:#1f71de;color:#fff;border-color:#1f71de}
+/* ✓ تم while hiding tools/symbols (the ☰ items «تعديل الأدوات/الرموز» start it) */
+.p2sec{position:relative}
+body .p2sec.vis-editing{padding-top:34px!important}
+.vis-done{position:absolute;left:4px;top:4px;z-index:5;display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 8px;border:1px solid #1f71de;border-radius:6px;background:#1f71de;color:#fff;font:600 12px system-ui,sans-serif;cursor:pointer}
+.vis-done svg{width:13px;height:13px}
+/* ☰ lines up with the left edge of the panels, in UULA Toolkit too (Zaher 2026-12-14) */
+body.vis-lay header .appmenu{left:0!important;margin-left:0!important;margin-right:0!important}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -709,7 +723,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
 
     <section class="panel" aria-label="المعاينة والنسخ">
             <div class="tblbox" id="tblBox" hidden>
-        <div class="tblbar"><button type="button" class="ib" id="tblFrom" data-tip="⤓ المحدد ← جدول (جدول، نصوص، أو صورة ✨)" aria-label="تحويل المحدد إلى جدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="11" width="15" height="6.5" rx="1.5"/><path d="M10 2.5v6.5M7 6l3 3 3-3M2.5 14.2h15"/></svg></button><button type="button" class="ib" data-kind="tf" data-tip="✓✗ صح وخطأ" aria-label="صح وخطأ"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="15" height="14" rx="1.5"/><path d="M2.5 7.7h15M2.5 12.3h15M6 3v14M9.5 3v14"/></svg></button><button type="button" class="ib" data-lay="col" data-tip="☰ اختيارات: خيار في كل صف" aria-label="خيار في كل صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 6.5h14M3 10h14M3 13.5h14"/></svg></button><button type="button" class="ib" data-lay="row" data-tip="▥ اختيارات: كلها في صف" aria-label="كل الخيارات في صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M6.5 8v9M10 8v9M13.5 8v9"/></svg></button><button type="button" class="ib" data-lay="grid" data-tip="⊞ اختيارات: خياران في كل صف" aria-label="خياران في كل صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M3 12.5h14M10 8v9"/></svg></button><button type="button" class="ib" data-kind="mcq" hidden data-tip="Ⓐ جدول اختيارات" aria-label="جدول اختيارات"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="15" height="14" rx="1.5"/><path d="M2.5 7.5h15" /><circle cx="14" cy="12.3" r="2"/><path d="M6 12.3h4.5"/></svg></button><select id="tblW" data-tip="↔ عرض الجدول (سم)" aria-label="عرض الجدول"><option value="1.0000">16.5 سم</option><option value="0.8485">14 سم</option><option value="0.7273">12 سم</option><option value="0.6061">10 سم</option><option value="0.4848">8 سم</option><option value="0.3636">6 سم</option><option value="0.2424">4 سم</option></select><button type="button" class="ib" id="tblVm" data-tip="↕− صفوف أقل ارتفاعًا (فراغ أقل فوق الكتابة وتحتها)" aria-label="صفوف أقل ارتفاعًا">↕−</button><button type="button" class="ib" id="tblVp" data-tip="↕＋ صفوف أعلى (فراغ أكثر فوق الكتابة وتحتها)" aria-label="صفوف أعلى">↕＋</button><select id="tblN" data-tip="عدد الخيارات" aria-label="العدد"></select><button type="button" class="ib tbllet" id="tblLet" hidden data-tip="أ ↔ a حروف الخيارات" aria-label="حروف الخيارات">أب</button><button type="button" class="ib" id="tblDir" hidden data-tip="⇄ اتجاه الجدول" aria-label="اتجاه الجدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M12 4l3 3-3 3"/><path d="M16 13H5M8 10l-3 3 3 3"/></svg></button><button type="button" class="ib tblq" id="tblQ" data-tip="Q الحمراء بدل رقم السؤال" aria-label="Q بدل الرقم">Q</button><input id="tblNum" class="tblnum" dir="ltr" inputmode="numeric" data-tip="رقم السؤال" aria-label="رقم السؤال"><span class="tblwhere" id="tblWhere"></span><button type="button" class="ib" id="tblImg" data-tip="🖼 صورة في الخلية (المحددة في الشريحة أو من ملف)" aria-label="صورة في الخلية"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="12" rx="1.5"/><circle cx="7.5" cy="8" r="1.3"/><path d="M3.5 14.5l4-4 3 3 2-2 4 3.5"/></svg></button><input type="file" id="tblImgFile" accept="image/*" hidden><button type="button" class="ib" id="tblClr" data-tip="🗑 جدول جديد فارغ" aria-label="تنظيف الجدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.5 5.5l.8 11a1.5 1.5 0 0 0 1.5 1.4h4.4a1.5 1.5 0 0 0 1.5-1.4l.8-11"/></svg></button><button type="button" class="ib" id="tblX" data-tip="✕ رجوع للمعادلة" aria-label="رجوع للمعادلة"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+        <div class="tblbar"><button type="button" class="ib" id="tblFrom" data-tip="⤓ المحدد ← جدول (جدول، نصوص، أو صورة ✨)" aria-label="تحويل المحدد إلى جدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="11" width="15" height="6.5" rx="1.5"/><path d="M10 2.5v6.5M7 6l3 3 3-3M2.5 14.2h15"/></svg></button><button type="button" class="ib" data-kind="tf" data-tip="✓✗ صح وخطأ" aria-label="صح وخطأ"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="15" height="14" rx="1.5"/><path d="M2.5 7.7h15M2.5 12.3h15M6 3v14M9.5 3v14"/></svg></button><button type="button" class="ib" data-lay="col" data-tip="☰ اختيارات: خيار في كل صف" aria-label="خيار في كل صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 6.5h14M3 10h14M3 13.5h14"/></svg></button><button type="button" class="ib" data-lay="row" data-tip="▥ اختيارات: كلها في صف" aria-label="كل الخيارات في صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M6.5 8v9M10 8v9M13.5 8v9"/></svg></button><button type="button" class="ib" data-lay="grid" data-tip="⊞ اختيارات: خياران في كل صف" aria-label="خياران في كل صف"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M3 12.5h14M10 8v9"/></svg></button><button type="button" class="ib" data-kind="mcq" hidden data-tip="Ⓐ جدول اختيارات" aria-label="جدول اختيارات"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="15" height="14" rx="1.5"/><path d="M2.5 7.5h15" /><circle cx="14" cy="12.3" r="2"/><path d="M6 12.3h4.5"/></svg></button><select id="tblW" data-tip="↔ عرض الجدول (سم)" aria-label="عرض الجدول"><option value="1.0000">16.5</option><option value="0.8485">14</option><option value="0.7273">12</option><option value="0.6061">10</option><option value="0.4848">8</option><option value="0.3636">6</option><option value="0.2424">4</option></select><select id="tblN" data-tip="عدد الخيارات" aria-label="العدد"></select><button type="button" class="ib tbllet" id="tblLet" hidden data-tip="أ ↔ a حروف الخيارات" aria-label="حروف الخيارات">أب</button><button type="button" class="ib" id="tblDir" hidden data-tip="⇄ اتجاه الجدول" aria-label="اتجاه الجدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M12 4l3 3-3 3"/><path d="M16 13H5M8 10l-3 3 3 3"/></svg></button><button type="button" class="ib tblq" id="tblQ" data-tip="Q الحمراء بدل رقم السؤال" aria-label="Q بدل الرقم">Q</button><input id="tblNum" class="tblnum" dir="ltr" inputmode="numeric" data-tip="رقم السؤال" aria-label="رقم السؤال"><span class="tblwhere" id="tblWhere"></span><button type="button" class="ib" id="tblImg" data-tip="🖼 صورة في الخلية (المحددة في الشريحة أو من ملف)" aria-label="صورة في الخلية"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="12" rx="1.5"/><circle cx="7.5" cy="8" r="1.3"/><path d="M3.5 14.5l4-4 3 3 2-2 4 3.5"/></svg></button><input type="file" id="tblImgFile" accept="image/*" hidden><button type="button" class="ib" id="tblClr" data-tip="🗑 جدول جديد فارغ" aria-label="تنظيف الجدول"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.5 5.5l.8 11a1.5 1.5 0 0 0 1.5 1.4h4.4a1.5 1.5 0 0 0 1.5-1.4l.8-11"/></svg></button><button type="button" class="ib" id="tblX" data-tip="✕ رجوع للمعادلة" aria-label="رجوع للمعادلة"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
         <canvas id="tblCv" data-tip="اضغط خلية ثم اكتبها في المربع (Tab = التالية)"></canvas><div class="tblpm" id="tblPM" dir="ltr"><button type="button" class="ib" id="tblAdd" data-tip="＋ صف جديد" aria-label="صف جديد">＋</button><button type="button" class="ib" id="tblDel" data-tip="− حذف الصف المحدد" aria-label="حذف الصف">−</button></div>
         <div class="tblwarn" id="tblWarn" hidden>⚠ كتابة لا تتسع في خليتها: أضف سطرًا (Enter) أو كبّر العرض</div>
       </div>
@@ -3773,12 +3787,12 @@ const TBL = (() => {
   }
   // the drawing as a list of plain parts, used both for the canvas and for the SVG
   function scene(){
-    const o = { fills: [], edges: new Map(), texts: [], circles: [], boxes: [], hits: [], images: [] }, al = T.rtl ? 'right' : 'left';
+    const o = { fills: [], edges: new Map(), texts: [], circles: [], boxes: [], hits: [], images: [], rows: [] }, al = T.rtl ? 'right' : 'left';
     const TW = TFULL * (+T.wf > .2 && +T.wf <= 1 ? +T.wf : 1); // a narrower table (room for a picture beside it): the cells get narrower, the writing keeps its size
     const edge = (x1,y1,x2,y2) => o.edges.set([x1,y1,x2,y2].map(v => v.toFixed(2)).join(), [x1,y1,x2,y2]);
     const cellBox = (x,y,w,h,fill) => { o.fills.push({ x, y, w, h, c: fill }); edge(x,y,x+w,y); edge(x,y+h,x+w,y+h); edge(x,y,x,y+h); edge(x+w,y,x+w,y+h); };
-    const VP = Math.max(-12, Math.min(40, +T.vp || 0)); // ↕＋/↕− room above and below the writing in every row (Zaher 2026-12-14), never cutting the writing
-    const hgt = b => Math.max(b.H, ROWH + 2*VP, b.H + E(36000) + 2*VP); // the whole writing inside its row, with a little room above and below (طلب زاهر)
+    const VP = k => Math.max(-12, Math.min(60, (+T.vp || 0) + (+(T.rv || {})[k] || 0))); // ＋/− beside each row: room above and below its writing (Zaher 2026-12-14), never cutting the writing
+    const hgt = (b, k) => Math.max(b.H, ROWH + 2*VP(k), b.H + E(36000) + 2*VP(k)); // the whole writing inside its row, with a little room above and below (طلب زاهر)
     const L1 = (() => { const c = cell('س', al); return c.H - 2*c.pad; })(); // one line of writing
     // content box placed so its writing starts `ind` from the cell's start edge (right in rtl), centred in the row
     const place = (b, x, w, y, h, ind) => o.boxes.push({ b, x: T.rtl ? x + w - ind - (b.W - b.pad) : x + ind - b.pad, y: y + (h - b.H)/2 });
@@ -3796,22 +3810,22 @@ const TBL = (() => {
     if (T.kind === 'tf'){
       const sw = TW - 2*TFL, L = T.ar ? LET.ar : LET.en;
       for (let i = 0; i < T.tn; i++){ const n0 = numOf(T.num), IND = indOf(n0 == null ? '' : (n0 + i) + '.'), inner = TW - 2*TFL - 2*TFM - IND, p = pic('t' + i, inner, !!String(T.tf[i]||'').trim());
-        const b = cell(withQ(T.tf[i]), al, inner - pw(p)), h = Math.max(hgt(b), ph(p)), fill = i % 2 ? '#FFFFFF' : '#F1F1F1';
+        const b = cell(withQ(T.tf[i]), al, inner - pw(p)), h = Math.max(hgt(b, 't' + i), ph(p)), fill = i % 2 ? '#FFFFFF' : '#F1F1F1';
         const sx = T.rtl ? 2*TFL : 0, ax = T.rtl ? TFL : sw, bx = T.rtl ? 0 : sw + TFL; // the statement, أ next to it, ب at the far end
         cellBox(sx, y, sw, h, fill); cellBox(ax, y, TFL, h, fill); cellBox(bx, y, TFL, h, fill);
         const n = numOf(T.num); if (!isQ) num(n == null ? '' : (n + i) + '.', sx, sw, y, h, TFM, b);
         place(b, sx, sw, y, h, TFM + IND); putPic(p, sx, sw, y, h, TFM, String(T.tf[i]||'').trim() ? null : TFM + IND);
         o.texts.push({ t: L[0], x: ax + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' }, { t: L[1], x: bx + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' });
-        o.hits.push({ key: i, x: 0, y, w: TW, h, over: b.W - 2*b.pad > sw - 2*TFM - IND - pw(p) });
+        o.hits.push({ key: i, x: 0, y, w: TW, h, over: b.W - 2*b.pad > sw - 2*TFM - IND - pw(p) }); o.rows.push({ key: 't' + i, y, h });
         y += h; }
     } else {
       const nc = T.lay === 'row' ? T.n : T.lay === 'grid' ? 2 : 1, nr = Math.ceil(T.n / nc), cw = TW / nc;
-      const IND = indOf(String(T.num||'').trim() ? String(T.num).trim() + '.' : ''); const qp = pic('q', TW - 2*CM - IND, !!String(T.q||'').trim()), q = cell(withQ(T.q), al, TW - 2*CM - IND - pw(qp)), qh = Math.max(hgt(q), ph(qp));
+      const IND = indOf(String(T.num||'').trim() ? String(T.num).trim() + '.' : ''); const qp = pic('q', TW - 2*CM - IND, !!String(T.q||'').trim()), q = cell(withQ(T.q), al, TW - 2*CM - IND - pw(qp)), qh = Math.max(hgt(q, 'q'), ph(qp)); o.rows.push({ key: 'q', y: 0, h: qh });
       cellBox(0, 0, TW, qh, QFILL); const nn = String(T.num||'').trim(); num(nn && !isQ ? nn + '.' : '', 0, TW, 0, qh, CM, q); place(q, 0, TW, 0, qh, CM + IND); putPic(qp, 0, TW, 0, qh, CM, String(T.q||'').trim() ? null : CM + IND);
       o.hits.push({ key: 'q', x: 0, y: 0, w: TW, h: qh, over: q.W - 2*q.pad > TW - 2*CM - IND - pw(qp) }); y = qh;
       for (let r = 0; r < nr; r++){
         const row = [], pics = []; for (let c = 0; c < nc; c++){ const i = r*nc + c, p = i < T.n ? pic('c' + i, cw - 2*CM - CIND, !!String(T.ch[i]||'').trim()) : null; pics.push(p); row.push(i < T.n ? cell(T.ch[i], al, cw - 2*CM - CIND - pw(p)) : null); }
-        const h = Math.max(...row.map((b, c) => b ? Math.max(hgt(b), ph(pics[c])) : ROWH)), fill = r % 2 ? '#F1F1F1' : '#FFFFFF';
+        const h = Math.max(...row.map((b, c) => b ? Math.max(hgt(b, 'r' + r), ph(pics[c])) : ROWH)); o.rows.push({ key: 'r' + r, y, h }); const fill = r % 2 ? '#F1F1F1' : '#FFFFFF';
         row.forEach((b, c) => { const x = T.rtl ? TW - (c+1)*cw : c*cw; cellBox(x, y, cw, h, fill); if (!b) return; const i = r*nc + c;
           o.circles.push({ cx: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + h/2 });
           o.texts.push({ t: (T.ar ? LET.ar : LET.en)[i], x: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + h/2, f: 'let8', anchor: 'middle' });
@@ -3917,7 +3931,6 @@ const TBL = (() => {
     T.img = im; T.tn--; keep(); bar(); pick(Math.min(i, T.tn - 1)); });
   $('tblN').addEventListener('change', () => { if (T.kind === 'tf') T.tn = +$('tblN').value; else T.n = +$('tblN').value; keep(); if (!keys().includes(cur)) pick(keys()[0]); else draw(); });
   $('tblW').addEventListener('change', () => { T.wf = +$('tblW').value; keep(); draw(); });
-  const vstep = d => { T.vp = Math.max(-12, Math.min(40, (+T.vp || 0) + d)); keep(); draw(); }; $('tblVm').addEventListener('click', () => vstep(-3)); $('tblVp').addEventListener('click', () => vstep(3));
   $('tblLet').addEventListener('click', () => { T.ar = !T.ar; keep(); bar(); draw(); });
   $('tblDir').addEventListener('click', () => { T.rtl = !T.rtl; keep(); bar(); draw(); });
   $('tblQ').addEventListener('click', () => { T.mark = T.mark === 'q' ? 'num' : 'q'; keep(); bar(); draw(); });
@@ -3952,6 +3965,8 @@ const TBL = (() => {
     try { const { blob } = await build(); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); flash('نُسخ الجدول.'); } catch(er){ flash('تعذّر النسخ.', false); } }, true);
   new ResizeObserver(() => draw()).observe(cv);
   return { get on(){ return on; }, open, close, next, build, data: () => JSON.parse(JSON.stringify(T)), draw, readText,
+    rows: () => S ? { W: S.W, H: S.H, rows: S.rows.map(r => Object.assign({}, r)) } : null, cv, // each row's place, for the ＋/− beside it
+    rowStep: (k, d) => { T.rv = T.rv || {}; const v = Math.max(-12, Math.min(60, (+T.rv[k] || 0) + d)); if (v) T.rv[k] = v; else delete T.rv[k]; keep(); draw(); },
     // for the slide's tag: the table without its pictures (they ride inside the PNG)
     tagData: () => { const d = JSON.parse(JSON.stringify(T)); for (const k in d.img) d.img[k] = { w: d.img[k].w, h: d.img[k].h }; return d; } };
 })();
@@ -5719,17 +5734,21 @@ window.__aeqGrid = (function(){
     const ICO = {tools: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">' + PEN + '<rect x="12" y="12" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="1.8 1.2"/></svg>',
       syms: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">' + PEN + '<text x="15" y="18.5" font-size="9" text-anchor="middle" fill="currentColor" font-family="sans-serif">±</text></svg>',
       done: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
-    function topBtn(sec){ let e = document.querySelector('.vis-hed[data-hsec="' + sec + '"]'); if (e) return e;
-      const am = document.querySelector('header .appmenu'); if (!am) return null;
-      let w = document.querySelector('header .vis-heds'); if (!w){ w = document.createElement('span'); w.className = 'vis-heds'; am.prepend(w); }
-      e = document.createElement('button'); e.type = 'button'; e.className = 'ib vis-hed'; e.dataset.hsec = sec; e.setAttribute('aria-label', TIP[sec]);
-      if (sec === 'tools') w.prepend(e); else w.append(e); return e; }
+    // in the ☰ menu as «تعديل الأدوات» / «تعديل الرموز» (Zaher 2026-12-14: no buttons outside); while editing a ✓ تم sits in the panel
+    function topBtn(sec){ let e = document.querySelector('#appMenu .vis-hed[data-hsec="' + sec + '"]'); if (e) return e;
+      const m = document.getElementById('appMenu'); if (!m) return null;
+      e = document.createElement('button'); e.type = 'button'; e.setAttribute('role', 'menuitem'); e.className = 'vis-hed'; e.dataset.hsec = sec; e.dataset.act = 'ved' + sec;
+      const prev = m.querySelector('.vis-hed[data-hsec="tools"]') || m.querySelector('[data-act="vclassic"]') || m.querySelector('[data-act="vcode"]') || m.querySelector('[data-act="tbl"]');
+      if (prev) prev.after(e); else m.prepend(e); return e; }
+    const LAB = {tools: 'تعديل الأدوات', syms: 'تعديل الرموز'};
     const apply = () => { document.querySelectorAll('.p2sec[data-sec]').forEach(s => { const sec = s.dataset.sec; if (!H[sec]) return;
         const e = topBtn(sec); // the two ✎ buttons sit up top beside ☰ (Zaher 2026-12-14), not in the panels
-        if (e){ const t = ED[sec] ? ICO.done : ICO[sec]; if (e.dataset.st !== (ED[sec] ? 'd' : 'e')){ e.innerHTML = t; e.dataset.st = ED[sec] ? 'd' : 'e'; } e.title = e.dataset.tip = ED[sec] ? '✓ إنهاء التحرير' : TIP[sec]; e.classList.toggle('on', ED[sec]); }
+        if (e){ const l = ED[sec] ? '✓ إنهاء ' + LAB[sec] : LAB[sec]; if (e.textContent !== l) e.textContent = l; e.title = TIP[sec]; }
+        let d = s.querySelector(':scope > .vis-done'); if (ED[sec] && !d){ d = document.createElement('button'); d.type = 'button'; d.className = 'vis-hed vis-done'; d.dataset.hsec = sec; d.innerHTML = ICO.done + '<span>تم</span>'; d.title = '✓ إنهاء ' + LAB[sec]; s.prepend(d); }
+        if (!ED[sec] && d) d.remove();
         s.classList.toggle('vis-editing', ED[sec]);
         items(s).forEach(b => { const h = H[sec].has(keyOf(sec, b)); b.classList.toggle('vis-h', h && !ED[sec]); b.classList.toggle('vis-hx', h && ED[sec]); }); }); };
-    document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.vis-hed'); if (t){ e.preventDefault(); e.stopImmediatePropagation(); ED[t.dataset.hsec] = !ED[t.dataset.hsec]; apply(); return; }
+    document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.vis-hed'); if (t){ e.preventDefault(); e.stopImmediatePropagation(); ED[t.dataset.hsec] = !ED[t.dataset.hsec]; apply(); const m = t.closest('[role="menu"]'); if (m && !m.hidden) setTimeout(() => document.body.click(), 0); return; }
       const b = e.target.closest && e.target.closest('.p2sec[data-sec] .p2items button'); if (!b) return; const s = b.closest('.p2sec'), sec = s.dataset.sec; if (!ED[sec]) return;
       e.preventDefault(); e.stopImmediatePropagation(); const k = keyOf(sec, b); if (!k) return; if (H[sec].has(k)) H[sec].delete(k); else H[sec].add(k); save(); apply(); }, true);
     new MutationObserver(() => apply()).observe(document.body, {childList: true, subtree: true}); setInterval(apply, 1000); apply(); })();
@@ -5830,6 +5849,7 @@ window.__aeqGrid = (function(){
       vcode: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>', vclassic: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
       ai: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
       upd: '<path d="M20 11a8 8 0 0 0-14.9-3.5L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.9 3.5L20 15"/><path d="M20 20v-5h-5"/>',
+      vedtools: '<path d="M14.5 4.5l3 3L9 16H6v-3z"/><rect x="14" y="14" width="7" height="7" rx="1" stroke-dasharray="2 1.6"/>', vedsyms: '<path d="M14.5 4.5l3 3L9 16H6v-3z"/><path d="M18 13v6M15 16h6M15 21h6"/>',
       about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>'};
     const st = document.createElement('style'); st.textContent = '.vmi{display:flex!important;align-items:center;gap:8px}.vmi::before{content:"";flex:none;width:15px;height:15px;background:currentColor;-webkit-mask:var(--vmi) center/contain no-repeat;mask:var(--vmi) center/contain no-repeat}'; document.head.appendChild(st);
     const put = () => { document.querySelectorAll('#appMenu [role="menuitem"]').forEach(el => { if (el.classList.contains('tki') || el.classList.contains('vmi')) return;
@@ -5862,5 +5882,28 @@ window.__aeqGrid = (function(){
   document.body.classList.toggle('vis-on', on); setMode(on);
   requestAnimationFrame(tick);
   window.__aeqVis = { get on(){ return on; }, setMode, stops: () => S && S.stops, caretAt };
+})();
+
+// ---------- row height beside each row of the choice table (Zaher 2026-12-14: «أتحكم بكل صف بشكل مستقل») ----------
+(() => {
+  const cv = document.getElementById('tblCv'), box = document.getElementById('tblBox'); if (!cv || !box) return;
+  const w = document.createElement('div'); w.className = 'vrowsw'; cv.parentNode.insertBefore(w, cv); w.appendChild(cv);
+  const lay = document.createElement('div'); lay.className = 'vrows'; w.appendChild(lay);
+  let last = '';
+  const mk = (g, d, t) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vrowb'; b.textContent = t;
+    b.title = d > 0 ? '↕ ＋ ارتفاع هذا الصف' : '↕ − ارتفاع هذا الصف';
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', e => { e.stopPropagation(); window.__tbl.rowStep(g.dataset.k, d); last = ''; sync(); }); return b; };
+  function sync(){
+    if (box.hidden || !window.__tbl || !window.__tbl.rows) return;
+    const R = window.__tbl.rows(); if (!R || !cv.clientHeight) return;
+    const k = cv.clientHeight / (R.H + .67), o = cv.offsetTop, sig = cv.clientHeight + '|' + o + '|' + JSON.stringify(R.rows);
+    if (sig === last) return; last = sig;
+    while (lay.children.length > R.rows.length) lay.lastChild.remove();
+    R.rows.forEach((r, i) => { let g = lay.children[i];
+      if (!g){ g = document.createElement('div'); g.className = 'vrowg'; g.append(mk(g, 3, '＋'), mk(g, -3, '−')); lay.appendChild(g); }
+      g.dataset.k = r.key; g.style.top = (o + (r.y + .33) * k) + 'px'; g.style.height = r.h * k + 'px'; });
+  }
+  setInterval(sync, 150);
 })();
 </script></body></html>

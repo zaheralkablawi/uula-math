@@ -439,17 +439,21 @@
     const ICO = {tools: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">' + PEN + '<rect x="12" y="12" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="1.8 1.2"/></svg>',
       syms: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">' + PEN + '<text x="15" y="18.5" font-size="9" text-anchor="middle" fill="currentColor" font-family="sans-serif">±</text></svg>',
       done: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
-    function topBtn(sec){ let e = document.querySelector('.vis-hed[data-hsec="' + sec + '"]'); if (e) return e;
-      const am = document.querySelector('header .appmenu'); if (!am) return null;
-      let w = document.querySelector('header .vis-heds'); if (!w){ w = document.createElement('span'); w.className = 'vis-heds'; am.prepend(w); }
-      e = document.createElement('button'); e.type = 'button'; e.className = 'ib vis-hed'; e.dataset.hsec = sec; e.setAttribute('aria-label', TIP[sec]);
-      if (sec === 'tools') w.prepend(e); else w.append(e); return e; }
+    // in the ☰ menu as «تعديل الأدوات» / «تعديل الرموز» (Zaher 2026-12-14: no buttons outside); while editing a ✓ تم sits in the panel
+    function topBtn(sec){ let e = document.querySelector('#appMenu .vis-hed[data-hsec="' + sec + '"]'); if (e) return e;
+      const m = document.getElementById('appMenu'); if (!m) return null;
+      e = document.createElement('button'); e.type = 'button'; e.setAttribute('role', 'menuitem'); e.className = 'vis-hed'; e.dataset.hsec = sec; e.dataset.act = 'ved' + sec;
+      const prev = m.querySelector('.vis-hed[data-hsec="tools"]') || m.querySelector('[data-act="vclassic"]') || m.querySelector('[data-act="vcode"]') || m.querySelector('[data-act="tbl"]');
+      if (prev) prev.after(e); else m.prepend(e); return e; }
+    const LAB = {tools: 'تعديل الأدوات', syms: 'تعديل الرموز'};
     const apply = () => { document.querySelectorAll('.p2sec[data-sec]').forEach(s => { const sec = s.dataset.sec; if (!H[sec]) return;
         const e = topBtn(sec); // the two ✎ buttons sit up top beside ☰ (Zaher 2026-12-14), not in the panels
-        if (e){ const t = ED[sec] ? ICO.done : ICO[sec]; if (e.dataset.st !== (ED[sec] ? 'd' : 'e')){ e.innerHTML = t; e.dataset.st = ED[sec] ? 'd' : 'e'; } e.title = e.dataset.tip = ED[sec] ? '✓ إنهاء التحرير' : TIP[sec]; e.classList.toggle('on', ED[sec]); }
+        if (e){ const l = ED[sec] ? '✓ إنهاء ' + LAB[sec] : LAB[sec]; if (e.textContent !== l) e.textContent = l; e.title = TIP[sec]; }
+        let d = s.querySelector(':scope > .vis-done'); if (ED[sec] && !d){ d = document.createElement('button'); d.type = 'button'; d.className = 'vis-hed vis-done'; d.dataset.hsec = sec; d.innerHTML = ICO.done + '<span>تم</span>'; d.title = '✓ إنهاء ' + LAB[sec]; s.prepend(d); }
+        if (!ED[sec] && d) d.remove();
         s.classList.toggle('vis-editing', ED[sec]);
         items(s).forEach(b => { const h = H[sec].has(keyOf(sec, b)); b.classList.toggle('vis-h', h && !ED[sec]); b.classList.toggle('vis-hx', h && ED[sec]); }); }); };
-    document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.vis-hed'); if (t){ e.preventDefault(); e.stopImmediatePropagation(); ED[t.dataset.hsec] = !ED[t.dataset.hsec]; apply(); return; }
+    document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.vis-hed'); if (t){ e.preventDefault(); e.stopImmediatePropagation(); ED[t.dataset.hsec] = !ED[t.dataset.hsec]; apply(); const m = t.closest('[role="menu"]'); if (m && !m.hidden) setTimeout(() => document.body.click(), 0); return; }
       const b = e.target.closest && e.target.closest('.p2sec[data-sec] .p2items button'); if (!b) return; const s = b.closest('.p2sec'), sec = s.dataset.sec; if (!ED[sec]) return;
       e.preventDefault(); e.stopImmediatePropagation(); const k = keyOf(sec, b); if (!k) return; if (H[sec].has(k)) H[sec].delete(k); else H[sec].add(k); save(); apply(); }, true);
     new MutationObserver(() => apply()).observe(document.body, {childList: true, subtree: true}); setInterval(apply, 1000); apply(); })();
@@ -550,6 +554,7 @@
       vcode: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>', vclassic: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
       ai: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
       upd: '<path d="M20 11a8 8 0 0 0-14.9-3.5L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.9 3.5L20 15"/><path d="M20 20v-5h-5"/>',
+      vedtools: '<path d="M14.5 4.5l3 3L9 16H6v-3z"/><rect x="14" y="14" width="7" height="7" rx="1" stroke-dasharray="2 1.6"/>', vedsyms: '<path d="M14.5 4.5l3 3L9 16H6v-3z"/><path d="M18 13v6M15 16h6M15 21h6"/>',
       about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>'};
     const st = document.createElement('style'); st.textContent = '.vmi{display:flex!important;align-items:center;gap:8px}.vmi::before{content:"";flex:none;width:15px;height:15px;background:currentColor;-webkit-mask:var(--vmi) center/contain no-repeat;mask:var(--vmi) center/contain no-repeat}'; document.head.appendChild(st);
     const put = () => { document.querySelectorAll('#appMenu [role="menuitem"]').forEach(el => { if (el.classList.contains('tki') || el.classList.contains('vmi')) return;
@@ -582,4 +587,27 @@
   document.body.classList.toggle('vis-on', on); setMode(on);
   requestAnimationFrame(tick);
   window.__aeqVis = { get on(){ return on; }, setMode, stops: () => S && S.stops, caretAt };
+})();
+
+// ---------- row height beside each row of the choice table (Zaher 2026-12-14: «أتحكم بكل صف بشكل مستقل») ----------
+(() => {
+  const cv = document.getElementById('tblCv'), box = document.getElementById('tblBox'); if (!cv || !box) return;
+  const w = document.createElement('div'); w.className = 'vrowsw'; cv.parentNode.insertBefore(w, cv); w.appendChild(cv);
+  const lay = document.createElement('div'); lay.className = 'vrows'; w.appendChild(lay);
+  let last = '';
+  const mk = (g, d, t) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vrowb'; b.textContent = t;
+    b.title = d > 0 ? '↕ ＋ ارتفاع هذا الصف' : '↕ − ارتفاع هذا الصف';
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', e => { e.stopPropagation(); window.__tbl.rowStep(g.dataset.k, d); last = ''; sync(); }); return b; };
+  function sync(){
+    if (box.hidden || !window.__tbl || !window.__tbl.rows) return;
+    const R = window.__tbl.rows(); if (!R || !cv.clientHeight) return;
+    const k = cv.clientHeight / (R.H + .67), o = cv.offsetTop, sig = cv.clientHeight + '|' + o + '|' + JSON.stringify(R.rows);
+    if (sig === last) return; last = sig;
+    while (lay.children.length > R.rows.length) lay.lastChild.remove();
+    R.rows.forEach((r, i) => { let g = lay.children[i];
+      if (!g){ g = document.createElement('div'); g.className = 'vrowg'; g.append(mk(g, 3, '＋'), mk(g, -3, '−')); lay.appendChild(g); }
+      g.dataset.k = r.key; g.style.top = (o + (r.y + .33) * k) + 'px'; g.style.height = r.h * k + 'px'; });
+  }
+  setInterval(sync, 150);
 })();
