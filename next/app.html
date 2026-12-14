@@ -138,8 +138,9 @@ body.vis-on .vis-merged{display:none!important}
 /* tools on top in two rows, symbols under them (Zaher 2026-12-14) */
 body.vis-on .p2body.both{display:flex;flex-direction:column}
 body.vis-on .p2body>.p2sec.vis-tools{height:auto!important;min-height:0}
-body.vis-on .p2sec.vis-tools .p2items{max-height:70px;overflow-y:auto;flex:none}
-body.vis-on .p2sec.vis-tools .p2strip{margin-bottom:4px}
+body.vis-on .p2body>.p2sec.vis-tools{flex-direction:row;align-items:flex-start;gap:6px}
+body.vis-on .p2sec.vis-tools .p2items{max-height:104px;overflow-y:auto;flex:1 1 0;min-width:0}
+body.vis-on .p2sec.vis-tools .p2strip{flex:none;margin:0;padding:0;background:none;border:0} /* the word beside the tools: three rows (Zaher 2026-12-14) */
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
