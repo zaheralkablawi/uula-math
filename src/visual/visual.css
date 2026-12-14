@@ -280,7 +280,8 @@ body.vis-lay header .appmenu{left:0!important;margin-left:0!important;margin-rig
 /* table height in cm under the table (Zaher 2026-12-14) */
 .vtblfoot{display:flex;direction:ltr;align-items:center;gap:6px}
 .vtblfoot>.tblpm{margin-top:0}
-.vtblh{margin-left:auto;font:600 12px system-ui,sans-serif;color:#5d6878;background:#f3f6fb;border:1px solid #dbe3ef;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.vtblh{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:6;direction:ltr;font:600 12px system-ui,sans-serif;color:#fff;background:rgba(31,41,55,.88);border-radius:7px;padding:4px 10px;white-space:pre;pointer-events:none;opacity:0;transition:opacity .25s}
+.vtblh.on{opacity:1}
 /* table width ↔ and all-rows height ↕ (Zaher 2026-12-14) */
 body.vis-lay .tblbar #tblH{order:87}
 body.vis-lay .tblbar #tblW,body.vis-lay .tblbar #tblH{-webkit-appearance:none;appearance:none;direction:ltr;text-align:left;height:30px;min-width:0;width:64px;padding:0 6px 0 24px;border:1px solid #d6dde8;border-radius:8px;background:#fff no-repeat 5px center/15px;font:500 13px system-ui,sans-serif;color:#1f2937;cursor:pointer}

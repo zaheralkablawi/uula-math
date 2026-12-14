@@ -596,7 +596,10 @@
   const lay = document.createElement('div'); lay.className = 'vrows'; w.appendChild(lay);
   const foot = document.createElement('div'); foot.className = 'vtblfoot'; w.after(foot);
   const pm = document.getElementById('tblPM'); if (pm) foot.appendChild(pm);
-  const hl = document.createElement('span'); hl.className = 'vtblh'; hl.title = 'ارتفاع الجدول عند إدراجه (سم)'; foot.appendChild(hl); // Zaher 2026-12-14
+  const hl = document.createElement('span'); hl.className = 'vtblh'; w.appendChild(hl); // floats over the table while its size changes, then fades (Zaher 2026-12-14)
+  let hlT = 0, hlOn = false; const flash = () => { hlOn = true; last = ''; clearTimeout(hlT); hlT = setTimeout(() => { hlOn = false; hl.classList.remove('on'); }, 1500); };
+  box.addEventListener('change', e => { if (e.target.id === 'tblW' || e.target.id === 'tblH' || e.target.id === 'tblN') flash(); });
+  box.addEventListener('click', e => { if (e.target.closest('.vrowb, #tblEq, #tblAdd, #tblDel, .tblpm .ib, .vis-lay1')) flash(); }, true);
   let last = '';
   const mk = (g, d, t) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vrowb'; b.textContent = t;
     b.title = d > 0 ? '↕ ＋ ارتفاع هذا الصف' : '↕ − ارتفاع هذا الصف';
@@ -607,7 +610,7 @@
     const R = window.__tbl.rows(); if (!R || !cv.clientHeight) return;
     const k = cv.clientHeight / (R.H + .67), o = cv.offsetTop, sig = cv.clientHeight + '|' + o + '|' + JSON.stringify(R.rows);
     if (sig === last) return; last = sig;
-    hl.textContent = '↕ ' + ((R.H + .67) / 96 * 2.54).toFixed(2);
+    { const wv = document.getElementById('tblW'); hl.textContent = '↔ ' + ((R.W + .67) / 96 * 2.54).toFixed(2) + '   ↕ ' + ((R.H + .67) / 96 * 2.54).toFixed(2); if (hlOn) hl.classList.add('on'); }
     while (lay.children.length > R.rows.length) lay.lastChild.remove();
     R.rows.forEach((r, i) => { let g = lay.children[i];
       if (!g){ g = document.createElement('div'); g.className = 'vrowg'; g.append(mk(g, 3, '＋'), mk(g, -3, '−')); lay.appendChild(g); }
