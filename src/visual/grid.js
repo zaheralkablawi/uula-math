@@ -88,12 +88,13 @@ window.__aeqGrid = (function(){
     const c = document.createElement('span'); c.className = 'vgrc'; c.title = TIP.rows;
     c.innerHTML = '<button data-a="r-" title="− حذف آخر صف">−</button><button data-a="r+" title="＋ صف جديد تحت">＋</button>';
     w.append(c, inner); return w; }
-  function render(focusKey){
+  const SIDE = new Set(['add', 'mul', 'div', 'ladder', 'tree']); // the buttons in a column at the far left, no title (Zaher 2026-12-14)
+  const sideSync = () => el.classList.toggle('vg-side', !!(G && SIDE.has(G.kind)));
+  function render(focusKey){ sideSync();
     focusKey = focusKey || lastK; // rebuilding the boxes must not lose the focus (that would close the editor)
     const g = G, n = g.n; el.innerHTML = '';
     const head = document.createElement('div'); head.className = 'vgh';
-    const title = {add: 'جمع وطرح رأسي', mul: 'ضرب رأسي', div: 'قسمة مطولة'}[g.kind];
-    head.innerHTML = '<b>' + title + '</b><span class="vgb" title="' + TIP.cols + '"><button data-a="c-" title="− حذف العمود الأيسر">−</button><button data-a="c+" title="＋ عمود جديد يسارًا">＋</button></span>'
+    head.innerHTML = '<span class="vgb" title="' + TIP.cols + '"><button data-a="c-" title="− حذف العمود الأيسر">−</button><button data-a="c+" title="＋ عمود جديد يسارًا">＋</button></span>'
       + '<button class="vgst" data-a="st" title="شطب المربع المحدد (أو /)"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true"><rect x="5" y="4" width="12" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.4"/><path d="M5 15L17 4" fill="none" stroke="#fe00fe" stroke-width="1.6" stroke-linecap="round"/></svg></button><span class="vgcl" title="لون المربع المحدد · اسحب على عدة مربعات أو ⇧ نقرة لتلوينها معًا">' + COLS.map(([c, n]) => '<button data-a="col" data-c="' + c + '" title="' + n + '" style="--c:' + c + '"></button>').join('') + '</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head);
     const grid = document.createElement('div'); grid.className = 'vgg'; grid.dir = 'ltr';
@@ -224,17 +225,17 @@ window.__aeqGrid = (function(){
   const nodeCode = n => (n.v || '') + (n.k.length ? ' (' + n.k.map(nodeCode).join(' * ') + ')' : '');
   const treeCode = g => '\n' + [g.root.v || ''].concat(g.root.k.map(nodeCode)).join('\n') + '\n';
   const ar = v => v.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
-  function renderLadder(fk){ const g = G; el.innerHTML = '';
+  function renderLadder(fk){ const g = G; el.innerHTML = ''; sideSync();
     const head = document.createElement('div'); head.className = 'vgh';
-    head.innerHTML = '<b>تحليل بالأعمدة</b><span class="vgtip">العامل يمينًا والعدد يسارًا، مثل الرسم</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+    head.innerHTML = '<span class="vgtip">العامل يمينًا والعدد يسارًا، مثل الرسم</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head); const box = document.createElement('div'); box.className = 'vgl'; el.append(rowsCtl(box));
     g.rows.forEach((r, i) => { const row = document.createElement('div'); row.className = 'vglr';
       [1, 0].map(j => [r[j], j]).forEach(([v, j]) => { const inp = document.createElement('input'); inp.className = 'vgn ' + (j ? 'fac' : 'num'); inp.value = v; inp.dataset.k = 'l' + i + ':' + j; inp.dir = 'ltr'; inp.title = j ? 'العامل' : 'العدد'; row.append(inp); });
       box.append(row); });
     const f = fk && el.querySelector('[data-k="' + fk + '"]'); (f || el.querySelector('input')).focus(); }
-  function renderTree(fk){ const g = G; el.innerHTML = '';
+  function renderTree(fk){ const g = G; el.innerHTML = ''; sideSync();
     const head = document.createElement('div'); head.className = 'vgh';
-    head.innerHTML = '<b>تحليل بالشجرة</b><span class="vgtip">＋ يفرّع العدد إلى عاملين · − يحذف فروعه</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+    head.innerHTML = '<span class="vgtip">＋ يفرّع العدد إلى عاملين · − يحذف فروعه</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head); const box = document.createElement('div'); box.className = 'vgt'; el.append(box);
     const paths = []; const make = (n, path) => { const w = document.createElement('div'); w.className = 'vgtn';
       const top = document.createElement('div'); top.className = 'vgtv';
@@ -265,7 +266,7 @@ window.__aeqGrid = (function(){
     return {kind: 'ptree', root}; }
   const pnodeCode = n => (n.e || EV) + ' : ' + (n.p || PR) + (n.k.length ? ' (' + n.k.map(pnodeCode).join(' * ') + ')' : '');
   const ptreeCode = g => '\n' + g.root.k.map(pnodeCode).join('\n') + '\n';
-  function renderPtree(fk){ const g = G; el.innerHTML = '';
+  function renderPtree(fk){ const g = G; el.innerHTML = ''; sideSync();
     const head = document.createElement('div'); head.className = 'vgh';
     head.innerHTML = '<b>شجرة احتمالات</b><span class="vgtip">الاحتمال على خطه · ＋ فرع جديد · − حذف</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head); const box = document.createElement('div'); box.className = 'vpt'; box.dir = 'rtl'; el.append(box);
@@ -320,7 +321,7 @@ window.__aeqGrid = (function(){
     g.ax.forEach((A, i) => { if (A.tk.trim()) L.push('تدريج ' + (i ? 'ص' : 'س') + ' : ' + A.tk.trim()); });
     return {cmd: g.q1 ? 'تمثيل.بياني.ربع.أول' : 'تمثيل.بياني', body: '\n' + L.join('\n') + '\n'}; }
   const graphOut = g => { const o = graphCode(g); if (o.cmd === g.cmd) return o.body; g.cmd = o.cmd; return o; }; // the command is rewritten only when it changes
-  function renderGraph(fk){ const g = G; el.innerHTML = '';
+  function renderGraph(fk){ const g = G; el.innerHTML = ''; sideSync();
     const head = document.createElement('div'); head.className = 'vgh';
     head.innerHTML = '<b>تمثيل بياني</b><span class="vgtip">دالة · علاقة · نقطة · خط تقارب — كلها في شبكة واحدة</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head); const box = document.createElement('div'); box.className = 'vgr'; box.dir = 'rtl'; el.append(box);

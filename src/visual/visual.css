@@ -206,3 +206,10 @@ body.vis-on .p2items button.vis-hx{opacity:.3;outline:1.5px dashed #e0322b!impor
 #visGrid .vgst svg{display:block}
 /* an empty digit box is faded until a digit is written in it (Zaher 2026-12-14) */
 #visGrid input.vgc:placeholder-shown:not(:focus):not(.vpk){opacity:.3}
+/* the editor buttons in a column at the far left, no title (Zaher 2026-12-14) */
+#visGrid.vg-side:not([hidden]){display:flex;align-items:flex-start;gap:10px}
+#visGrid.vg-side>.vgh{order:2;margin:0;margin-inline-start:auto;flex-direction:column;align-items:center;gap:6px;flex:none}
+#visGrid.vg-side>:not(.vgh){order:1;min-width:0}
+#visGrid.vg-side>.vgh .vgtip{display:none}
+#visGrid.vg-side>.vgh .vgb{flex-direction:column}
+#visGrid.vg-side>.vgh .vgcl{display:grid;grid-template-columns:repeat(2,16px);gap:4px}
