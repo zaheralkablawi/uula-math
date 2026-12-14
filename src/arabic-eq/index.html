@@ -3376,7 +3376,7 @@ const TBL = (() => {
   const TFL = E(609813), TFM = E(72000); // «صح وخطأ»: each letter column, and its cells' left/right margin
   const FS = 11*4/3, LFS = 8*4/3; // 11 pt text, 8 pt letter in its circle
   const QFILL = '#CBD0D7', LINE = '#D9D9D9', RED = '#FF0000';
-  const NUMF = '"Calibri Light", Calibri, Carlito, "UULA Sans", sans-serif';
+  const NUMF = 'Calibri, Carlito, "UULA Sans", sans-serif'; // bold red number (طلب زاهر 2026-12-14)
   const LET = { ar: ['أ','ب','ج','د','هـ','و'], en: ['a','b','c','d','e','f'] };
   const MAXTF = 20, blank = k => Array.from({ length: k }, () => '');
   const def = () => ({ kind:'mcq', lay:'col', n:4, ar:true, rtl:true, num:'1', q:'', ch:blank(6), tn:1, tf:blank(MAXTF), wf:1, mark:'num', img:{} }); // a new true/false table starts with one row (طلب زاهر)
@@ -3459,7 +3459,7 @@ const TBL = (() => {
   }
   const imgs = new Map(); // the cells' pictures, loaded once; the preview is drawn again when one arrives
   const imgEl = src => { let el = imgs.get(src); if (!el){ el = new Image(); el.onload = () => draw(); el.src = src; imgs.set(src, el); } return el; };
-  const FONTS = { num: ['300 ' + FS + 'px ' + NUMF, FS, RED], let8: ['400 ' + LFS + 'px "UULA Sans"', LFS, '#000000'], let11: ['400 ' + FS + 'px "UULA Sans"', FS, '#000000'] };
+  const FONTS = { num: ['700 ' + FS + 'px ' + NUMF, FS, RED], let8: ['400 ' + LFS + 'px "UULA Sans"', LFS, '#000000'], let11: ['400 ' + FS + 'px "UULA Sans"', FS, '#000000'] };
   const baseY = t => { if (t.by != null) return t.by; const [f, px] = FONTS[t.f], m = base(f, px); return t.cy + (m.a - m.d)/2; };
   // canvas (s = pixels per table px); sel: outline the cell being written (and too-wide writing)
   function paint(g, s, o, sel){
@@ -3481,7 +3481,7 @@ const TBL = (() => {
     out.push(`<path d="${[...o.edges.values()].map(([x1,y1,x2,y2]) => `M${n(m+x1)} ${n(m+y1)}L${n(m+x2)} ${n(m+y2)}`).join('')}" fill="none" stroke="${LINE}" stroke-width="${n(BW)}"/>`);
     for (const c of o.circles) out.push(`<circle cx="${n(m+c.cx)}" cy="${n(m+c.cy)}" r="${n(CIRD/2)}" fill="none" stroke="#000000" stroke-width="${n(BW)}"/>`);
     for (const t of o.texts){ const [, px, clr] = FONTS[t.f], num = t.f === 'num';
-      out.push(`<text x="${n(m+t.x)}" y="${n(m+baseY(t))}" font-family="${num ? 'Calibri Light, Calibri, Carlito, UULA Sans' : 'UULA Sans'}"${num ? ' font-weight="300"' : ''} font-size="${n(px)}" fill="${clr}" direction="ltr" text-anchor="${t.anchor}">${esc(t.t)}</text>`); }
+      out.push(`<text x="${n(m+t.x)}" y="${n(m+baseY(t))}" font-family="${num ? 'Calibri, Carlito, UULA Sans' : 'UULA Sans'}"${num ? ' font-weight="700"' : ''} font-size="${n(px)}" fill="${clr}" direction="ltr" text-anchor="${t.anchor}">${esc(t.t)}</text>`); }
     for (const im of o.images) out.push(`<image x="${n(m+im.x)}" y="${n(m+im.y)}" width="${n(im.w)}" height="${n(im.h)}" preserveAspectRatio="none" href="${im.src}"/>`);
     for (const x of o.boxes) out.push(`<g transform="translate(${n(m+x.x)} ${n(m+x.y)})">${x.b.svg}</g>`);
     const W = o.W + BW, H = o.H + BW;
