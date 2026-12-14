@@ -873,7 +873,7 @@ if (window.Office) Office.onReady(info => {
         for (const r of rows.slice(first)){ const cs = order(r.cells); per.push(cs.length); // empty cells count too: the table's size stays
           for (const c of cs){ const s = stripMark(c.code); if (c.img) img['c' + ch.length] = c.img; ch.push(s.code); if (s.en) ar = false; else if (s.ar && ar == null) ar = true; if (c.bu && c.bu.alpha && ar == null) ar = !c.bu.en; } }
         if (ch.length || q){ const mx = Math.max(0, ...per); d = { kind: 'mcq', img, q, ch: ch.slice(0, 6), n: Math.max(2, Math.min(6, ch.length)), lay: mx >= 3 ? 'row' : mx === 2 ? 'grid' : 'col', rtl, ar: ar == null ? rtl : ar, num: num || undefined }; } }
-      if (d){ const f = t.g.width / 468; d.wf = [1, .9, .8, .75, .7, .66, .6, .5].reduce((a, b) => Math.abs(b - f) < Math.abs(a - f) ? b : a); } // its width
+      if (d){ const f = t.g.width / 468; d.wf = [1, .75, .5, .25].reduce((a, b) => Math.abs(b - f) < Math.abs(a - f) ? b : a); } // its width
       // the letter circles drawn over the table go with it
       const tb = t.g, inT = s => { const cx = s.left + s.width/2, cy = s.top + s.height/2; return cx > tb.left && cx < tb.left + tb.width && cy > tb.top && cy < tb.top + tb.height; };
       for (const s of info.all) if (!ids.includes(s.id) && s.width < 24 && s.height < 24 && /choice circle|oval|ellipse|بيضاوي/i.test(s.name || '') && inT(s)) out.ids.push(s.id);
