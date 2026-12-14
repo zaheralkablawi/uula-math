@@ -1,0 +1,9 @@
+#visBox{display:none;position:relative;min-height:150px;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:text;padding:8px 6px;box-sizing:border-box;text-align:right}
+body.vis-on #visBox{display:block}
+#visBox canvas{display:block;margin-inline-start:auto}
+body.vis-on #src:focus ~ #visBox, body.vis-on #visBox:has(+ #src:focus){border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+#visBox .visph{position:absolute;inset:14px 14px auto auto;color:#9aa3af;font-size:.93rem;pointer-events:none;direction:rtl}
+body.vis-on #src{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;resize:none!important;pointer-events:none;overflow:hidden}
+body.vis-on .fcaret{display:none!important}
+#visMode[aria-pressed="true"]{color:var(--accent)}
+#visBox.dark{background:#2b3340}
