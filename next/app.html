@@ -2760,7 +2760,7 @@ showTab(load('aeq-tab','fav'));
 (() => {
   const ribbon=document.querySelector('.ribbon'); if (!ribbon) return;
   const TOOLCATS=[['tpl','كسور وجذور'],['geo','هندسة'],['sets','مجموعات'],['graph','تمثيل بياني'],['mat','مصفوفات وجداول'],['arr','أسهم وأقواس'],['calc','تفاضل وتكامل']];
-  const SYMCATS=[['ops','عمليات وعلاقات'],['sets','مجموعات'],['geo','هندسة'],['arr','أسهم'],['let','الحروف العربية'],['mfn','رموز الرياضيات'],['lat','لاتينية ويونانية'],['calc','دوال وتكامل'],['oth','أرقام وعلامات']];
+  const SYMCATS=[['let','الحروف العربية'],['oth','أرقام وعلامات'],['ops','عمليات وعلاقات'],['mfn','رموز الرياضيات'],['calc','دوال وتكامل'],['sets','مجموعات'],['geo','هندسة'],['arr','أسهم'],['lat','لاتينية ويونانية']]; // order (Zaher 2026-12-14): all, letters, digits, ±, then the rest
   const tabItems=(id, kind)=>{ const t=TABS.find(x=>x.id===id); const out=[], seen=new Set(); if (!t) return out;
     for (const g of t.groups||[]) for (const it of g){ const isT=it.t==='tool'; if ((kind==='tool')!==isT) continue; if (isT && !TOOLEL[it.ins]) continue;
       const k=isT?'t:'+it.ins:'s:'+(it.ch||it.s)+(it.fill?'*':''); if (seen.has(k)) continue; seen.add(k); out.push(it); } return out; };
