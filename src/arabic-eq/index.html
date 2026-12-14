@@ -3611,7 +3611,7 @@ const TBL = (() => {
     const sel = $('tblN'), lo = T.kind === 'tf' ? 1 : 2, hi = T.kind === 'tf' ? MAXTF : 6;
     sel.replaceChildren(...Array.from({ length: hi - lo + 1 }, (_, i) => new Option(String(lo + i))));
     sel.value = String(T.kind === 'tf' ? T.tn : T.n); sel.dataset.tip = T.kind === 'tf' ? 'عدد العبارات' : 'عدد الخيارات';
-    { const hs = [...$('tblH').options].map(o => +o.value), v = +T.vp || 0; $('tblH').value = String(hs.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a)); }
+    { const o = [...$('tblH').options], v = +T.vp || 0; $('tblH').selectedIndex = o.reduce((a, b, i) => Math.abs(+b.value - v) < Math.abs(+o[a].value - v) ? i : a, 0); }
     $('tblW').value = TWS.reduce((a, b) => Math.abs(+b - (T.wf || 1)) < Math.abs(+a - (T.wf || 1)) ? b : a); /* 4 to 16.5 cm, about 2 cm a step (Zaher 2026-12-14) */ /* only four widths (Zaher 2026-12-14): an old table shows the nearest */ $('tblLet').textContent = T.ar ? 'أب' : 'ab'; $('tblDir').setAttribute('aria-pressed', String(!T.rtl)); $('tblNum').value = T.num || ''; $('tblQ').setAttribute('aria-pressed', String(T.mark === 'q')); $('tblImg').setAttribute('aria-pressed', String(!!T.img[imgKey()])); $('tblNum').hidden = T.mark === 'q'; $('tblPM').hidden = T.kind !== 'tf'; }
   const keys = () => T.kind === 'tf' ? Array.from({ length: T.tn }, (_, i) => i) : ['q', ...Array.from({ length: T.n }, (_, i) => i)];
   const get = c => T.kind === 'tf' ? T.tf[c] : c === 'q' ? T.q : T.ch[c];

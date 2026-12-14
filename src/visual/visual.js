@@ -89,7 +89,7 @@
     dirty = false;
     const empty = !src.value.trim(); ph.hidden = !empty || !on;
     if (!st.lastW) return; // the picture is drawn in code mode too: one layout (Zaher 2026-12-14)
-    const sz = st.pt * 96 / 72; zoom = Math.max(1.4, Math.min(3.2, 30 / sz));
+    const sz = st.pt * 96 / 72; zoom = Math.max(.5, Math.min(3.2, 16 / sz)); /* shown as size 12, whatever the size (Zaher 2026-12-14: «خلي الحجم ١٢ فقط»; was 30 / sz) */
     const W = st.lastW * zoom, Hh = st.lastH * zoom, dpr = window.devicePixelRatio || 1;
     const cw = Math.ceil(W * dpr), ch = Math.ceil(Hh * dpr);
     if (cv.width !== cw || cv.height !== ch){ cv.width = cw; cv.height = ch; }
