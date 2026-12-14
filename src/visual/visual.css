@@ -202,8 +202,8 @@ body.vis-lay .vsel-l{direction:ltr}
 #visGrid .vgdlv{justify-self:stretch;align-self:stretch;border-right:3px solid #e0322b;margin:-3px 0}
 /* ✎ hide tools / symbols (Zaher 2026-12-14) */
 
-.vis-hed{flex:none;align-self:center;min-width:26px;height:24px;margin-inline-start:4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:#2e5f80;cursor:pointer;font:inherit;font-size:12px;padding:0 5px;white-space:nowrap}
-.vis-hed.on{background:#1f71de;color:#fff;border-color:#1f71de}
+/* .vis-hed: now the ✎ buttons up top (class ib, as ☰) */
+header .vis-hed.on{background:#1f71de;color:#fff;border-color:#1f71de}
 body.vis-lay .p2items button.vis-h{display:none!important}
 body.vis-lay .p2sec.vis-editing .p2items button{outline:1px dashed #8fb0d8;outline-offset:-2px}
 body.vis-lay .p2items button.vis-hx{opacity:.3;outline:1.5px dashed #e0322b!important}
@@ -223,3 +223,10 @@ body.vis-lay:not(.vis-on) #visBox{min-height:68px;max-height:200px;margin-bottom
 body.vis-lay:not(.vis-on) #src{height:44px!important;min-height:44px!important;resize:none!important}
 body.vis-lay .symhead.tbar>.iconbar>.ibg>span{display:flex}
 body.vis-lay .symhead.tbar>.iconbar>.ibg>span>button{width:100%;min-width:0;padding-left:0;padding-right:0}
+
+/* no «الأدوات» word: the tools use the whole width (Zaher 2026-12-14) */
+body.vis-lay .p2sec.vis-tools .p2strip{display:none!important}
+/* ✎ edit tools / ✎ edit symbols: two buttons up top beside ☰, same look as ☰ */
+header .appmenu:has(.vis-heds){display:flex;gap:6px;align-items:center}
+header .vis-heds{display:inline-flex;gap:6px;align-items:center}
+header .vis-hed{margin:0}

@@ -434,10 +434,18 @@
     const keyOf = (sec, b) => sec === 'tools' ? b.dataset.ins : (b.dataset.ch || b.textContent);
     const items = s => [...s.querySelectorAll('.p2items button')].filter(b => b.classList.contains('ico') || b.classList.contains('sym'));
     const TIP = {tools: '✎ إخفاء أدوات لا تستعملها: اضغط ✎ ثم اضغط الأداة (تُخفى ولا تُحذف)', syms: '✎ إخفاء رموز لا تستعملها: اضغط ✎ ثم اضغط الرمز (تُخفى ولا تُحذف)'};
+    const PEN = '<path d="M11.5 3.5l3 3L7 14H4v-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>';
+    const ICO = {tools: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">' + PEN + '<rect x="12" y="12" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="1.8 1.2"/></svg>',
+      syms: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">' + PEN + '<text x="15" y="18.5" font-size="9" text-anchor="middle" fill="currentColor" font-family="sans-serif">±</text></svg>',
+      done: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
+    function topBtn(sec){ let e = document.querySelector('.vis-hed[data-hsec="' + sec + '"]'); if (e) return e;
+      const am = document.querySelector('header .appmenu'); if (!am) return null;
+      let w = document.querySelector('header .vis-heds'); if (!w){ w = document.createElement('span'); w.className = 'vis-heds'; am.prepend(w); }
+      e = document.createElement('button'); e.type = 'button'; e.className = 'ib vis-hed'; e.dataset.hsec = sec; e.setAttribute('aria-label', TIP[sec]);
+      if (sec === 'tools') w.prepend(e); else w.append(e); return e; }
     const apply = () => { document.querySelectorAll('.p2sec[data-sec]').forEach(s => { const sec = s.dataset.sec; if (!H[sec]) return;
-        const strip = s.querySelector('.p2strip'); let e = strip && strip.querySelector('.vis-hed');
-        if (strip && !e){ e = document.createElement('button'); e.type = 'button'; e.className = 'vis-hed'; e.dataset.hsec = sec; strip.querySelector('.p2head').after(e); }
-        if (e){ const t = ED[sec] ? '✓ تم' : '✎'; if (e.textContent !== t) e.textContent = t; e.title = e.dataset.tip = ED[sec] ? '✓ إنهاء التحرير' : TIP[sec]; e.classList.toggle('on', ED[sec]); }
+        const e = topBtn(sec); // the two ✎ buttons sit up top beside ☰ (Zaher 2026-12-14), not in the panels
+        if (e){ const t = ED[sec] ? ICO.done : ICO[sec]; if (e.dataset.st !== (ED[sec] ? 'd' : 'e')){ e.innerHTML = t; e.dataset.st = ED[sec] ? 'd' : 'e'; } e.title = e.dataset.tip = ED[sec] ? '✓ إنهاء التحرير' : TIP[sec]; e.classList.toggle('on', ED[sec]); }
         s.classList.toggle('vis-editing', ED[sec]);
         items(s).forEach(b => { const h = H[sec].has(keyOf(sec, b)); b.classList.toggle('vis-h', h && !ED[sec]); b.classList.toggle('vis-hx', h && ED[sec]); }); }); };
     document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.vis-hed'); if (t){ e.preventDefault(); e.stopImmediatePropagation(); ED[t.dataset.hsec] = !ED[t.dataset.hsec]; apply(); return; }
