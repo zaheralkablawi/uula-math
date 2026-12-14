@@ -227,13 +227,14 @@ window.__aeqGrid = (function(){
   const ptreeCode = g => '\n' + g.root.k.map(pnodeCode).join('\n') + '\n';
   function renderPtree(fk){ const g = G; el.innerHTML = '';
     const head = document.createElement('div'); head.className = 'vgh';
-    head.innerHTML = '<b>شجرة احتمالات</b><span class="vgtip">فوق: الاحتمال · تحت: الحدث · ＋ فرع جديد · − حذف</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+    head.innerHTML = '<b>شجرة احتمالات</b><span class="vgtip">الاحتمال على خطه · ＋ فرع جديد · − حذف</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head); const box = document.createElement('div'); box.className = 'vpt'; box.dir = 'rtl'; el.append(box);
     const inp = (v, k, cls, t) => { const i = document.createElement('input'); i.className = 'vgn ' + cls; i.value = v; i.dataset.k = k; i.dir = 'rtl'; i.placeholder = t; i.title = t; return i; };
     const make = (n, path) => { const w = document.createElement('div'); w.className = 'vptn';
       const b = document.createElement('div'); b.className = 'vptb'; b.append(inp(n.p, 'pp' + path, 'pr', PR), inp(n.e, 'pe' + path, 'ev', EV));
       const bt = document.createElement('span'); bt.className = 'vgtb';
-      bt.innerHTML = '<button data-pt="+' + path + '" title="＋ فرع من هذا الحدث">＋</button><button data-pt="-' + path + '" title="− حذف هذا الفرع">−</button>'; b.append(bt); w.append(b);
+      bt.innerHTML = '<button data-pt="-' + path + '" title="− حذف هذا الفرع">−</button><button data-pt="+' + path + '" title="＋ فرعان من هذا الحدث">＋</button>';
+      if (!n.k.length){ b.classList.add('leaf'); b.append(bt); } w.append(b); // ＋ − only on the last column, at its left (Zaher 2026-12-14)
       if (n.k.length){ const kids = document.createElement('div'); kids.className = 'vptk'; n.k.forEach((c, i) => kids.append(make(c, path + '.' + i))); w.append(kids); }
       return w; };
     const top = document.createElement('div'); top.className = 'vptn root';
@@ -245,8 +246,12 @@ window.__aeqGrid = (function(){
     const o = box.getBoundingClientRect(), sl = box.scrollLeft; sv.setAttribute('width', box.scrollWidth); sv.setAttribute('height', box.scrollHeight);
     box.querySelectorAll('.vptn').forEach(w => { const kids = w.querySelector(':scope > .vptk'); if (!kids) return;
       const a = (w.querySelector(':scope > .vptb > .ev') || w.querySelector(':scope > .vptb > .vptdot')).getBoundingClientRect(), x1 = a.left - o.left + sl - 2, y1 = a.top + a.height / 2 - o.top;
-      kids.querySelectorAll(':scope > .vptn > .vptb > .ev').forEach(c => { const r = c.getBoundingClientRect();
-        const l = document.createElementNS(NS, 'line'); Object.entries({x1, y1, x2: r.right - o.left + sl + 2, y2: r.top + r.height / 2 - o.top, stroke: '#1f3a52', 'stroke-width': 2, 'stroke-linecap': 'round'}).forEach(([k, v]) => l.setAttribute(k, v)); sv.append(l); }); }); }
+      const evs = [...kids.querySelectorAll(':scope > .vptn > .vptb > .ev')];
+      evs.forEach((c, i) => { const r = c.getBoundingClientRect(), x2 = r.right - o.left + sl + 2, y2 = r.top + r.height / 2 - o.top;
+        const l = document.createElementNS(NS, 'line'); Object.entries({x1, y1, x2, y2, stroke: '#1f3a52', 'stroke-width': 2, 'stroke-linecap': 'round'}).forEach(([k, v]) => l.setAttribute(k, v)); sv.append(l);
+        // the probability sits on its branch, at the middle of the line: above it for the upper branches, under it for the lower ones (as drawn)
+        const pr = c.parentNode.querySelector(':scope > .pr'); if (!pr) return; const up = i < evs.length / 2, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, w = pr.offsetWidth, h = pr.offsetHeight;
+        const lift = Math.abs((y2 - y1) / ((x2 - x1) || 1)) * w / 2 + 3; pr.style.left = (mx - w / 2) + 'px'; pr.style.top = (up ? my - h - lift : my + lift) + 'px'; }); }); }
   const nodeAt = path => { let n = G.root; for (const i of path.split('.').filter(x => x !== '')) n = n.k[+i]; return n; };
   return {
     el, kindOf: cmd => /^تحليل\.ر/.test(cmd) ? 'ladder' : /^شجرة\.احتمالات/.test(cmd) ? 'ptree' : /^تحليل\.شجرة/.test(cmd) ? 'tree' : /^عمودي/.test(cmd) ? 'add' : /^ضرب/.test(cmd) ? 'mul' : /^قسمة/.test(cmd) ? 'div' : null,
