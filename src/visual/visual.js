@@ -594,6 +594,9 @@
   const cv = document.getElementById('tblCv'), box = document.getElementById('tblBox'); if (!cv || !box) return;
   const w = document.createElement('div'); w.className = 'vrowsw'; cv.parentNode.insertBefore(w, cv); w.appendChild(cv);
   const lay = document.createElement('div'); lay.className = 'vrows'; w.appendChild(lay);
+  const foot = document.createElement('div'); foot.className = 'vtblfoot'; w.after(foot);
+  const pm = document.getElementById('tblPM'); if (pm) foot.appendChild(pm);
+  const hl = document.createElement('span'); hl.className = 'vtblh'; hl.title = 'ارتفاع الجدول عند إدراجه (سم)'; foot.appendChild(hl); // Zaher 2026-12-14
   let last = '';
   const mk = (g, d, t) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vrowb'; b.textContent = t;
     b.title = d > 0 ? '↕ ＋ ارتفاع هذا الصف' : '↕ − ارتفاع هذا الصف';
@@ -604,6 +607,7 @@
     const R = window.__tbl.rows(); if (!R || !cv.clientHeight) return;
     const k = cv.clientHeight / (R.H + .67), o = cv.offsetTop, sig = cv.clientHeight + '|' + o + '|' + JSON.stringify(R.rows);
     if (sig === last) return; last = sig;
+    hl.textContent = '↕ ' + ((R.H + .67) / 96 * 2.54).toFixed(2);
     while (lay.children.length > R.rows.length) lay.lastChild.remove();
     R.rows.forEach((r, i) => { let g = lay.children[i];
       if (!g){ g = document.createElement('div'); g.className = 'vrowg'; g.append(mk(g, 3, '＋'), mk(g, -3, '−')); lay.appendChild(g); }

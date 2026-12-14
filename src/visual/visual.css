@@ -277,3 +277,7 @@ body .p2sec.vis-editing{padding-top:34px!important}
 .vis-done svg{width:13px;height:13px}
 /* ☰ lines up with the left edge of the panels, in UULA Toolkit too (Zaher 2026-12-14) */
 body.vis-lay header .appmenu{left:0!important;margin-left:0!important;margin-right:0!important}
+/* table height in cm under the table (Zaher 2026-12-14) */
+.vtblfoot{display:flex;direction:ltr;align-items:center;gap:6px}
+.vtblfoot>.tblpm{margin-top:0}
+.vtblh{margin-left:auto;font:600 12px system-ui,sans-serif;color:#5d6878;background:#f3f6fb;border:1px solid #dbe3ef;border-radius:6px;padding:2px 8px;white-space:nowrap}
