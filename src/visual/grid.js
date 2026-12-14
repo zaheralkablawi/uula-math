@@ -10,7 +10,9 @@ window.__aeqGrid = (function(){
   // ---------- code -> model ----------
   function cellsOf(str){ // a typed row -> [{c, s}] left to right
     const out = []; let i = 0; str = str.trim();
-    while (i < str.length){ const m = /^شطب\{([^{}]*)\}(?:\{[^{}]*\})?/.exec(str.slice(i));
+    while (i < str.length){ const cm = /^لون\{([^{}]*)\}\{((?:[^{}]|\{[^{}]*\})*)\}/.exec(str.slice(i)); // لون{#hex}{٥}: a coloured box (Zaher 2026-12-14)
+      if (cm){ const inner = cellsOf(cm[2].replace(/ /g, BL)); inner.forEach(x => x.col = cm[1].trim()); out.push(...inner); i += cm[0].length; continue; }
+      const m = /^شطب\{([^{}]*)\}(?:\{[^{}]*\})?/.exec(str.slice(i));
       if (m){ out.push({c: m[1].trim(), s: true}); i += m[0].length; continue; }
       const gm = /^\{([^{}]*)\}/.exec(str.slice(i)); if (gm){ out.push({c: gm[1], s: false}); i += gm[0].length; continue; } // {١٣}: two digits in one (carry) box
       const ch = str[i]; i++; if (ch === ' ') continue; if (ch === STK){ if (out.length) out[out.length - 1].s = true; continue; }
@@ -52,7 +54,8 @@ window.__aeqGrid = (function(){
     g.top.forEach(o => o.cells = pad(o.cells, n)); g.bot.forEach(o => o.cells = pad(o.cells, n)); }
 
   // ---------- model -> code ----------
-  const cellCode = x => !x.c ? BL : x.s ? 'شطب{' + x.c + '}' : x.c;
+  const colWrap = (x, t) => x.c && x.col ? 'لون{' + x.col + '}{' + t + '}' : t;
+  const cellCode = x => colWrap(x, !x.c ? BL : x.s ? 'شطب{' + x.c + '}' : x.c);
   function rowCode(r, full){ let a = r.map(cellCode).join('');
     if (!full && r.some(x => x.c)) a = a.replace(new RegExp('^' + BL + '+'), ''); // an empty row stays (as blank columns); the empty columns on the left are not needed (rows are right aligned)
     return a; }
@@ -63,7 +66,7 @@ window.__aeqGrid = (function(){
       for (const r of g.bot){ if (r.line) L.push('='); L.push((r.op === '−' ? '−' : '') + full(r.cells)); }
       return '\n' + L.join('\n') + '\n'; }
     const used = g.carries.map(c => c.some(x => x.c)), hi = used.lastIndexOf(true);
-    for (let lv = hi; lv >= 0; lv--) L.push('^' + g.carries[lv].map(x => (!x.c ? BL : x.c.length > 1 ? '{' + x.c + '}' : x.c) + (x.c && x.s ? STK : '')).join('').replace(/^\u2800+/, '')); // an empty box keeps its column (⠀), also at the end; the highest carry row first
+    for (let lv = hi; lv >= 0; lv--) L.push('^' + g.carries[lv].map(x => colWrap(x, (!x.c ? BL : x.c.length > 1 ? '{' + x.c + '}' : x.c) + (x.c && x.s ? STK : ''))).join('').replace(/^\u2800+/, '')); // an empty box keeps its column (⠀), also at the end; the highest carry row first
     g.top.forEach(o => L.push((o.op || '') + rowCode(o.cells, false)));
     for (const r of g.bot){ if (r.line) L.push('='); L.push((r.op || '') + rowCode(r.cells, false)); }
     return '\n' + L.join('\n') + '\n'; }
@@ -71,6 +74,7 @@ window.__aeqGrid = (function(){
   // ---------- view ----------
   const TIP = {cols: '▥ عمود: ＋ يسارًا · − الأيسر', rows: '☰ صف تحت: ＋ · −', op: 'اضغط لتغيير العملية', cell: 'رقم واحد · نقرتان أو / للشطب'};
   let lastK = null;
+  const COLS = [['#000000', 'أسود'], ['#ff0000', 'أحمر'], ['#1f71de', 'أزرق'], ['#1f9d55', 'أخضر'], ['#7b3fb8', 'بنفسجي'], ['#fe00fe', 'أرجواني'], ['#f08a24', 'برتقالي']]; // the booklet's colours and the common ones
   function rowsCtl(inner){ // ☰ rows: − above ＋, at the bottom beside the last row (Zaher 2026-12-14)
     const w = document.createElement('div'); w.className = 'vgw'; w.dir = 'ltr';
     const c = document.createElement('span'); c.className = 'vgrc'; c.title = TIP.rows;
@@ -82,7 +86,7 @@ window.__aeqGrid = (function(){
     const head = document.createElement('div'); head.className = 'vgh';
     const title = {add: 'جمع وطرح رأسي', mul: 'ضرب رأسي', div: 'قسمة مطولة'}[g.kind];
     head.innerHTML = '<b>' + title + '</b><span class="vgb" title="' + TIP.cols + '"><button data-a="c-" title="− حذف العمود الأيسر">−</button><button data-a="c+" title="＋ عمود جديد يسارًا">＋</button></span>'
-      + '<button class="vgst" data-a="st" title="شطب الرقم المحدد (أو نقرتان أو /)"><s>٥</s></button><span class="vgtip">⌫ يمسح · نقرتان أو / للشطب</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+      + '<button class="vgst" data-a="st" title="شطب الرقم المحدد (أو نقرتان أو /)"><s>٥</s></button><span class="vgcl" title="لون الرقم المحدد">' + COLS.map(([c, n]) => '<button data-a="col" data-c="' + c + '" title="' + n + '" style="--c:' + c + '"></button>').join('') + '</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head);
     const grid = document.createElement('div'); grid.className = 'vgg'; grid.dir = 'ltr';
     el.append(rowsCtl(grid));
@@ -90,7 +94,7 @@ window.__aeqGrid = (function(){
     const opCell = (txt, key, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vgop ' + (cls || ''); b.textContent = txt || ''; if (key) b.dataset.op = key; if (!key) b.disabled = true; b.title = key ? TIP.op : ''; return b; };
     const empty = () => document.createElement('span');
     const line = () => { const d = document.createElement('div'); d.className = 'vgline'; d.style.gridColumn = '1 / -1'; return d; };
-    const cells = (arr, key, cls) => arr.forEach((x, j) => { const i = document.createElement('input'); i.className = 'vgc ' + (cls || '') + (x.s ? ' st' : ''); i.value = x.c; i.maxLength = 2; i.dataset.k = key + ':' + j; i.inputMode = 'numeric'; i.title = TIP.cell; grid.append(i); });
+    const cells = (arr, key, cls) => arr.forEach((x, j) => { const i = document.createElement('input'); i.className = 'vgc ' + (cls || '') + (x.s ? ' st' : ''); i.value = x.c; if (x.col) i.style.color = x.col; i.maxLength = 2; i.dataset.k = key + ':' + j; i.inputMode = 'numeric'; i.title = TIP.cell; grid.append(i); });
     const lineBtn = (r, k) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vgln' + (r.line ? ' on' : ''); b.dataset.ln = k; b.title = '▔ خط فوق هذا الصف'; return b; };
     const bottom = () => g.bot.forEach((r, k) => {
       if (r.line) grid.append(line());
@@ -168,6 +172,8 @@ window.__aeqGrid = (function(){
       const cyc = k[0] === 't' ? ['+', '−'] : g.kind === 'div' ? ['', '−'] : ['', '+', '−']; o.op = cyc[(cyc.indexOf(o.op) + 1) % cyc.length]; b.textContent = o.op; commit(); return; }
     if (b.dataset.ln){ const r = g.bot[+b.dataset.ln]; r.line = !r.line; render(); commit(); return; }
     if (a === 'x'){ onClose && onClose(); return; }
+    if (a === 'col'){ const ae = document.activeElement, i = ae && ae.matches && ae.matches('#visGrid input.vgc') ? ae : lastK && el.querySelector('input.vgc[data-k="' + lastK + '"]'); if (!i) return; const k = i.dataset.k, arr = arrOf(k), j = +k.split(':')[1];
+      const c = b.dataset.c === '#000000' ? '' : b.dataset.c; arr[j].col = c; i.style.color = c; commit(); i.focus(); return; } // the colour of the box being written (Zaher 2026-12-14)
     if (a === 'st'){ const ae = document.activeElement, i = ae && ae.matches && ae.matches('#visGrid input.vgc') ? ae : lastK && el.querySelector('input.vgc[data-k="' + lastK + '"]'); if (!i) return; const k = i.dataset.k, arr = arrOf(k), j = +k.split(':')[1];
       if (arr[j].c){ arr[j].s = !arr[j].s; i.classList.toggle('st', arr[j].s); commit(); restruct(); } i.focus(); return; } // strike the box being written (Zaher: ٠ that became ١٠ above)
     if (a === 'c+'){ g.n = Math.min(12, g.n + 1); fit(g); }

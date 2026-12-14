@@ -1258,7 +1258,7 @@ function ldiv2Box(n, sz){
   const w=qx0+nW+sz*.15+(hasSub?mW+sz*.05:0);
   const a=nb.a+gap+t+gap+qb.d+qb.a;
   const nRows=steps.filter(s=>s.kind!=='rule').length, nRules=steps.filter(s=>s.kind==='rule').length;
-  const d=nb.d+sz*.12+nRows*lh+nRules*sz*.12+sz*.1;
+  const d=nb.d+sz*.12+nRows*lh+nRules*sz*.3+sz*.1;
   return { w, a, d, draw(g,x,y){
     const xb=x+divW, nL=x+qx0, nR=nL+Math.max(nDig*cw, nb.w), barY=y-nb.a-gap, under=y+Math.max(nb.d,db.d)+sz*.12;
     const put=(b,xx,yy)=>b.draw(g,xx,yy);
@@ -1267,7 +1267,7 @@ function ldiv2Box(n, sz){
     put(qb, qLeft && !qs.includes('\u2800') ? nL : nR-qb.w, barY-gap-qb.d);
     let yy=y;
     for (const s of steps){
-      if (s.kind==='rule'){ const ly=yy+sz*.3; stroke(g,t,()=>{ g.moveTo(xb-sz*.05, ly); g.lineTo(nR+sz*.12+(hasSub?mW*.8:0), ly); }); yy+=sz*.12; continue; }
+      if (s.kind==='rule'){ const ly=yy+sz*.3; stroke(g,t,()=>{ g.moveTo(xb-sz*.05, ly); g.lineTo(nR+sz*.12+(hasSub?mW*.8:0), ly); }); yy+=sz*.3; continue; } // the digits under a line keep clear of it (Zaher 2026-12-14)
       yy+=lh; const R=s.ph ? nR : nL+(s.col+1)*cw; s.b.draw(g, R-s.b.w, yy); // a grey «عدد» sits under the whole dividend
       if (s.kind==='sub'){ g.font=fontStr(sz); g.direction='ltr'; g.textAlign='left'; g.fillText('−', Math.max(R, nR)+sz*.1, yy); g.textAlign='start'; } // minus on the right, as in the booklet
     }
@@ -1287,20 +1287,22 @@ function vertBox(n, sz){
   if (!rows.length) return {w:sz,a:sz*.6,d:sz*.2,draw(){}};
   if (!lines.some(x=>/^\s*=/.test(x)) && rows.length>1) rules.add(rows.length-2); // no = at all: line above the last row
   const CM=rows.some(r=>r.comma), NR=rows.filter(r=>!r.hint), maxInt=Math.max(0,...NR.map(r=>r.intW)), maxRest=Math.max(0,...NR.map(r=>r.b.w-r.intW));
-  const digitsW=Math.max(CM ? Math.max(maxInt+maxRest, ...rows.map(r=>r.b.w)) : Math.max(...rows.map(r=>r.b.w)), ...carries.map(c=>c.length*cw), 0);
+  const digitsW=Math.max(CM ? Math.max(maxInt+maxRest, ...rows.map(r=>r.b.w)) : Math.max(...rows.map(r=>r.b.w)), ...carries.map(c=>c.replace(/لون\{[^{}]*\}\{((?:[^{}]|\{[^{}]*\})*)\}/g,'$1').length*cw), 0);
   const opW=sz*.6, w=digitsW+opW+sz*.1, L=n.opLeft;
   const top = carries.length ? sz*.33 + small*.8 + (carries.length-1)*small*1.2 : 0, last=rows.length-1, cy0=Math.max(sz*.95, rows[0].b.a+small*.25); // the carries sit clear above the tallest digit (Zaher 2026-12-14)
-  const a = Math.max(sz*.62, rows[0].b.a) + top, d = last*lh + Math.max(sz*.2, rows[last].b.d) + (rules.has(last)?sz*.4:0) + sz*.15;
+  const RG=sz*.2, below=i=>[...rules].filter(k=>k<i).length*RG; // the digits under a line keep clear of it (Zaher 2026-12-14)
+  const a = Math.max(sz*.62, rows[0].b.a) + top, d = last*lh + below(last) + Math.max(sz*.2, rows[last].b.d) + (rules.has(last)?sz*.4:0) + sz*.15;
   return { w, a, d, draw(g,x,y){
     const R = L ? x+w-sz*.05 : x+digitsW+sz*.05; // right edge of the digit columns
     carries.forEach((carry, lv)=>{ g.save(); g.font=fontStr(small); g.direction='ltr'; g.textAlign='center';
-      const chars=[]; let grp=null; for (const ch of mathDigits(toAr(carry))){ // ٢̶ = a struck carry digit; {١٣} = two digits over one column
-        if (grp!=null){ if (ch==='}'){ chars.push({c:grp}); grp=null; } else grp+=ch; continue; }
-        if (ch==='{') grp=''; else if (ch==='\u0336' && chars.length) chars[chars.length-1].s=true; else chars.push({c:ch}); }
-      for (let i=0;i<chars.length;i++){ const col=chars.length-1-i, c=chars[i].c; if (c===' '||c==='\u2800') continue; const cx=R-(col+.5)*cw, cy=y-cy0-lv*small*1.2; g.fillText(c, cx, cy);
+      const chars=[], units=[]; { const re=/لون\{([^{}]*)\}\{((?:[^{}]|\{[^{}]*\})*)\}/g; let m, i0=0; while ((m=re.exec(carry))){ units.push({t:carry.slice(i0,m.index)}, {t:m[2], col:colorOf(m[1])||(/^#[0-9a-f]{3,8}$/i.test(m[1].trim())?m[1].trim():null)}); i0=re.lastIndex; } units.push({t:carry.slice(i0)}); } // لون{أحمر}{٥}: a coloured carry digit (Zaher 2026-12-14)
+      for (const u of units){ let grp=null; for (const ch of mathDigits(toAr(u.t))){ // ٢̶ = a struck carry digit; {١٣} = two digits over one column
+        if (grp!=null){ if (ch==='}'){ chars.push({c:grp, col:u.col}); grp=null; } else grp+=ch; continue; }
+        if (ch==='{') grp=''; else if (ch==='\u0336' && chars.length) chars[chars.length-1].s=true; else chars.push({c:ch, col:u.col}); } }
+      for (let i=0;i<chars.length;i++){ const col=chars.length-1-i, c=chars[i].c; if (c===' '||c==='\u2800') continue; const cx=R-(col+.5)*cw, cy=y-cy0-lv*small*1.2; const f0=g.fillStyle; if (chars[i].col) g.fillStyle=chars[i].col; g.fillText(c, cx, cy); g.fillStyle=f0;
         if (chars[i].s){ const old=g.fillStyle, hw=small*(.32+.28*(c.length-1)); g.fillStyle=STRIKE_COLOR; stroke(g,t*.9,()=>{ g.moveTo(cx-hw, cy+small*.08); g.lineTo(cx+hw, cy-small*.7); }); g.fillStyle=old; } } g.restore(); });
     rows.forEach((r,i)=>{
-      const yy=y+i*lh; r.b.draw(g, CM && !r.hint ? R-maxRest-r.intW : R-r.b.w, yy); // with decimals: the commas under each other
+      const yy=y+i*lh+below(i); r.b.draw(g, CM && !r.hint ? R-maxRest-r.intW : R-r.b.w, yy); // with decimals: the commas under each other
       if (r.op){ g.font=fontStr(sz); g.direction='ltr'; g.textAlign='left'; g.fillText(r.op, L ? x+sz*.02 : R+sz*.18, yy); g.textAlign='start'; }
       if (rules.has(i)) stroke(g,t,()=>{ g.moveTo(x, yy+sz*.32); g.lineTo(x+w, yy+sz*.32); });
     });
