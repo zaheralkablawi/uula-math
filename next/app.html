@@ -5260,6 +5260,13 @@ window.__aeqGrid = (function(){
     dirty = true; if (on) src.focus(); }
   btn.addEventListener('mousedown', e => e.preventDefault());
   btn.addEventListener('click', () => setMode(!on));
+  // code mode lives in the ☰ menu only, for equations the visual box can't edit (Zaher 2026-12-14); the toolbar button is hidden
+  btn.hidden = true; btn.style.display = 'none';
+  { const tbl = document.querySelector('[role="menuitem"][data-act="tbl"]');
+    if (tbl){ const mi = document.createElement('button'); mi.type = 'button'; mi.setAttribute('role', 'menuitem'); mi.dataset.act = 'vcode'; tbl.after(mi);
+      const lab = () => { mi.textContent = on ? '</> الكتابة بالكود' : '▦ الكتابة المرئية'; }; lab();
+      mi.addEventListener('click', () => { setMode(!on); lab(); const m = mi.closest('[role="menu"]'); if (m && !m.hidden) document.body.click(); });
+      setInterval(lab, 1000); } }
 
   // ---------- geometry from the preview's hit list ----------
   let hits = null, text = null, S = null, dirty = true, zoom = 2, blinkT = 0;
