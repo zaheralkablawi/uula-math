@@ -261,3 +261,5 @@ body.vis-lay .symhead.tbar .fmtg{padding-inline-start:5px!important;border-inlin
 body.vis-lay .symhead.tbar{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
 body.vis-lay .symhead.tbar>.iconbar{display:flex;min-width:0;gap:2px}
 body.vis-lay .symhead.tbar>.iconbar>.ibg{min-width:0!important;gap:2px!important}
+body.vis-lay .tblbar #tblW{order:86}body.vis-lay .tblbar #tblVp{order:87}body.vis-lay .tblbar #tblVm{order:88}
+body.vis-lay .tblbar #tblVp,body.vis-lay .tblbar #tblVm{font-size:12px;letter-spacing:-1px;color:#1f71de}
