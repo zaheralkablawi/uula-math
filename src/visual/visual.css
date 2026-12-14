@@ -205,4 +205,4 @@ body.vis-on .p2items button.vis-hx{opacity:.3;outline:1.5px dashed #e0322b!impor
 #visGrid .vgst{display:inline-flex;align-items:center;justify-content:center;padding:0 3px}
 #visGrid .vgst svg{display:block}
 /* an empty digit box is faded until a digit is written in it (Zaher 2026-12-14) */
-#visGrid input.vgc:placeholder-shown:not(:focus):not(.vpk){opacity:.5}
+#visGrid input.vgc:placeholder-shown:not(:focus):not(.vpk){opacity:.3}
