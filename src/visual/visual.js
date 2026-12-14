@@ -340,6 +340,7 @@
     if (b.dataset.vs === '+'){ if (sets.filter(w => w.querySelector('.nm').value.trim() !== 'ش').length >= 3) return; const nm = ['س', 'ص', 'ع', 'ل', 'م'].find(x => !names.includes(x)) || '';
       const i = addRow(nm + ' : العناصر', sets[sets.length - 1] && sets[sets.length - 1].querySelector('input.vm'), true); writeBack(); vennUI(); i.focus(); pickHint(i, 0, 1); }
     else if (b.dataset.vs === '-'){ const cs = sets.filter(w => w.querySelector('.nm').value.trim() !== 'ش'); if (cs.length <= 1) return; cs[cs.length - 1].remove(); writeBack(); vennUI(); const l = rowsEl.querySelector('.vbset:last-of-type input.vm'); if (l) l.focus(); } });
+  optEl.addEventListener('mousedown', e => e.preventDefault()); // Mac (WebKit): a click on a check box takes no focus, so the editor closed before the change (Zaher 2026-12-14)
   optEl.addEventListener('change', () => { writeBack(); if (lastIn && lastIn.isConnected) lastIn.focus(); });
   rowsEl.addEventListener('input', e => { if (venn && e.target.matches('.nm')) setTimeout(vennUI, 0); lastIn = e.target; const a = lastIn.selectionStart, b = lastIn.selectionEnd; writeBack(); if (document.activeElement !== lastIn){ lastIn.focus(); lastIn.setSelectionRange(a, b); } });
   rowsEl.addEventListener('focusin', e => { if (e.target.matches('input')){ const i = e.target; lastIn = i; setTimeout(() => { if (i.selectionStart === i.selectionEnd && i.selectionStart === i.value.length) pickHint(i, 0, 1); }, 0); } });
@@ -353,7 +354,8 @@
       for (let j = k + d; j >= 0 && j < ins.length; j += d){ if (pickHint(ins[j], d > 0 ? 0 : ins[j].value.length, d)){ ins[j].focus(); return; } } }
     else if (e.key === 'Escape'){ e.preventDefault(); closeBlock(true); } });
   bp.querySelector('.vbx').addEventListener('click', () => closeBlock(true));
-  bp.addEventListener('focusout', () => setTimeout(() => { if (B && !bp.contains(document.activeElement) && document.activeElement !== src) closeBlock(false); }, 0));
+  let bpDown = 0; bp.addEventListener('pointerdown', () => { bpDown = Date.now(); }, true); // a click inside the editor never closes it (Mac: check boxes take no focus)
+  bp.addEventListener('focusout', () => setTimeout(() => { if (B && Date.now() - bpDown > 400 && !bp.contains(document.activeElement) && document.activeElement !== src) closeBlock(false); }, 0));
   function blockTick(){
     if (bp.parentNode !== src.parentNode || !(src.compareDocumentPosition(bp) & Node.DOCUMENT_POSITION_FOLLOWING)) src.after(bp); // moving it every frame would take the focus away
     if (GR && (GR.el.parentNode !== src.parentNode || !(src.compareDocumentPosition(GR.el) & Node.DOCUMENT_POSITION_FOLLOWING))) bp.after(GR.el);
