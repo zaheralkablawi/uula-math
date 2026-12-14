@@ -2549,6 +2549,7 @@ const CIRC = (list, fill) => list.map(ch=>({t:'circ',ch,fill}));
 const S = (str) => [...str].map(ch=>({t:'sym',ch}));
 const FUNCS = FUNCWORDS.map(w=>({t:'sym',ch:w,name:'الدالة '+w}));
 const MLETS = MLET.map(([cp,n])=>({t:'sym',ch:String.fromCodePoint(cp),name:n}));
+const MFN_PUA = new Set([0xE065,0xE066,0xE067,0xE068,0xE069,0xE06A,0xE06B,0xE06C,0xE06D,0xE06E,0xE06F,0xE0AC,0xE0C3,0xE2AE,0xE2DD,0xE2DE]); // Mazeri math words (جا جتا ظا ظتا قا قتا نق نها لو) and limit arrows
 const TABS = [
   {id:'fav', icon:'html:<svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="5.5" height="5.5" rx="1.3"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1.3"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1.3"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1.3"/></svg>', name:'كل الأدوات والرموز'},
   {id:'tpl', icon:'tool:كسر{|}{}', name:'كسور وجذور وقوالب', groups:[T('كسر{|}{}','جذر{|}','جذر[٣]{|}','جذر[|]{}'), T('^{|}','_{|}',"'"), T('|‸|','مربع{|}','تسطير{|}','شطب{|}{}','شطب.تحت{|}{}','{|}↑{}'), T('قسمة{|}{}{}{}','تحليل.رأسي{|}','تحليل.شجرة{|}','شجرة.احتمالات{|}','عمودي{| ; ; }','عمودي{| ; − ; }','ضرب.رأسي{| ; ; }')]},
@@ -2556,7 +2557,9 @@ const TABS = [
   {id:'sets', icon:'∈', name:'مجموعات ومنطق', groups:[T('فن{|}','فن.ثلاثي{|}','مخطط.سهمي{|}','مخطط.سهمي.مجموعتين{|}','شبكة.علاقة{|}'), catSyms('مجموعات'), S('∴')]},
   {id:'geo', icon:'∠', name:'هندسة', groups:[T('خط{|}','مستقيم{|}','متجه{|}','قوس{|}','مثلث{|}','زاوية{|}',"'"), catSyms('هندسة')]},
   {id:'arr', icon:'←', name:'أسهم', groups:[T('سهم{|}','سهم.يمين{|}','حاصرة.فوق{|}{}','حاصرة.تحت{|}{}','حاصرة.يمين{|}{}','حاصرة.يسار{|}{}'), catSyms('أسهم')]},
-  {id:'let', icon:'αب', name:'حروف', groups:[T('دائرة{|}'), catSyms('حروف'), MLETS, catSyms('يونانية')]},
+  {id:'let', icon:'ب', name:'الحروف العربية', groups:[T('دائرة{|}'), catSyms('حروف').filter(x=>!MFN_PUA.has(x.ch.codePointAt(0))), MLETS]}, // split in three (Zaher 2026-12-14): Arabic letters, math words, Latin and Greek
+  {id:'mfn', icon:'جا', name:'رموز الرياضيات: جا جتا ظا… نها لو', groups:[catSyms('حروف').filter(x=>MFN_PUA.has(x.ch.codePointAt(0))), FUNCWORDS.map(w=>({t:'sym',ch:w,name:'الدالة '+w}))]},
+  {id:'lat', icon:'α', name:'حروف لاتينية ويونانية', groups:[catSyms('يونانية')]},
   {id:'mat', icon:'tool:مصفوفة{| & ; & }', name:'مصفوفات وجداول', groups:[T('نظام{| ; }','قواعد{| & ; & }','مصفوفة{| & ; & }','محدد{| & ; & }','ترتيب{| & & ; & & ; & & }'),T('جدول{| & & ; & & }','جدول.عنوان{| & & ; & & ; & & }','جدول.قيم{س & | & & ; ص & & & }','جدول.داخلي{| & & ; & & }')]},
   {id:'graph', icon:'tool:تمثيل.بياني{|}', name:'شبكات ومحاور ودوال', groups:[T('تمثيل.بياني{|}','تمثيل.بياني.ربع.أول{|}'),T('شبكة{|}','شبكة.ربع.أول{|}','شبكة.علاقة{|}'),T('خط.أعداد{|}','خط.أعداد.حل{|}')]},
   {id:'calc', icon:'\uE2BF', name:'تفاضل وتكامل ودوال', groups:[T('نها{|}','مجموع{|}{}','تكامل{|}{}','توافيق{|}{}','تباديل{|}{}','توافيق.أقواس{|}{}'), FUNCS, [{t:'sym',ch:"'",name:'َ المشتقة: بعد الحرف (ص\' = صَ)'}], catSyms('تكامل ومجموع')]},
@@ -2616,7 +2619,7 @@ showTab(load('aeq-tab','fav'));
 (() => {
   const ribbon=document.querySelector('.ribbon'); if (!ribbon) return;
   const TOOLCATS=[['tpl','كسور وجذور'],['geo','هندسة'],['sets','مجموعات'],['graph','تمثيل بياني'],['mat','مصفوفات وجداول'],['arr','أسهم وأقواس'],['calc','تفاضل وتكامل']];
-  const SYMCATS=[['ops','عمليات وعلاقات'],['sets','مجموعات'],['geo','هندسة'],['arr','أسهم'],['let','حروف'],['calc','دوال وتكامل'],['oth','أرقام وعلامات']];
+  const SYMCATS=[['ops','عمليات وعلاقات'],['sets','مجموعات'],['geo','هندسة'],['arr','أسهم'],['let','الحروف العربية'],['mfn','رموز الرياضيات'],['lat','لاتينية ويونانية'],['calc','دوال وتكامل'],['oth','أرقام وعلامات']];
   const tabItems=(id, kind)=>{ const t=TABS.find(x=>x.id===id); const out=[], seen=new Set(); if (!t) return out;
     for (const g of t.groups||[]) for (const it of g){ const isT=it.t==='tool'; if ((kind==='tool')!==isT) continue; if (isT && !TOOLEL[it.ins]) continue;
       const k=isT?'t:'+it.ins:'s:'+(it.ch||it.s)+(it.fill?'*':''); if (seen.has(k)) continue; seen.add(k); out.push(it); } return out; };
@@ -2669,7 +2672,7 @@ showTab(load('aeq-tab','fav'));
   // the category bars: an icon each, its name in the tooltip
   const ALLIC='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>';
   const CHIPICON={ tools:{ all:ALLIC, tpl:'√', geo:'△', sets:'∩', graph:'<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 14V2M2 14h12"/><path d="M3.5 12C6 4 9 4 13.5 3"/></svg>', mat:'⊞', arr:'↔', calc:'∫' },
-    syms:{ all:ALLIC, ops:'±', sets:'∈', geo:'∠', arr:'→', let:'ح', calc:'ƒ', oth:'٣' } };
+    syms:{ all:ALLIC, ops:'±', sets:'∈', geo:'∠', arr:'→', let:'ب', mfn:'جا', lat:'α', calc:'ƒ', oth:'٣' } };
   const SECS={ tools:{cats:TOOLCATS, all:allTools, kind:'tool'}, syms:{cats:SYMCATS, all:allSyms, kind:'sym'} };
   function drawSec(sec){ const S=SECS[sec], el=box.querySelector('.p2sec[data-sec="'+sec+'"]'), chips=el.querySelector('.p2chips'), items=el.querySelector('.p2items');
     const cur=load('aeq-p2-'+sec,'all'); chips.innerHTML='';
