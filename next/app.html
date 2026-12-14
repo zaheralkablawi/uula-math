@@ -5487,7 +5487,21 @@ window.__aeqGrid = (function(){
   (function rcTick(){ rcSync(); requestAnimationFrame(rcTick); })();
 
   // one graph tool (Zaher 2026-12-14): the other graph buttons open the same editor, so they are hidden here
-  for (const v of ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}', 'محدد{| & ; & }', 'ترتيب{| & & ; & & ; & & }', 'قواعد{| & ; & }', 'تسطير{|}', 'مستقيم{|}', 'متجه{|}', 'قوس{|}', 'مثلث{|}', 'زاوية{|}', 'سهم.يمين{|}', 'حاصرة.تحت{|}{}', 'حاصرة.يمين{|}{}', 'حاصرة.يسار{|}{}']) document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => x.classList.add('vis-merged'));
+  const MERGED = ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}', 'محدد{| & ; & }', 'ترتيب{| & & ; & & ; & & }', 'قواعد{| & ; & }', 'تسطير{|}', 'مستقيم{|}', 'متجه{|}', 'قوس{|}', 'مثلث{|}', 'زاوية{|}', 'سهم.يمين{|}', 'حاصرة.تحت{|}{}', 'حاصرة.يمين{|}{}', 'حاصرة.يسار{|}{}'];
+  // one tools list (Zaher 2026-12-14): no tool sub-tabs, all tools in one list sorted by kind (fractions, roots, powers, absolute value, geometry, …)
+  const TORDER = ['كسر{|}{}', 'جذر{|}', 'جذر[٣]{|}', 'جذر[|]{}', '^{|}', '_{|}', "'", '|‸|', 'مربع{|}', 'دائرة{|}', 'شطب{|}{}', '{|}↑{}', 'خط{|}',
+    'عمودي{| ; ; }', 'عمودي{| ; − ; }', 'ضرب.رأسي{| ; ; }', 'قسمة{|}{}{}{}', 'تحليل.رأسي{|}', 'تحليل.شجرة{|}',
+    'نها{|}', 'مجموع{|}{}', 'تكامل{|}{}', 'توافيق{|}{}', 'تباديل{|}{}', 'توافيق.أقواس{|}{}',
+    'مصفوفة{| & ; & }', 'نظام{| ; }', 'جدول{| & & ; & & }', 'سهم{|}', 'حاصرة.فوق{|}{}',
+    'فن{|}', 'مخطط.سهمي{|}', 'مخطط.سهمي.مجموعتين{|}', 'شجرة.احتمالات{|}', 'تمثيل.بياني{|}', 'خط.أعداد{|}'];
+  { const q = v => '[data-ins="' + v.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"]', st = document.createElement('style');
+    st.textContent = 'body.vis-on :is(' + MERGED.map(q).join(',') + '){display:none!important}\n'
+      + 'body.vis-on .p2sec [data-ins]{order:99}\n' + TORDER.map((v, k) => 'body.vis-on .p2sec ' + q(v) + '{order:' + (k + 1) + '}').join('\n') + '\n'
+      + 'body.vis-on .p2sec.vis-tools .p2strip .p2chip:not(.vis-all){display:none}';
+    document.head.appendChild(st);
+    const toolsAll = () => { const sec = document.querySelector('.p2sec'); if (!sec) return; const chips = sec.querySelectorAll('.p2strip .p2chip'); if (!chips.length) return;
+      sec.classList.add('vis-tools'); chips[0].classList.add('vis-all'); if (on && chips[0].getAttribute('aria-pressed') !== 'true') chips[0].click(); };
+    toolsAll(); setInterval(toolsAll, 1000); }
 
   // ---------- start ----------
   document.body.classList.toggle('vis-on', on); setMode(on);
