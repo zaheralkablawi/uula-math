@@ -1192,7 +1192,7 @@ function colorBox(n, sz){
   return { w:b.w, a:b.a, d:b.d, eqx:b.eqx, draw(g,x,y){ const old=g.fillStyle; g.fillStyle=n.color; b.draw(g,x,y); g.fillStyle=old; } };
 }
 let TABULAR=false;
-const cellW = sz => { mc.font=fontStr(sz*1.12); let w=0; for (let i=0;i<10;i++){ const mm=mc.measureText(String.fromCharCode(0xE030+i)); w=Math.max(w,(mm.actualBoundingBoxLeft||0)+(mm.actualBoundingBoxRight||mm.width)); } return w+sz*.06; };
+const cellW = sz => { mc.font=fontStr(sz*1.12); let w=0; for (let i=0;i<10;i++){ const mm=mc.measureText(String.fromCharCode(0xE030+i)); w=Math.max(w,(mm.actualBoundingBoxLeft||0)+(mm.actualBoundingBoxRight||mm.width)); } return w+sz*.2; }; // a clear gap between the digits of a column (Zaher 2026-12-14; was .06)
 const VERT_HINT=new Set(['عدد','الناتج']); // grey placeholder words in the vertical template
 function lineFrom(text, sz){ // one typed line -> {box, lead(spaces), minus}
   let lead=0; while(text[lead]===' ') lead++;
