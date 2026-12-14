@@ -248,7 +248,7 @@
   bp.innerHTML = '<div class="vbh"><b></b><span class="vbtip">⏎ سطر جديد · ↑↓ بين الأسطر · Tab الكلمة الرمادية التالية</span><button type="button" class="vbx" title="تم ✓ (Esc)">✓</button></div><div class="vbopts" hidden></div><div class="vbrows"></div><div class="vbsets" hidden><button type="button" data-vs="+" title="＋ مجموعة (حتى ثلاث)">＋ مجموعة</button><button type="button" data-vs="-" title="− آخر مجموعة">− مجموعة</button><button type="button" data-vs="sol" title="＋ تظليل على الخط">＋ تظليل</button></div>';
   const rowsEl = bp.querySelector('.vbrows'), optEl = bp.querySelector('.vbopts'); let B = null; // the open block
   // on/off lines of the drawings are check boxes, not typed lines (Zaher 2026-12-14)
-  const OPTS = [[/^خط\.أعداد/, ['أرقام', 'علامات']], [/^(شبكة|تمثيل\.بياني)/, ['شبكة', 'أرقام']]];
+  const OPTS = [[/^مخطط\.سهمي/, ['عكس الأسهم']], [/^خط\.أعداد/, ['أرقام', 'علامات']], [/^(شبكة|تمثيل\.بياني)/, ['شبكة', 'أرقام']]];
   const optKey = w => w.replace(/\s+/g, '').replace(/[أإآ]/g, 'ا').replace(/^ال/, '');
   const optsOf = cmd => (OPTS.find(([r]) => r.test(cmd)) || [0, []])[1];
   const hintRe = () => window.__aeqIn ? new RegExp('(' + [...window.__aeqIn.HINTW].sort((a, b) => b.length - a.length).map(w => w.replace(/\./g, '\\.')).join('|') + ')', 'g') : /$^/g;

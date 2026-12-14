@@ -640,15 +640,16 @@ class P {
       const key=t=>toLatinDigits(t).replace(/\s+/g,'').replace(/[−–]/g,'-');
       const untail=w=>w.replace(/[\u{1EE4E}]/gu,'س').replace(/[\u{1EE54}]/gu,'ش').replace(/[\u{1EE51}]/gu,'ص').replace(/[\u{1EE47}]/gu,'ح').replace(/\u{1EE4F}/gu,'ع');
       const mk=()=>({els:[], idx:new Map(), add(e,hintOk){ e=e.trim(); if (!e) return -1; if (HINTW.has(e)){ if (!hintOk) return -1; this.els.push(lab(e)); return this.els.length-1; } const k=key(e); if (!this.idx.has(k)){ this.idx.set(k, this.els.length); this.els.push(lab(e)); } return this.idx.get(k); }});
-      const one=mk(), sets=[], pairs=[];
+      const one=mk(), sets=[], pairs=[]; let rev=false;
       for (const ln of body.split(/[;؛]/).map(x=>x.trim()).filter(Boolean)){ const ci=ln.search(/[:：]/); const nm=untail(ci<0?'':ln.slice(0,ci)).replace(/\s+/g,''), el=ci<0?ln:ln.slice(ci+1);
+        if (/^عكس(ال)?(اسهم|أسهم)?$/.test(ln.replace(/\s+/g,''))){ rev=true; continue; } // عكس الأسهم: the arrows point the other way (Zaher 2026-12-14)
         if (/^(ال)?(نقاط|عناصر|مجموعة)$/.test(nm)){ el.split(/[،,]/).forEach(x=>one.add(x,true)); continue; }
         if (/^(ال)?علاقة$/.test(nm) || !nm){ const re=/\(\s*([^()،,]+?)\s*[،,]\s*([^()،,]+?)\s*\)/g; let m; while ((m=re.exec(el))) pairs.push([m[1],m[2]]); continue; }
         const S=mk(); S.name=nm; el.split(/[،,]/).forEach(x=>S.add(x,true)); sets.push(S); }
       const TAIL={'س':'','ش':'','ص':'','ح':'','ع':'\u{1EE4F}'}, nameLab=q=>TAIL[q] ? [{t:'txt',s:TAIL[q],k:'word'}] : lab(q);
       if (sets.length>=2){ const [A,B]=sets, rel=[]; for (const [a,b] of pairs){ const i=A.add(a), j=B.add(b); if (i>=0 && j>=0) rel.push([i,j]); }
-        return {t:'arrows2', A:{els:A.els, name:nameLab(A.name)}, B:{els:B.els, name:nameLab(B.name)}, rel, rect:isRect}; }
-      const rel=[]; for (const [a,b] of pairs){ const i=one.add(a), j=one.add(b); if (i>=0 && j>=0) rel.push([i,j]); }
+        return {t:'arrows2', A:{els:A.els, name:nameLab(A.name)}, B:{els:B.els, name:nameLab(B.name)}, rel, rect:isRect, rev}; }
+      const rel=[]; for (const [a,b] of pairs){ const i=one.add(a), j=one.add(b); if (i>=0 && j>=0) rel.push(rev?[j,i]:[i,j]); }
       if (!one.els.length) this.err('اكتب النقاط: النقاط : ١، ٢، ٣');
       return {t:'arrows', pts:one.els, rel}; }
     if (s.startsWith('فن{', this.i) || s.startsWith('فن.ثلاثي{', this.i)){ this.i+=s.startsWith('فن{', this.i)?2:8; const body=this.raw(); // Venn: one line per region  أ : ١، ٢ / أ ∩ ب : ٣ / ش : ٧
@@ -1476,7 +1477,7 @@ function arrows2Box(n, sz){ // arrows from the elements of the first set (right)
     const ny=n.rect ? top-sz*.12 : cy+H0/2+sz*.1+A.nm.a; // names above rectangles, under ovals
     A.nm.draw(g, xa-A.nm.w/2, n.rect? ny-A.nm.d : ny); Bc.nm.draw(g, xb-Bc.nm.w/2, n.rect? ny-Bc.nm.d : ny);
     for (const [i,j] of n.rel){ const ba=A.B[i], bb=Bc.B[j]; if (!ba || !bb) continue;
-      const x1=xa-ba.w/2-sz*.15, y1=yOf(A,i)-sz*.05, x2=xb+bb.w/2+sz*.15, y2=yOf(Bc,j)-sz*.05, mx=(x1+x2)/2, my=(y1+y2)/2-Math.abs(x1-x2)*.06;
+      let x1=xa-ba.w/2-sz*.15, y1=yOf(A,i)-sz*.05, x2=xb+bb.w/2+sz*.15, y2=yOf(Bc,j)-sz*.05; if (n.rev) [x1,y1,x2,y2]=[x2,y2,x1,y1]; const mx=(x1+x2)/2, my=(y1+y2)/2-Math.abs(x1-x2)*.06;
       stroke(g,t,()=>{ g.moveTo(x1,y1); g.quadraticCurveTo(mx,my,x2,y2); });
       const u=.45, qx=(1-u)*(1-u)*x1+2*(1-u)*u*mx+u*u*x2, qy=(1-u)*(1-u)*y1+2*(1-u)*u*my+u*u*y2, tx=2*(1-u)*(mx-x1)+2*u*(x2-mx), ty=2*(1-u)*(my-y1)+2*u*(y2-my), tl=Math.hypot(tx,ty)||1, ux=tx/tl, uy=ty/tl;
       stroke(g,t,()=>{ g.moveTo(qx-ux*ah+uy*ah*.6, qy-uy*ah-ux*ah*.6); g.lineTo(qx,qy); g.lineTo(qx-ux*ah-uy*ah*.6, qy-uy*ah+ux*ah*.6); }); } } };
