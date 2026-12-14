@@ -305,7 +305,7 @@
   const vKeys = n => { const k = []; for (let m = 1; m < (1 << n); m++){ let s = ''; for (let i = 0; i < n; i++) if (m & (1 << i)) s += i; k.push(s); } return (n === 2 ? ['0', '01', '1'] : k.sort((a, b) => a.length - b.length || a.localeCompare(b))).concat(['out']); }; // two sets: in the drawing's order, right to left
   const vExpr = (k, N) => { if (k === 'out') return '(' + N.join(' ∪ ') + ")'"; const inn = N.filter((_, i) => k.includes(String(i))), out = N.filter((_, i) => !k.includes(String(i)));
     return inn.join(' ∩ ') + (out.length ? ' − (' + out.join(' ∪ ') + ')' : ''); };
-  const vLabel = (k, N) => k === 'out' ? 'خارجها' : k.length === N.length && N.length > 1 ? N.join(' ∩ ') : k.length === 1 ? N[+k] + ' فقط' : k.split('').map(i => N[+i]).join(' ∩ ') + ' فقط';
+  const vLabel = (k, N) => k === 'out' ? 'خارجها' : N.length === 1 ? N[0] : k.length === N.length && N.length > 1 ? N.join(' ∩ ') : k.length === 1 ? N[+k] + ' فقط' : k.split('').map(i => N[+i]).join(' ∩ ') + ' فقط';
   const vSplit = t => { const out = []; let d = 0, cur = ''; for (const ch of t){ if (ch === '(') d++; if (ch === ')') d--; if (ch === '∪' && !d){ out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; }; // ∪ at the top level only
   function vennOpen(lines){ VSH.keys = new Set(); VSH.color = 'أزرق'; VSH.lay = ''; VSH.mix = 0;
     lines = lines.filter(l => { const t = l.replace(/\s+/g, ''); if (/^منفصل(ة|تان|ان)?$/.test(t)){ VSH.lay = 'apart'; return false; } const mx = /^توزيع[:=]([0-9٠-٩]+)$/.exec(t); if (mx){ VSH.mix = +mx[1].replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)) || 0; return false; } const m = /^(.+?)[⊂⊆](.+)$/.exec(t); if (m){ VSH.lay = m[1] + '⊂' + m[2]; return false; } return true; }); const N0 = lines.map(l => SETLINE.exec(l)).filter(m => m && !NOTSET.test(m[1]) && m[1] !== 'ش').map(m => m[1]);
@@ -315,11 +315,11 @@
       got.forEach(k => VSH.keys.add(k)); if (m[2]) VSH.color = m[2]; return false; }); }
   const vLay = N => { if (N.length !== 2 || !VSH.lay) return ''; if (VSH.lay === 'apart') return 'apart'; const m = VSH.lay.split('⊂'); return m[0] === N[0] && m[1] === N[1] ? 'sub0' : m[0] === N[1] && m[1] === N[0] ? 'sub1' : ''; };
   const vGone = (k, L) => L === 'apart' ? k === '01' : L === 'sub0' ? k === '0' : L === 'sub1' ? k === '1' : false; // parts the shape does not have
-  function vennShadeLine(){ const N = vNames(), L = vLay(N), lay = (L === 'apart' ? ['منفصلة'] : L ? [VSH.lay.replace('⊂', ' ⊂ ')] : []).concat(VSH.mix ? ['توزيع : ' + String(VSH.mix).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d])] : []); if (N.length < 2) return lay; const ks0 = vKeys(N.length).filter(k => VSH.keys.has(k) && (k !== 'out' || vHasU()) && !vGone(k, L)); if (!ks0.length) return lay;
+  function vennShadeLine(){ const N = vNames(), L = vLay(N), lay = (L === 'apart' ? ['منفصلة'] : L ? [VSH.lay.replace('⊂', ' ⊂ ')] : []).concat(VSH.mix ? ['توزيع : ' + String(VSH.mix).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d])] : []); if (N.length < 1) return lay; const ks0 = vKeys(N.length).filter(k => VSH.keys.has(k) && (k !== 'out' || vHasU()) && !vGone(k, L)); if (!ks0.length) return lay;
     return lay.concat(['ظلل : ' + ks0.map(k => '(' + vExpr(k, N) + ')').join(' ∪ ') + ' & ' + VSH.color]); }
   function vennShadeLineOld(){ const N = vNames(); if (N.length < 2) return []; const ks = vKeys(N.length).filter(k => VSH.keys.has(k) && (k !== 'out' || vHasU())); if (!ks.length) return [];
     return ['ظلل : ' + ks.map(k => '(' + vExpr(k, N) + ')').join(' ∪ ') + ' & ' + VSH.color]; }
-  function vennUI(){ if (!venn){ vsBox.hidden = true; return; } const N = vNames(); vsBox.hidden = N.length < 2; if (N.length < 2) return;
+  function vennUI(){ if (!venn){ vsBox.hidden = true; return; } const N = vNames(); vsBox.hidden = N.length < 1; if (N.length < 1) return;
     const U = vHasU(), L = vLay(N), keys = vKeys(N.length).filter(k => (k !== 'out' || U) && !vGone(k, L));
     const shapes = N.length === 2 ? [['', 'متقاطعتان'], ['apart', 'منفصلتان'], [N[0] + '⊂' + N[1], N[0] + ' داخل ' + N[1]], [N[1] + '⊂' + N[0], N[1] + ' داخل ' + N[0]]] : [];
     for (const k of [...VSH.keys]) if (!keys.includes(k)) VSH.keys.delete(k);
@@ -339,7 +339,7 @@
     if (b.dataset.vs === 'sol'){ const ins = rowsEl.querySelectorAll('input.vm'); const i = addRow('تظليل عدد ≤ س < عدد', ins[ins.length - 1]); writeBack(); i.focus(); pickHint(i, 0, 1); return; }
     if (b.dataset.vs === '+'){ if (sets.filter(w => w.querySelector('.nm').value.trim() !== 'ش').length >= 3) return; const nm = ['س', 'ص', 'ع', 'ل', 'م'].find(x => !names.includes(x)) || '';
       const i = addRow(nm + ' : العناصر', sets[sets.length - 1] && sets[sets.length - 1].querySelector('input.vm'), true); writeBack(); vennUI(); i.focus(); pickHint(i, 0, 1); }
-    else if (b.dataset.vs === '-'){ const cs = sets.filter(w => w.querySelector('.nm').value.trim() !== 'ش'); if (cs.length <= 2) return; cs[cs.length - 1].remove(); writeBack(); vennUI(); const l = rowsEl.querySelector('.vbset:last-of-type input.vm'); if (l) l.focus(); } });
+    else if (b.dataset.vs === '-'){ const cs = sets.filter(w => w.querySelector('.nm').value.trim() !== 'ش'); if (cs.length <= 1) return; cs[cs.length - 1].remove(); writeBack(); vennUI(); const l = rowsEl.querySelector('.vbset:last-of-type input.vm'); if (l) l.focus(); } });
   optEl.addEventListener('change', () => { writeBack(); if (lastIn && lastIn.isConnected) lastIn.focus(); });
   rowsEl.addEventListener('input', e => { if (venn && e.target.matches('.nm')) setTimeout(vennUI, 0); lastIn = e.target; const a = lastIn.selectionStart, b = lastIn.selectionEnd; writeBack(); if (document.activeElement !== lastIn){ lastIn.focus(); lastIn.setSelectionRange(a, b); } });
   rowsEl.addEventListener('focusin', e => { if (e.target.matches('input')){ const i = e.target; lastIn = i; setTimeout(() => { if (i.selectionStart === i.selectionEnd && i.selectionStart === i.value.length) pickHint(i, 0, 1); }, 0); } });

@@ -679,7 +679,7 @@ class P {
           const a=rc['0']>0, b=rc['1']>0, ab=rc['01']>0; var lay = a && b && !ab ? 'apart' : (ab && !a && b ? 'sub0' : (ab && a && !b ? 'sub1' : '')); } }
       if (sets.length===2){ if (forceLay==='apart') lay='apart'; else if (subPair){ const i=sets.indexOf(subPair[0]); if (i>=0 && sets.indexOf(subPair[1])===1-i) lay='sub'+i; } }
       if (sets.length===2 && subPair && (lay==='sub0' || lay==='sub1')){ const ii=lay[3]; if (reg[ii] && reg[ii].length){ reg['01']=(reg['01']||[]).concat(reg[ii]); delete reg[ii]; } } // inside: the inner set's elements sit inside both circles
-      if (sets.length<2) this.err('اكتب مجموعتين على الأقل: أ : …');
+      if (sets.length<1) this.err('اكتب مجموعة واحدة على الأقل: أ : …'); // one set = one circle (Zaher 2026-12-14)
       // shading: ∩ ∪ − (difference), ′ or ' (complement), brackets; each region is a key of set indices ('01'…) or 'out'
       const N=sets.length, ALL=['out']; for (let m=1;m<(1<<N);m++){ let k=''; for (let i=0;i<N;i++) if (m&(1<<i)) k+=i; ALL.push(k); }
       const shade=[]; shadeSrc.forEach((txt,si)=>{ const ai=txt.lastIndexOf('&'), ex=(ai<0?txt:txt.slice(0,ai)), col=ai<0?null:colorOf(txt.slice(ai+1));
@@ -1519,7 +1519,7 @@ function vennBox(n, sz){ // two or three overlapping circles; the elements are s
   const room=k=>{ const c=EB[k].length; return c ? Math.sqrt(c)*maxE*1.9 : 0; }; // a region needs about this much width
   const R = three ? Math.max(sz*2.3, ...keys.map(k=>room(k)*(k.length===1?1.15:1.6))) : Math.max(sz*2.1, room('0')*1.05, room('1')*1.05, room('01')/.75);
   const names=n.sets.map(l=>rowBox(l, sz)), lay=three?'':n.lay, d=three?R:(lay==='apart'?2*R+sz*.9:R*1.1), r0=d/Math.sqrt(3);
-  const dir=three?[[.866,-.5],[-.866,-.5],[0,1]]:[[1,0],[-1,0]]; const fl=three&&n.flip?-1:1; let C=dir.map(v=>three?[v[0]*r0,v[1]*r0*fl]:[v[0]*d/2,0]), RS=C.map(()=>R); // مقلوب: first bottom-right, second bottom-left, third on top
+  const dir=three?[[.866,-.5],[-.866,-.5],[0,1]]:n.n===1?[[0,0]]:[[1,0],[-1,0]]; const fl=three&&n.flip?-1:1; let C=dir.map(v=>three?[v[0]*r0,v[1]*r0*fl]:[v[0]*d/2,0]), RS=C.map(()=>R); // مقلوب: first bottom-right, second bottom-left, third on top
   if (lay==='sub0' || lay==='sub1'){ const inn=lay==='sub0'?0:1, outr=1-inn, ri=Math.max(sz*1.4, room('01')*.95+sz*.3), ro=Math.max(ri*1.8, ri+room(String(outr))*.95+sz*.7);
     RS=[0,0]; RS[inn]=ri; RS[outr]=ro; C=[[0,0],[0,0]]; C[inn]=[ro-ri-sz*.35,0]; } // the smaller set sits inside the bigger one, on its right
   let L=Infinity, Rt=-Infinity, T=Infinity, B=-Infinity; C.forEach((c,i)=>{ const r=RS[i]; L=Math.min(L,c[0]-r); Rt=Math.max(Rt,c[0]+r); T=Math.min(T,c[1]-r); B=Math.max(B,c[1]+r); });
@@ -1546,7 +1546,7 @@ function vennBox(n, sz){ // two or three overlapping circles; the elements are s
       let md=Infinity; for (const p of placed) md=Math.min(md, Math.hypot(cx-p.x, cy-p.y)); for (const i of inSet) md=Math.min(md, (RS[i]-Math.hypot(cx-C[i][0],cy-C[i][1]))*1.6);
       if (md>bd){ bd=md; best=[cx,cy]; } }
     return best; };
-  const at=lay ? {'0':C[0],'1':C[1],'01':C[lay==='sub1'?1:0]} : three ? {'0':[.866*1.08*R,-.5*1.08*R*fl],'1':[-.866*1.08*R,-.5*1.08*R*fl],'2':[0,1.08*R*fl],'01':[0,-.8*R*fl],'02':[.866*.8*R,.5*.8*R*fl],'12':[-.866*.8*R,.5*.8*R*fl],'012':[0,0]} : {'0':[R,0],'1':[-R,0],'01':[0,0]};
+  const at=lay ? {'0':C[0],'1':C[1],'01':C[lay==='sub1'?1:0]} : three ? {'0':[.866*1.08*R,-.5*1.08*R*fl],'1':[-.866*1.08*R,-.5*1.08*R*fl],'2':[0,1.08*R*fl],'01':[0,-.8*R*fl],'02':[.866*.8*R,.5*.8*R*fl],'12':[-.866*.8*R,.5*.8*R*fl],'012':[0,0]} : {'0':[n.n===1?0:R,0],'1':[-R,0],'01':[0,0]};
   const pos=[]; // [box, x, y] with x,y the centre
   for (const k of keys){ const inSet=k.split('').map(Number); EB[k].forEach((b,j)=>{ let p=spot(b,inSet,false); if (!p){ const c=at[k]; p=[c[0]+(j%3-1)*(maxE+sz*.2), c[1]+(Math.floor(j/3)-.5)*(maxE*.9)]; }
     placed.push({x:p[0], y:p[1], hw:b.w/2+sz*.12, hh:(b.a+b.d)/2+sz*.1}); pos.push([b,p[0],p[1]]); }); }
