@@ -90,6 +90,7 @@ window.__aeqGrid = (function(){
       grid.append(lineBtn(r, k)); cells(r.cells, 'b' + k); grid.append(opCell(r.op, 'b' + k)); });
     if (g.kind === 'div'){
       grid.append(empty()); cells(g.q, 'q'); grid.append(empty());
+      { const bar = document.createElement('div'); bar.className = 'vgdl'; bar.style.gridColumn = '2 / span ' + n; grid.append(bar, empty()); } // the division sign: a coloured line over the dividend, down beside the divisor
       const dv = document.createElement('input'); dv.className = 'vgdiv'; dv.value = g.div; dv.dataset.k = 'div'; dv.dir = 'ltr'; dv.title = 'المقسوم عليه';
       grid.append(dv); cells(g.num, 'num', 'top'); grid.append(empty());
       bottom();

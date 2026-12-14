@@ -31,7 +31,6 @@ body.vis-on #err{color:#8a94a3}
 #visGrid input.vgc:focus{outline:2px solid var(--accent);background:#eaf2ff}
 #visGrid input.vgc.st{background:linear-gradient(to top right,transparent 46%,#fe00fe 47%,#fe00fe 53%,transparent 54%),#fff}
 #visGrid input.vgc.carry.st{background:linear-gradient(to top right,transparent 44%,#fe00fe 45%,#fe00fe 55%,transparent 56%),#dce8f7}
-#visGrid input.vgc.top{border-top-width:3px}
 #visGrid .vgop{width:var(--vgc);height:var(--vgc);border:1.5px solid #1d3a55;border-radius:4px;background:#2e5f80;color:#fff;font-size:1.1rem;font-weight:700;cursor:pointer;padding:0}
 #visGrid .vgop:disabled{cursor:default}
 #visGrid .vgop:empty{background:#fff;border-style:dashed;border-color:#b5c3d3}
@@ -67,3 +66,5 @@ body.vis-on #status:empty{display:none}
 #visGrid .vgrc{display:inline-flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;flex:none}
 #visGrid .vgrc button{border:0;background:#b9d0ee;width:26px;height:24px;cursor:pointer;font-weight:700;padding:0}
 #visGrid .vgrc button+button{border-top:1px solid var(--line)}
+#visGrid .vgdl{height:0;border-top:3px solid #e0322b;margin:0 -3px -3px -10px;justify-self:stretch}
+#visGrid input.vgdiv{border-right:3px solid #e0322b;border-radius:4px 0 0 4px;margin-top:-6px;height:calc(var(--vgc) + 6px)}
