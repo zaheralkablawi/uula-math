@@ -5470,7 +5470,9 @@ window.__aeqGrid = (function(){
     {k: 'xarr', rows: [['السهم', [['l', 'لليسار', '←'], ['r', 'لليمين', '→']]], ['الكتابة', [['up', 'فوق السهم', '↑ فوق'], ['dn', 'تحت السهم', '↓ تحت']]]],
       names: {'l,up': 'سهم', 'l,dn': 'سهم.تحت', 'r,up': 'سهم.يمين', 'r,dn': 'سهم.يمين.تحت'}},
     {k: 'brace', rows: [['الحاصرة', [['t', 'فوق', '↑ فوق'], ['b', 'تحت', '↓ تحت'], ['r', 'يمين', '→ يمين'], ['l', 'يسار', '← يسار']]]],
-      names: {'t': 'حاصرة.فوق', 'b': 'حاصرة.تحت', 'r': 'حاصرة.يمين', 'l': 'حاصرة.يسار'}, alias: {'حاصرة': 't'}}];
+      names: {'t': 'حاصرة.فوق', 'b': 'حاصرة.تحت', 'r': 'حاصرة.يمين', 'l': 'حاصرة.يسار'}, alias: {'حاصرة': 't'}},
+    {k: 'count', rows: [['النوع', [['c', 'توافيق', 'ق توافيق'], ['p', 'تباديل', 'ل تباديل'], ['b', 'توافيق بالأقواس', '( ) أقواس']]]], // one counting tool (Zaher 2026-12-14)
+      names: {'c': 'توافيق', 'p': 'تباديل', 'b': 'توافيق.أقواس'}}];
   FAM.forEach(f => { f.of = {}; for (const [key, nm] of Object.entries(f.names)) f.of[nm] = key.split(','); for (const [nm, key] of Object.entries(f.alias || {})) f.of[nm] = key.split(','); });
   const VNAMES = FAM.flatMap(f => Object.keys(f.of)).sort((x, y) => y.length - x.length);
   const VRE = new RegExp('(' + VNAMES.map(x => x.replace(/\./g, '\\.')).join('|') + ')\\{', 'g');
@@ -5487,12 +5489,12 @@ window.__aeqGrid = (function(){
     const key = V0.f.of[V0.name].slice(); key[+b.dataset.vi] = b.dataset.vk; const nm = V0.f.names[key.join(',')]; if (!nm || nm === V0.name) return; const d = nm.length - V0.name.length;
     src.focus(); src.setRangeText(nm, V0.s, V0.s + V0.name.length, 'preserve'); src.setSelectionRange(p + d, q + d); src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
   const rcSync0 = rcSync; rcSync = function(){ rcSync0(); const show = on && document.activeElement === src && !B, V0 = show ? varAt(src.value, src.selectionStart) : null; vbSync(V0); if (V0) rc.hidden = false; };
-  for (const [v, t] of [['خط{|}', 'علامة فوق الحروف أو تحتها: خط، مستقيم، سهم، قوس، زاوية، مثلث (النوع والمكان تحت المربع)'], ['سهم{|}', 'سهم بكتابة: الاتجاه ومكان الكتابة تحت المربع'], ['حاصرة.فوق{|}{}', 'حاصرة بكتابة: المكان فوق، تحت، يمين، يسار (تحت المربع)']])
+  for (const [v, t] of [['خط{|}', 'علامة فوق الحروف أو تحتها: خط، مستقيم، سهم، قوس، زاوية، مثلث (النوع والمكان تحت المربع)'], ['سهم{|}', 'سهم بكتابة: الاتجاه ومكان الكتابة تحت المربع'], ['حاصرة.فوق{|}{}', 'حاصرة بكتابة: المكان فوق، تحت، يمين، يسار (تحت المربع)'], ['توافيق{|}{}', 'توافيق وتباديل: النوع تحت المربع (ق، ل، أقواس)']])
     document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => { x.title = t; x.dataset.tip = t; });
   (function rcTick(){ rcSync(); requestAnimationFrame(rcTick); })();
 
   // one graph tool (Zaher 2026-12-14): the other graph buttons open the same editor, so they are hidden here
-  const MERGED = ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}', 'محدد{| & ; & }', 'ترتيب{| & & ; & & ; & & }', 'قواعد{| & ; & }', 'تسطير{|}', 'مستقيم{|}', 'متجه{|}', 'قوس{|}', 'مثلث{|}', 'زاوية{|}', 'سهم.يمين{|}', 'حاصرة.تحت{|}{}', 'حاصرة.يمين{|}{}', 'حاصرة.يسار{|}{}'];
+  const MERGED = ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}', 'محدد{| & ; & }', 'ترتيب{| & & ; & & ; & & }', 'قواعد{| & ; & }', 'تسطير{|}', 'مستقيم{|}', 'متجه{|}', 'قوس{|}', 'مثلث{|}', 'زاوية{|}', 'سهم.يمين{|}', 'حاصرة.تحت{|}{}', 'حاصرة.يمين{|}{}', 'حاصرة.يسار{|}{}', 'تباديل{|}{}', 'توافيق.أقواس{|}{}'];
   // one tools list (Zaher 2026-12-14): no tool sub-tabs, all tools in one list sorted by kind (fractions, roots, powers, absolute value, geometry, …)
   const TORDER = ['كسر{|}{}', 'جذر{|}', 'جذر[٣]{|}', 'جذر[|]{}', '^{|}', '_{|}', "'", '|‸|', 'مربع{|}', 'دائرة{|}', 'شطب{|}{}', '{|}↑{}', 'خط{|}',
     'عمودي{| ; ; }', 'عمودي{| ; − ; }', 'ضرب.رأسي{| ; ; }', 'قسمة{|}{}{}{}', 'تحليل.رأسي{|}', 'تحليل.شجرة{|}',
