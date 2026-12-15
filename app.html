@@ -4561,7 +4561,7 @@ async function matchTextSize(){
   } catch(e){} // pictures and other objects have no text
 }
 async function onSelChange(){
-  matchTextSize();
+  // the size stays 12 by default (Zaher 2026-12-15): selecting a text box no longer changes it (matchTextSize kept, not called)
   const r = await readSelection();
   if (r.id){ lastPic = { ...r, t: Date.now() }; emptyAt=0; paneAt=0; } // any kind of object: picture, MathType equation, text box…
   if (r.id && /table/i.test(r.type) && window.__tblAuto) window.__tblAuto(r.id); // the table panel reads a selected table at once
@@ -4620,7 +4620,6 @@ if (window.Office) Office.onReady(info => {
   if (window.FontFace) Promise.all(FONTS.map((f,i) => new FontFace('aeq-probe-'+i, 'local("'+f+'")').load().then(()=>true, ()=>false)))
     .then(r => { svgOn = r.every(Boolean); }).catch(()=>{});
   $('size').addEventListener('change', () => { if (matchedPt && st.pt !== matchedVal){ matchedPt = false; $('size').classList.remove('matched'); $('size').dataset.tip = 'حجم الخط (pt)'; } });
-  if (isPPT) matchTextSize();
   // ⌘ + Enter (Ctrl + Enter on Windows) = «إدراج»
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.altKey && !$('insertDoc').hidden){ e.preventDefault(); e.stopPropagation(); $('insertDoc').click(); } }, true);
 
@@ -4960,8 +4959,8 @@ if (window.Office) Office.onReady(info => {
     const tbl = window.__tbl && window.__tbl.on ? await window.__tbl.build() : null; // جدول اختيارات: the whole table as one picture
     const blob = tbl ? tbl.blob : await (curBlobPromise || Promise.resolve(st.lastPng));
     const b64 = await new Promise(res => { const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
-    let place = null;
-    if (isPPT && editTarget){ const t = editTarget; editTarget = null; showMode();
+    let place = null, wasEdit = false;
+    if (isPPT && editTarget){ const t = editTarget; editTarget = null; showMode(); wasEdit = true;
       const now = await readSelection();
       place = (!now.slide || !t.slide || now.slide === t.slide) ? await placeOf(t.id) : null;
       if (place && t.box && typeof place.left === 'number'){ Object.assign(place, t.box); place.extra = t.extra; } // the new one takes the place of all of them
@@ -4983,8 +4982,9 @@ if (window.Office) Office.onReady(info => {
     pushHistory(src.value);
     const meta = eqMeta(src.value);
     const png = () => officeInsert(b64, Office.CoercionType.Image, place, null, meta);
-    if (svgOn && Office.CoercionType.XmlSvg) return officeInsert(makeSVG(src.value), Office.CoercionType.XmlSvg, place, png, meta);
-    return png();
+    const ok = svgOn && Office.CoercionType.XmlSvg ? await officeInsert(makeSVG(src.value), Office.CoercionType.XmlSvg, place, png, meta) : await png();
+    if (wasEdit && st.pt !== 12) setSize(12, false); // after an edit the size goes back to the default 12 (Zaher 2026-12-15)
+    return ok;
   }
 });
 
