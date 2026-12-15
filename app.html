@@ -1300,7 +1300,7 @@ function txtBox(n, sz, ctx){
     const fs = DF==='maz' ? sz*1.12 : sz*1.02, NF = DF==='naskh' ? `${curW()} ${fs}px "UULA Naskh", "UULA Sans", "UULA Maz1", sans-serif` : fontStr(fs); mc.font=NF; mc.direction='ltr';
     const parts=[...s].map(ch=>{ const mm=mc.measureText(ch); const l=mm.actualBoundingBoxLeft||0, r=mm.actualBoundingBoxRight||mm.width;
       const isComma = ch===String.fromCharCode(0xE02C);
-      if (TABULAR && !isComma){ const cw=cellW(sz); return {ch, l:l+(cw-(r+l))/2, w:cw, a:mm.actualBoundingBoxAscent||fs*.6, d:mm.actualBoundingBoxDescent||0, gap:0}; } // columns line up in vertical sums
+      if (TABULAR){ const cw=cellW(sz); return {ch, l:l+(cw-(r+l))/2, w:cw, a:mm.actualBoundingBoxAscent||fs*.6, d:mm.actualBoundingBoxDescent||0, gap:0}; } // columns line up in vertical sums; the decimal comma is a column of its own too, as in the column editor, so the carries stand over their digits (Zaher 2026-12-15)
       return {ch, l, w:Math.max(r+l, fs*.12), a:mm.actualBoundingBoxAscent||fs*.6, d:mm.actualBoundingBoxDescent||0, gap: isComma? (TABULAR? fs*.03 : fs*.16) : (DF==='maz' ? fs*.07 : fs*.03)}; });
     if (!TABULAR) parts.forEach((p,i)=>{ if (parts[i+1] && parts[i+1].ch===String.fromCharCode(0xE02C)) p.gap=fs*.19; }); // decimal comma set apart like the booklet: ٣ , ٥
     const C=String.fromCharCode(0xE02C), lead = !TABULAR && s[0]===C ? fs*.19 : 0; // a comma touching an over/underlined part keeps its space
@@ -1381,7 +1381,7 @@ function rowBox(list, sz){
   const midOf = (A,i) => i>0 && A[i] && A[i].t!=='txt' && A[i].t!=='space' && dig(A[i-1]) && dig(A[i+1]);
   const hasWrap=list.some(n=>WRAP[n.t]||BLK(n)), hasMid=list.some((n,i)=>midOf(list,i));
   if (hasWrap || hasMid){
-    const L0=hasWrap ? list.map((n,i)=> (n.t==='txt' && n.k==='comma' && isNum(list[i-1]) && isNum(list[i+1])) ? {...n,s:'\uE02C',k:'num'} : n) : list;
+    const L0=hasWrap ? list.map((n,i)=> (n.t==='txt' && (n.k==='comma' || (n.k==='sym' && n.s==='٫')) && isNum(list[i-1]) && isNum(list[i+1])) ? {...n,s:'\uE02C',k:'num'} : n) : list;
     const L=[]; for (const n of L0){ const p=L[L.length-1]; if (p && p.t==='txt' && p.k==='num' && n.t==='txt' && n.k==='num') L[L.length-1]={...p,s:p.s+n.s,o1:n.o1}; else L.push(n); }
     const inNum = i => isNum(L[i]) || midOf(L,i);
     const out=[]; let i=0;
@@ -1541,7 +1541,7 @@ function lineFrom(text, sz){ // one typed line -> {box, lead(spaces), minus}
   const nodes = new P(normalize(body)).seq(null);
   TABULAR=!hint; const b=rowBox(nodes, sz); TABULAR=false;
   // the decimal comma (٦،٢٥٣): width of the part before it, so commas line up in vertical sums
-  let k=-1; for (let i=0, dep=0; i<body.length; i++){ const c=body[i]; if (c==='{') dep++; else if (c==='}') dep--; else if (!dep && /[،,.٫]/.test(c) && /[0-9٠-٩]/.test(body[i+1]||'')){ k=i; break; } }
+  let k=-1; for (let i=0, dep=0; i<body.length; i++){ const c=body[i]; if (c==='{') dep++; else if (c==='}') dep--; else if (!dep && /[،,.٫]/.test(c) && /^(?:(?:شطب(?:\.تحت)?|لون\{[^{}]*\}|خط|تسطير)\{)*[0-9٠-٩\u2800]/.test(body.slice(i+1))){ k=i; break; } } // also before a struck, coloured or empty digit
   let intW=b.w; if (k>=0){ TABULAR=true; intW=rowBox(new P(normalize(body.slice(0,k))).seq(null), sz).w; TABULAR=false; }
   return { b, lead, op, intW, comma:k>=0, hint:HINTW.has(body.trim()) };
 }
