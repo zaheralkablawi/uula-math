@@ -657,10 +657,10 @@ class P {
       const sets=[], reg={}, raw={}, inter=[]; let U=null, uRaw=[];
       const untail=w=>w.replace(/[\uE073\u{1EE4E}]/gu,'س').replace(/[\uE074\u{1EE54}]/gu,'ش').replace(/[\uE075\u{1EE51}]/gu,'ص').replace(/[\uE072\u{1EE47}]/gu,'ح').replace(/\u{1EE4F}/gu,'ع');
       const key=t=>HINTW.has(t) ? Symbol() : toLatinDigits(t).replace(/\s+/g,'').replace(/[−–]/g,'-');
-      const shadeSrc=[]; let flip=false, forceLay='', subPair=null, mix=0;
+      const shadeSrc=[]; let flip=false, forceLay='', subPair=null, mix=0, vsize=0, voval=0;
       for (const ln of body.split(/[;؛]/).map(x=>x.trim()).filter(Boolean)){ if (/^مقلوبة?$/.test(ln.replace(/\s+/g,''))){ flip=true; continue; } const ci=ln.search(/[:：]/); const nm=untail((ci<0?ln:ln.slice(0,ci)).trim()), el=ci<0?'':ln.slice(ci+1);
         if (/^(ت?ظل[ّ]?ي?ل)$/.test(nm.replace(/\s+/g,''))){ shadeSrc.push(untail(el)); continue; } // ظلل : س ∩ ع & أحمر
-        { const nn=nm.replace(/\s+/g,''); if (nn==='توزيع'){ mix=parseInt(toLatinDigits(el.trim()))||0; continue; } // توزيع : ٣ = another placing of the elements (Zaher 2026-12-14)
+        { const nn=nm.replace(/\s+/g,''); if (nn==='توزيع'){ mix=parseInt(toLatinDigits(el.trim()))||0; continue; } if (nn==='حجم'){ vsize=parseInt(toLatinDigits(el.trim()))||0; continue; } if (/^بيضوي[ةه]?$/.test(nn)){ voval=parseInt(toLatinDigits(el.trim()))||0; continue; } // حجم : ١٢٠ (% of the size), بيضوي : ٧٠ (height % of width) (Zaher 2026-12-15) // توزيع : ٣ = another placing of the elements (Zaher 2026-12-14)
           if (/^منفصل(ة|تان|ان)?$/.test(nn)){ forceLay='apart'; continue; } // the shape without elements (Zaher 2026-12-14): منفصلة = apart, س ⊂ ص = س inside ص
           const sm=/^(.+?)[⊂⊆](.+)$/.exec(nn); if (sm){ subPair=[sm[1], sm[2]]; continue; } }
         const els=el.split(/[،,]/).map(x=>x.trim()).filter(x=>x && !HINTW.has(x)); // the grey word العناصر is not drawn: sets without elements (Zaher 2026-12-14)
@@ -691,7 +691,7 @@ class P {
         const E=()=>{ let S=T(); while (tk[q]==='∪'||tk[q]==='-'||tk[q]==='−'||tk[q]==='\\'){ const o=tk[q++], B=T(); S=o==='∪' ? new Set([...S,...B]) : new Set([...S].filter(k=>!B.has(k))); } return S; };
         if (tk.length) shade.push({keys:[...E()], color: col || ['#2072e0','#e8533f','#2fa84f','#f0a020'][si%4]}); });
       const TAIL={'س':'','ش':'\uE074','ص':'\uE075','ح':'\uE072','ع':'\u{1EE4F}'}, nameLab=q=>TAIL[q] ? [{t:'txt',s:TAIL[q],k:'word'}] : lab(q); // set names in the tailed letters of the booklet
-      return {t:'venn', sets:sets.map(nameLab), n:sets.length, reg, U:U===null?null:(U?nameLab(U.replace(/\s+/g,'')):[]), out, shade, lay:typeof lay==='string'?lay:'', flip, mix}; }
+      return {t:'venn', sets:sets.map(nameLab), n:sets.length, reg, U:U===null?null:(U?nameLab(U.replace(/\s+/g,'')):[]), out, shade, lay:typeof lay==='string'?lay:'', flip, mix, vsize, voval}; }
     if (s.startsWith('شجرة.احتمالات{', this.i)){ this.i+=13; const body=this.raw(); let k=0; // probability tree: each branch  الحدث : الاحتمال (فرع * فرع); first branch on top
       const SEP=/[*×∗·;؛]/, lab=t=>{ t=t.trim(); if (!t) return null; try { return new P(normalizeMap(t).s).seq(null); } catch(e){ return [{t:'txt',s:t,k:'word'}]; } };
       const ws=()=>{ while (k<body.length && /\s/.test(body[k])) k++; };
@@ -1518,14 +1518,16 @@ function vennBox(n, sz){ // two or three overlapping circles; the elements are s
   const EB={}; let cnt=0, maxE=sz*.5; for (const k of keys){ EB[k]=(n.reg[k]||[]).map(e=>rowBox(e, es)); cnt=Math.max(cnt,EB[k].length); for (const b of EB[k]) maxE=Math.max(maxE,b.w,b.a+b.d); }
   const outB=(n.out||[]).map(e=>rowBox(e, es)); for (const b of outB) maxE=Math.max(maxE,b.w,b.a+b.d);
   const room=k=>{ const c=EB[k].length; return c ? Math.sqrt(c)*maxE*1.9 : 0; }; // a region needs about this much width
-  const EY=.8; // the sets are slightly oval (Zaher 2026-12-15): height = 0.8 × width
-  const R = three ? Math.max(sz*2.3, ...keys.map(k=>room(k)*(k.length===1?1.15:1.6)))*1.12 : Math.max(sz*2.1, room('0')*1.05, room('1')*1.05, room('01')/.75);
+  const EY=n.voval ? Math.min(1, Math.max(.4, n.voval/100)) : .8; // the sets are slightly oval (Zaher 2026-12-15): height = 0.8 × width; بيضوي : n sets it
+  const VK=(n.vsize ? Math.min(2.5, Math.max(.5, n.vsize/100)) : 1)*(EY<.8 ? Math.sqrt(.8/EY) : 1); // حجم : n (%), and a flatter oval gets wider to keep its room
+  const VKu=Math.max(1,VK), VKd=Math.min(1,VK); // smaller only down to what the elements need
+  const R = VKu*(three ? Math.max(sz*2.3*VKd, ...keys.map(k=>room(k)*(k.length===1?1.15:1.6)))*1.12 : Math.max(sz*2.1*VKd, room('0')*1.05, room('1')*1.05, room('01')/.75));
   // two sets: each one's size follows its own elements (Zaher 2026-12-15); the shared part still has its room
-  let R2=[R,R]; if (!three && n.n===2 && !n.lay){ const any=keys.some(k=>EB[k].length); if (any){ const sh=room('01')/.75; R2=[0,1].map(i=>Math.max(sz*1.7, room(String(i))*1.1+sz*.4, sh*.75)); const big=Math.max(...R2); R2=R2.map(r=>Math.max(r, big*.62)); if (R2[0]+R2[1]<2*sh){ const add=(2*sh-R2[0]-R2[1])/2; R2=R2.map(r=>r+add); } } }
+  let R2=[R,R]; if (!three && n.n===2 && !n.lay){ const any=keys.some(k=>EB[k].length); if (any){ const sh=VKu*room('01')/.75; R2=[0,1].map(i=>VKu*Math.max(sz*1.7*VKd, room(String(i))*1.1+sz*.4, sh*.75)); const big=Math.max(...R2); R2=R2.map(r=>Math.max(r, big*.62)); if (R2[0]+R2[1]<2*sh){ const add=(2*sh-R2[0]-R2[1])/2; R2=R2.map(r=>r+add); } } }
   const names=n.sets.map(l=>rowBox(l, sz)), lay=three?'':n.lay, d=three?R:(lay==='apart'?R2[0]+R2[1]+sz*.9:(R2[0]+R2[1])*.55), r0=d/Math.sqrt(3);
   const dir=three?[[.866,-.5],[-.866,-.5],[0,1]]:n.n===1?[[0,0]]:[[1,0],[-1,0]]; const fl=three&&n.flip?-1:1; let C=dir.map(v=>three?[v[0]*r0,v[1]*r0*fl*EY]:[v[0]*d/2,0]), RS=C.map((c,i)=>three||n.n===1?R:R2[i]); // مقلوب: first bottom-right, second bottom-left, third on top
   if (lay==='sub0' || lay==='sub1'){ const inn=lay==='sub0'?0:1, outr=1-inn, ri=Math.max(sz*1.4, room('01')*.95+sz*.3), ro=Math.max(ri*1.8, ri+room(String(outr))*.95+sz*.7);
-    RS=[0,0]; RS[inn]=ri; RS[outr]=ro; C=[[0,0],[0,0]]; C[inn]=[ro-ri-sz*.35,0]; } // the smaller set sits inside the bigger one, on its right
+    RS=[0,0]; RS[inn]=ri*VKu; RS[outr]=ro*VKu; C=[[0,0],[0,0]]; C[inn]=[RS[outr]-RS[inn]-sz*.35,0]; } // the smaller set sits inside the bigger one, on its right
   let L=Infinity, Rt=-Infinity, T=Infinity, B=-Infinity; C.forEach((c,i)=>{ const r=RS[i]; L=Math.min(L,c[0]-r); Rt=Math.max(Rt,c[0]+r); T=Math.min(T,c[1]-r*EY); B=Math.max(B,c[1]+r*EY); });
   const lpos=C.map((c,i)=>{ const nb=names[i], r=RS[i]; if (three && i===2) return fl>0 ? [c[0]-nb.w/2, c[1]+r*EY+sz*.15+nb.a] : [c[0]-nb.w/2, c[1]-r*EY-sz*.15-nb.d]; const sx=(lay==='sub0'||lay==='sub1') ? -1 : (dir[i][0]>=0?1:-1); return [c[0]+sx*r*.72+(sx>0?sz*.05:-nb.w-sz*.05), fl>0 ? c[1]-r*EY*.72-sz*.08 : c[1]+r*EY*.72+sz*.08+nb.a]; });
   lpos.forEach((p,i)=>{ const nb=names[i]; L=Math.min(L,p[0]); Rt=Math.max(Rt,p[0]+nb.w); T=Math.min(T,p[1]-nb.a); B=Math.max(B,p[1]+nb.d); });

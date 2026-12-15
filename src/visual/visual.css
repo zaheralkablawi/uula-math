@@ -321,3 +321,5 @@ body.vis-bad #err{visibility:visible!important;color:#c62828}
 body.vis-lay .symhead{position:relative}
 body.vis-lay #ocrStatus{position:absolute!important;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:30;margin:0!important;white-space:nowrap;background:#1f2937;color:#fff!important;border-radius:8px;padding:4px 10px;font-size:12px!important;box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none;width:auto!important;max-width:none!important;flex:none!important}
 body.vis-lay #ocrStatus:empty{display:none!important}
+
+#visBlk .vbsv{min-width:34px;text-align:center;font-size:11px}
