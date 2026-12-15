@@ -2845,6 +2845,7 @@ const ALLSYM=[]; const seen=new Set();
 const NOSYM=new Set([0xE065,0xE066,0xE067,0xE068,0xE069,0xE06A,0xE0AC,0xE0C3, 0xE09D,0xE09E,0xE09F,0xE0BF,0xE0D2,0xE0F3,0xE0F4,0xE0F5,0xE0F6,0xE0F7,0xE0F8,0xE0F9,0xE0FC,0xE0FD,0xE0FF,0xE100, 0xE277,0xE278,0xE279,0xE27A,0xE27B,0xE27C,0xE27D,0xE27E,0xE280,0xE281,0xE282,0xE283, 0xE06B,0xE06C,0xE06D,0xE06E,0xE06F,0xE2AE,0xE2DD,0xE2DE,0xE2A9,0xE041,0xE053].map(c=>String.fromCharCode(c)).concat(['جا','جتا','ظا','ظتا','قا','قتا','لو','لـن',"'"])); // second list (Zaher 2026-12-14): all the نها لو نق words and limit arrows, صن, the hooked alef, ط, the words لو لن and صَ; typing them still works
 const addSym=(ch,name)=>{ if(seen.has(ch) || NOSYM.has(ch)) return; seen.add(ch); ALLSYM.push({ch,name}); };
 addSym('Q','Q سؤال'); // the red Q is the first symbol of «الكل» (Zaher 2026-12-14)
+addSym('∞',null); addSym('π',null); // ∞ and π right after Q (Zaher 2026-12-15)
 SYMS.forEach(c=>addSym(c, c==="'" ? 'َ المشتقة: بعد الحرف (ص\' = صَ)' : null));
 MAZQ.forEach(([w,c,n])=>addSym(String.fromCharCode((w===1?MAZ.m1:MAZ.m2)+c), n));
 const DEFAULT_VISIBLE = ALLSYM.map(x=>x.ch);
@@ -2853,7 +2854,8 @@ MAZALL.m2.forEach(c=>addSym(String.fromCharCode(MAZ.m2+c), null));
 const FUNCWORDS=['جا','جتا','ظا','ظتا','قا','قتا','لو','لـن']; FUNCWORDS.forEach(w=>addSym(w,'الدالة '+w));
 const validSym=new Set(ALLSYM.map(x=>x.ch)), symName=Object.fromEntries(ALLSYM.map(x=>[x.ch,x.name]));
 let visOrder = (load('aeq-visible', DEFAULT_VISIBLE)||[]).filter(c=>validSym.has(c));
-if (!load('aeq-sym-q1', false)){ visOrder=['Q', ...visOrder.filter(c=>c!=='Q')]; save('aeq-visible', visOrder); save('aeq-sym-q1', true); } // the red Q goes first in a saved row too // the derivative mark (2026-12-12) shows for those with a saved row too
+if (!load('aeq-sym-q1', false)){ visOrder=['Q', ...visOrder.filter(c=>c!=='Q')]; save('aeq-visible', visOrder); save('aeq-sym-q1', true); }
+if (!load('aeq-sym-qip', false)){ const f=['Q','∞','π'].filter(c=>validSym.has(c)); visOrder=[...f, ...visOrder.filter(c=>!f.includes(c))]; save('aeq-visible', visOrder); save('aeq-sym-qip', true); } // ∞ π next to Q in a saved row too (2026-12-15) // the red Q goes first in a saved row too // the derivative mark (2026-12-12) shows for those with a saved row too
 let editSyms = false, dragCh = null;
 const saveVis = () => save('aeq-visible', visOrder);
 function moveTo(ch, target, after){ // put ch next to target inside the visible order
