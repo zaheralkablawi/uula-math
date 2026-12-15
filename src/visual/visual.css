@@ -75,7 +75,7 @@ body.vis-lay #status:empty{display:none}
 
 #visGrid .vgst{min-width:26px;height:24px;border:1px solid var(--line);background:#b9d0ee;border-radius:5px;cursor:pointer;font:inherit;font-size:12px;padding:0 4px}
 #visGrid .vgst s{text-decoration-color:#e0189a;text-decoration-thickness:2px}
-#visRC{display:flex;gap:10px;justify-content:flex-start;align-items:center;margin:4px 0 2px;font-size:12px;color:#2e5f80}
+#visRC{display:flex;gap:4px;justify-content:flex-start;align-items:center;margin:4px 0 2px;font-size:12px;color:#2e5f80}
 #visRC[hidden],#visRC .vrcg[hidden]{display:none}
 #visRC .vrcv{display:contents}
 #visRC .vrcv[hidden]{display:none}
@@ -123,9 +123,9 @@ body.vis-lay .vis-merged{display:none!important}
 #visGrid .vgrr button{width:24px;height:24px;padding:0}
 #visGrid .vgra{align-self:flex-start;padding:2px 10px;font-size:12px}
 #visRC{flex-wrap:wrap}
-#visRC .vrco{display:inline-flex;gap:10px;align-items:center}
+#visRC .vrco{display:inline-flex;gap:5px;align-items:center}
 #visRC .vrco[hidden]{display:none}
-#visRC .vrco label{display:inline-flex;align-items:center;gap:3px;cursor:pointer}
+#visRC .vrco label{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
 #visRC .vrco input{width:14px;height:14px;accent-color:#2e5f80;margin:0}
 #visBlk .vbsets{display:flex;gap:6px;padding:6px 2px 2px}
 #visBlk .vbsets[hidden]{display:none}

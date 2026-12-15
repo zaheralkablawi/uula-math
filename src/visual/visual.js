@@ -376,7 +376,7 @@
   const GRC = /(مصفوفة|محدد|جدول(?:\.[ء-ي]+)*|جدولداخلي|جدولعنوان|جدولقيم|نظام|قواعد|ترتيب)\{/g;
   const rc = document.createElement('div'); rc.id = 'visRC'; rc.hidden = true; rc.dir = 'rtl';
   rc.innerHTML = '<span class="vrcg"><b>صفوف</b><button data-rc="r+" title="＋ صف بعد هذا الصف">＋</button><button data-rc="r-" title="− حذف هذا الصف">−</button></span>'
-    + '<span class="vrcg vrcc"><b>أعمدة</b><button data-rc="c+" title="＋ عمود يسار هذا العمود">＋</button><button data-rc="c-" title="− حذف هذا العمود">−</button></span>'
+    + '<span class="vrcg vrcc"><b>أعمدة</b><button data-rc="c+" title="＋ عمود يسار هذا العمود">＋</button><button data-rc="c-" title="− حذف هذا العمود">−</button><button data-rc="cr" title="⇄ عكس ترتيب الكتابة في هذا العمود">⇄</button></span>'
     + '<span class="vrcg vrck"><b>النوع</b><button data-mk="مصفوفة" title="مصفوفة [ ]">[ ] مصفوفة</button><button data-mk="محدد" title="محدد | |">| | محدد</button><button data-mk="ترتيب" title="أعداد مرتبة بلا أقواس">ترتيب</button></span>'
     + '<span class="vrco"><label><input type="checkbox" data-tf="h"> صف عنوان</label><label><input type="checkbox" data-tf="v"> عمود عنوان</label><label><input type="checkbox" data-tf="o"> إطار خارجي</label></span>';
   // one table tool (Zaher 2026-12-14): the table's kind is three check boxes; the command name follows them
@@ -432,6 +432,8 @@
     if (a === 'r+'){ rows.splice(r + 1, 0, Array(nc).fill(hint)); nr = r + 1; ncur = 0; }
     if (a === 'r-'){ if (rows.length < 2) return; rows.splice(r, 1); nr = Math.min(r, rows.length - 1); }
     if (a === 'c+'){ rows.forEach(x => { while (x.length < nc) x.push(hint); x.splice(c + 1, 0, hint); }); ncur = c + 1; }
+    if (a === 'cr'){ const rv = window.__aeqIn && window.__aeqIn.revSeq; if (!rv) return; // a column written backwards (Zaher 2026-12-15): every cell of it in the other order
+      rows.forEach(x => { if (x[c] && !isHint(x[c])) x[c] = rv(x[c], false); }); }
     if (a === 'c-'){ if (nc < 2) return; rows.forEach(x => { if (x.length > c) x.splice(c, 1); }); ncur = Math.min(c, nc - 2); }
     let cmd = G0.cmd; if (cmd === 'نظام' && a === 'c+') cmd = 'قواعد'; if (cmd === 'قواعد' && a === 'c-' && nc - 1 < 2) cmd = 'نظام'; // one brace tool (Zaher 2026-12-14)
     const body = '\n' + rows.map(x => x.join(' & ')).join('\n') + '\n';

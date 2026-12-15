@@ -80,7 +80,7 @@ body.vis-lay #status:empty{display:none}
 
 #visGrid .vgst{min-width:26px;height:24px;border:1px solid var(--line);background:#b9d0ee;border-radius:5px;cursor:pointer;font:inherit;font-size:12px;padding:0 4px}
 #visGrid .vgst s{text-decoration-color:#e0189a;text-decoration-thickness:2px}
-#visRC{display:flex;gap:10px;justify-content:flex-start;align-items:center;margin:4px 0 2px;font-size:12px;color:#2e5f80}
+#visRC{display:flex;gap:4px;justify-content:flex-start;align-items:center;margin:4px 0 2px;font-size:12px;color:#2e5f80}
 #visRC[hidden],#visRC .vrcg[hidden]{display:none}
 #visRC .vrcv{display:contents}
 #visRC .vrcv[hidden]{display:none}
@@ -128,9 +128,9 @@ body.vis-lay .vis-merged{display:none!important}
 #visGrid .vgrr button{width:24px;height:24px;padding:0}
 #visGrid .vgra{align-self:flex-start;padding:2px 10px;font-size:12px}
 #visRC{flex-wrap:wrap}
-#visRC .vrco{display:inline-flex;gap:10px;align-items:center}
+#visRC .vrco{display:inline-flex;gap:5px;align-items:center}
 #visRC .vrco[hidden]{display:none}
-#visRC .vrco label{display:inline-flex;align-items:center;gap:3px;cursor:pointer}
+#visRC .vrco label{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
 #visRC .vrco input{width:14px;height:14px;accent-color:#2e5f80;margin:0}
 #visBlk .vbsets{display:flex;gap:6px;padding:6px 2px 2px}
 #visBlk .vbsets[hidden]{display:none}
@@ -1712,8 +1712,9 @@ function gridBox(n, sz){
 }
 // ---- tables: جدول (all lines), جدول.داخلي (inner lines), جدول.عنوان (shaded first row), جدول.قيم (shaded first column) ----
 function tableBox(n, sz){
-  const k=n.kind, t=lw(sz)*.85, cs=sz*.95;
-  const cells=n.rows.map(r=>r.map(c=>rowBox(c, cs)));
+  const k=n.kind, t=Math.max(sz*.045, .6), cs=sz*.95; // the objective tables' design (Zaher 2026-12-15): thin D9D9D9 lines 0.5pt
+  const HR0=k==='tblh'||n.h, HC0=k==='tblv'||n.v;
+  const cells=n.rows.map((r,i)=>r.map((c,j)=>rowBox((HR0&&!i)||(HC0&&!j) ? [{t:'wt',w:700,c}] : c, cs))); // header row / main column in bold
   const ncol=Math.max(1,...cells.map(r=>r.length));
   const px=sz*.32, py=sz*.2, minW=sz*1.1;
   const colW=[...Array(ncol)].map((_,j)=>Math.max(minW,...cells.map(r=>r[j]?r[j].w:0))+2*px);
@@ -1723,17 +1724,18 @@ function tableBox(n, sz){
   return { w:W+2*m, a:ax+H/2+m, d:H/2-ax+m, draw(g,x,y){
     const L=x+m, R=L+W, T=y-ax-H/2, B=T+H;
     const HR=k==='tblh'||n.h, HC=k==='tblv'||n.v; // header row / header column (both possible in جدول.عنوان.قيم)
-    if (HR||HC){ g.save(); g.globalAlpha=.14;
-      if (HR) g.fillRect(L, T, W, rowH[0]); if (HC) g.fillRect(R-colW[0], T+(HR?rowH[0]:0), colW[0], H-(HR?rowH[0]:0)); g.restore(); }
+    // colours of the objective tables (Zaher 2026-12-15): header row CBD0D7, main column DAE0E9, rows from the top F1F1F1 / white alternately
+    { g.save(); let yf=T; rowH.forEach((h,i)=>{ g.fillStyle = HR&&!i ? '#CBD0D7' : (i%2 ? '#FFFFFF' : '#F1F1F1'); g.fillRect(L, yf, W, h); yf+=h; });
+      if (HC){ g.fillStyle='#DAE0E9'; g.fillRect(R-colW[0], T+(HR?rowH[0]:0), colW[0], H-(HR?rowH[0]:0)); } g.restore(); }
     let yy=T;
     cells.forEach((r,i)=>{ const base=yy+py+rowA[i]; let cx=R; // first column on the right
       for (let j=0;j<ncol;j++){ const c=r[j]; if (c && c.w) c.draw(g, cx-colW[j]+(colW[j]-c.w)/2, base); cx-=colW[j]; }
       yy+=rowH[i]; });
-    stroke(g,t,()=>{
+    g.save(); g.fillStyle='#D9D9D9'; stroke(g,t,()=>{
       if (k!=='tbli' && !n.inner){ g.moveTo(L,T); g.lineTo(R,T); g.lineTo(R,B); g.lineTo(L,B); g.closePath(); }
       let yl=T; for (let i=0;i<rowH.length-1;i++){ yl+=rowH[i]; g.moveTo(L,yl); g.lineTo(R,yl); }
       let xl=R; for (let j=0;j<ncol-1;j++){ xl-=colW[j]; g.moveTo(xl,T); g.lineTo(xl,B); }
-    });
+    }); g.restore();
   }};
 }
 // ---- coordinate grid: شبكة{n} or شبكة{n}{m}; شبكة.مرقمة adds the numbers ----
@@ -2650,6 +2652,15 @@ $('undoBtn').addEventListener('click', () => { undo(); src.focus(); });
 const REV_KEEP=new Set(['نص','رمز','مستقيم','خط','متجه','قوس','زاوية','مثلث','شعاع','قطعة']);
 const REV_OPS=new Set(['=','≠','+','−','-','×','÷','±','<','>','≤','≥','≈','≅','∈','∉','∋','⊂','⊃','⊆','⊇','∩','∪','،',',',':','⟸','⟹','←','→','⊥','∥','∴','∵','&',';']);
 const REV_MIR={'<':'>','>':'<','≤':'≥','≥':'≤','⊂':'⊃','⊃':'⊂','⊆':'⊇','⊇':'⊆','∈':'∋','∋':'∈','⟸':'⟹','⟹':'⟸','←':'→','→':'←'};
+const REV_GRID=/^(مصفوفة|محدد|جدول(\.[ء-ي]+)*|جدولداخلي|جدولعنوان|جدولقيم|نظام|قواعد|ترتيب)$/;
+function revGrid(body, vis){ // rows split by ; or a new line, cells by & (outside braces): each row's cells in the other order, each cell reversed
+  const rows=[[]]; let d=0, c0=0;
+  for (let k=0; k<=body.length; k++){ const ch=body[k];
+    if (ch==='{'||ch==='('||ch==='[') d++; else if (ch==='}'||ch===')'||ch===']') d--;
+    else if (k===body.length || (!d && (ch==='&'||ch===';'||ch==='؛'||ch==='\n'))){ rows[rows.length-1].push(body.slice(c0,k)); c0=k+1; if (k<body.length && ch!=='&') rows.push([]); } }
+  const lead=/^\s*\n/.test(body), trail=/\n\s*$/.test(body), sep=/\n/.test(body.trim())?'\n':' ; ';
+  const R=rows.filter(r=>!(r.length===1 && !r[0].trim())).map(r=>r.map(c=>c.trim()?revSeq(c.trim(),vis):'').reverse().join(' & '));
+  return (lead?'\n':'')+R.join(sep)+(trail?'\n':''); }
 function revSeq(str, vis){ // vis: a line written as SEEN from left to right (AI reading): every term is reversed too, words kept inside نص{…}
   const T=[]; let i=0, n=str.length, sign='';
   const bal=(o,c)=>{ let d=0, k=i; for (; k<n; k++){ if (str[k]===o) d++; else if (str[k]===c){ d--; if (!d) break; } } const r=str.slice(i+1,k); i=k+1; return r; };
@@ -2664,7 +2675,8 @@ function revSeq(str, vis){ // vis: a line written as SEEN from left to right (AI
     else if (c==='['){ atom='['+revSeq(bal('[',']'),vis)+']'; }
     else if (c==='|'){ const k=str.indexOf('|',i+1); if (k<0){ atom='|'; i++; } else { atom='|'+revSeq(str.slice(i+1,k),vis)+'|'; i=k+1; } }
     else if (isL(c)){ let k=i; while (k<n && isL(str[k])) k++; const w=str.slice(i,k); i=k;
-      if (str[i]==='{' || str[i]==='['){ let a=w, idx=0; const keep=REV_KEEP.has(w);
+      if (str[i]==='{' && REV_GRID.test(w)){ atom=w+'{'+revGrid(bal('{','}'),vis)+'}'; } // a table, matrix, system…: rows stay top to bottom, the cells of each row and their writing are reversed (Zaher 2026-12-15)
+      else if (str[i]==='{' || str[i]==='['){ let a=w, idx=0; const keep=REV_KEEP.has(w);
         while (str[i]==='{' || str[i]==='['){ const o=str[i], cl=o==='{'?'}':']', inner=bal(o,cl); a+=o+((keep||o==='['||(w==='لون'&&idx===0))?inner:revSeq(inner,vis))+cl; idx++; }
         atom=a; }
       else if (str[i]==='('){ atom=w+'('+revSeq(bal('(',')'),vis)+')'; }
@@ -3447,7 +3459,8 @@ A) ORDINARY LINES (equations, expressions, numbers, words, or a mix): start the 
      the picture shows  ٢ ٣/٤٠ = ١ ٤٣/٤٠ =  →  V: ٢ كسر{٣}{٤٠} = ١ كسر{٤٣}{٤٠} =
      the picture shows  ٧ = ١٤/٢ = ميل هـ  →  V: ٧ = كسر{١٤}{٢} = هـ نص{ميل}
      a minus sign printed to the RIGHT of its number (as in Arabic, ٥−) is written after it: V: ٣ + ٥−
-B) BLOCKS (Venn diagram, table, matrix, determinant, system, piecewise, vertical add/subtract/multiply, long division, factorization, function graph, grid, number line, probability tree, arrow diagram): do NOT use V:. Write the block directly in the editor syntax below, in normal reading order (cells and rows as described there: the first cell of a row is its RIGHTMOST cell).
+   - A TABLE, matrix, determinant, system or piecewise brace is ONE V: line too, also seen from left to right: rows from top to bottom (separated by ;), and in each row the cells from the LEFTMOST to the RIGHTMOST (separated by &), each cell's contents left to right as seen. Example: a table row showing  ٤ = ١̅٦/ | بالتالي | ١٦ = ٤² = ٤ × ٤  →  V: جدول{٤ = جذر{١٦} & نص{بالتالي} & ١٦ = ٤^{٢} = ٤ × ٤ ; …}
+B) BLOCKS (Venn diagram, vertical add/subtract/multiply, long division, factorization, function graph, grid, number line, probability tree, arrow diagram): do NOT use V:. Write the block directly in the editor syntax below, in normal reading order (cells and rows as described there: the first cell of a row is its RIGHTMOST cell).
 NOTES:
 - The square root in these booklets is MIRRORED: a long slanted stroke ⁄ (or a check mark opening to the left) with a bar over the number, e.g. ١̅٦/ means جذر{١٦}. The slanted stroke is part of the root, NOT a minus or a division. Only write − where a short horizontal dash is printed.
 - Copy exactly what is printed, once: never repeat a part, never add steps, results or cancellations (شطب) that are not visibly drawn; small or low-placed fractions are still ordinary fractions كسر{…}{…}.
@@ -4096,7 +4109,7 @@ snap(true);
 setColor('#000000');
 ensureFont().then(update);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
-window.__aeq = { render, parse, st, makeSVG, canvas }; window.__aeqIn = { update, HINTW };
+window.__aeq = { render, parse, st, makeSVG, canvas }; window.__aeqIn = { update, HINTW, revSeq };
 
 // ===== updates: notice a new version on the site and reload the pane without restarting PowerPoint =====
 (function(){
@@ -5816,7 +5829,7 @@ window.__aeqGrid = (function(){
   const GRC = /(مصفوفة|محدد|جدول(?:\.[ء-ي]+)*|جدولداخلي|جدولعنوان|جدولقيم|نظام|قواعد|ترتيب)\{/g;
   const rc = document.createElement('div'); rc.id = 'visRC'; rc.hidden = true; rc.dir = 'rtl';
   rc.innerHTML = '<span class="vrcg"><b>صفوف</b><button data-rc="r+" title="＋ صف بعد هذا الصف">＋</button><button data-rc="r-" title="− حذف هذا الصف">−</button></span>'
-    + '<span class="vrcg vrcc"><b>أعمدة</b><button data-rc="c+" title="＋ عمود يسار هذا العمود">＋</button><button data-rc="c-" title="− حذف هذا العمود">−</button></span>'
+    + '<span class="vrcg vrcc"><b>أعمدة</b><button data-rc="c+" title="＋ عمود يسار هذا العمود">＋</button><button data-rc="c-" title="− حذف هذا العمود">−</button><button data-rc="cr" title="⇄ عكس ترتيب الكتابة في هذا العمود">⇄</button></span>'
     + '<span class="vrcg vrck"><b>النوع</b><button data-mk="مصفوفة" title="مصفوفة [ ]">[ ] مصفوفة</button><button data-mk="محدد" title="محدد | |">| | محدد</button><button data-mk="ترتيب" title="أعداد مرتبة بلا أقواس">ترتيب</button></span>'
     + '<span class="vrco"><label><input type="checkbox" data-tf="h"> صف عنوان</label><label><input type="checkbox" data-tf="v"> عمود عنوان</label><label><input type="checkbox" data-tf="o"> إطار خارجي</label></span>';
   // one table tool (Zaher 2026-12-14): the table's kind is three check boxes; the command name follows them
@@ -5872,6 +5885,8 @@ window.__aeqGrid = (function(){
     if (a === 'r+'){ rows.splice(r + 1, 0, Array(nc).fill(hint)); nr = r + 1; ncur = 0; }
     if (a === 'r-'){ if (rows.length < 2) return; rows.splice(r, 1); nr = Math.min(r, rows.length - 1); }
     if (a === 'c+'){ rows.forEach(x => { while (x.length < nc) x.push(hint); x.splice(c + 1, 0, hint); }); ncur = c + 1; }
+    if (a === 'cr'){ const rv = window.__aeqIn && window.__aeqIn.revSeq; if (!rv) return; // a column written backwards (Zaher 2026-12-15): every cell of it in the other order
+      rows.forEach(x => { if (x[c] && !isHint(x[c])) x[c] = rv(x[c], false); }); }
     if (a === 'c-'){ if (nc < 2) return; rows.forEach(x => { if (x.length > c) x.splice(c, 1); }); ncur = Math.min(c, nc - 2); }
     let cmd = G0.cmd; if (cmd === 'نظام' && a === 'c+') cmd = 'قواعد'; if (cmd === 'قواعد' && a === 'c-' && nc - 1 < 2) cmd = 'نظام'; // one brace tool (Zaher 2026-12-14)
     const body = '\n' + rows.map(x => x.join(' & ')).join('\n') + '\n';
