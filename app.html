@@ -5827,6 +5827,16 @@ window.__aeqGrid = (function(){
     const num = v.slice(a, z), cmd = fracSide(v, a) === 'den' ? 'شطب.تحت' : 'شطب', t = cmd + '{' + (num || 'عدد') + '}{عدد}';
     src.focus(); src.setRangeText(t, a, z, 'end'); const h = num ? a + t.length - 4 : a + cmd.length + 1; src.setSelectionRange(h, h + 3); // the grey word is selected: typing replaces it
     src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; }, true);
+  // the bar over a digit (a repeating decimal ٠٫٦ with a bar over ٦, Zaher 2026-12-15): the bar tool puts its line over what is selected,
+  // or, with nothing selected, over the digit just before the cursor; else it starts an empty bar as before
+  window.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ins="خط{|}"]'); if (!b || !on) return;
+    const v = src.value; let a = src.selectionStart, z = src.selectionEnd;
+    if (a === z){ if (!/[0-9٠-٩]/.test(v[a - 1] || '')) return; a = a - 1; }
+    else if (!v.slice(a, z).trim() || /[{}]/.test(v.slice(a, z)) && !balanced(v.slice(a, z))) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const t = 'خط{' + v.slice(a, z) + '}'; src.focus(); src.setRangeText(t, a, z, 'end'); src.setSelectionRange(a + t.length, a + t.length);
+    src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; }, true);
+  function balanced(x){ let d = 0; for (const c of x){ if (c === '{') d++; else if (c === '}' && --d < 0) return false; } return !d; }
   const stb = document.createElement('span'); stb.className = 'vrcg vrcst'; stb.innerHTML = '<b>العدد الناتج</b><button data-st="up" title="فوق الشطب">↑ فوق</button><button data-st="dn" title="تحت الشطب">↓ تحت</button>'; rc.appendChild(stb);
   stb.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const p = src.selectionStart, q = src.selectionEnd, S0 = strikeAt(src.value, p); if (!S0) return;
     const nm = b.dataset.st === 'dn' ? 'شطب.تحت' : 'شطب', d = nm.length - S0.n; if (!d) return;
