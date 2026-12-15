@@ -4903,6 +4903,20 @@ if (window.Office) Office.onReady(info => {
             let bin = ''; for (let k = 0; k < by.length; k += 32768) bin += String.fromCharCode.apply(null, by.subarray(k, k + 32768));
             src = 'data:image/' + (/png$/i.test(tg) ? 'png' : /gif$/i.test(tg) ? 'gif' : 'jpeg') + ';base64,' + btoa(bin); break; } }
         if (src) items.push(Object.assign({ el: lp.el, sub: 0, img: { src, w: g.width*4/3, h: g.height*4/3 } }, g)); }
+      // «صح وخطأ» from loose boxes (Zaher 2026-12-15): two or more statements, each starting with the red Q (written, a bullet or a small
+      // picture before it), and no choice letters anywhere → one statement per Q, not a choice table
+      { const r0 = isAr(items.map(x => x.code || '').join(' ')), s0 = inRows(items, r0), isQc = x => x.code && /^\s*Q(\s|$)/.test(x.code);
+        const qAt = (x, i) => isQc(x) || (x.tiny && s0[i+1] && s0[i+1].row === x.row && s0[i+1].code && !isQc(s0[i+1]));
+        const letters = s0.some(x => x.mark && x.mark !== '?') || s0.some(x => x.code && (MARK.test(x.code) || CIRC.test(x.code) || (x.bu && x.bu.alpha)));
+        if (!letters && s0.filter(qAt).length >= 2){ const tf = [], img = {}; let cur = -1, curEl = null, sawQ = false;
+          s0.forEach((x, i) => { if (x.tiny){ if (qAt(x, i)){ tf.push(''); cur = tf.length - 1; curEl = null; sawQ = true; } return; }
+            if (x.img){ if (cur < 0){ tf.push(''); cur = 0; } if (!img['t' + cur]) img['t' + cur] = x.img; return; }
+            let c = x.code || ''; if (isQc(x)){ c = c.replace(/^\s*Q\s*/, ''); if (!(sawQ && curEl == null && cur >= 0 && !tf[cur])){ tf.push(''); cur = tf.length - 1; } sawQ = false; }
+            else if (cur < 0){ tf.push(''); cur = 0; }
+            else if (sawQ){ sawQ = false; }
+            tf[cur] = tf[cur] ? tf[cur] + (x.el === curEl ? '\n' : ' ') + c : c; curEl = x.el; });
+          const st = tf.map(t => t.trim()).slice(0, 20);
+          if (st.length >= 2){ out.data = { kind: 'tf', img, mark: 'q', tf: st, tn: st.length, rtl: r0, ar: true }; return out; } } }
       // a Q written or drawn before the question is the red Q, not a choice letter
       const rtl = isAr(items.map(x => x.code || (x.mark !== '?' ? x.mark : '') || '').join(' ')); let seq = inRows(items, rtl), qMark = false;
       seq = seq.filter((x, i) => { if (x.code && /^\s*Q\s*$/.test(x.code) && i < 2){ qMark = true; return false; }
