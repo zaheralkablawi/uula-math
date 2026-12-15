@@ -185,7 +185,7 @@ body.vis-lay .vsel-a{position:absolute;left:7px;top:50%;transform:translateY(-50
 body.vis-lay [data-act="help"],body.vis-lay [data-act="keys"],body.vis-lay [data-act="news"]{display:none!important}
 body.vis-lay .symhead.tbar .fmtg .field>*{flex:1 1 0!important;width:0;max-width:none!important}
 body.vis-lay .symhead.tbar .fmtg .colorbtn{width:100%;justify-content:center}
-body.vis-lay .symhead.tbar .fmtg .alwrap #alignBtn{width:100%;max-width:none}
+body.vis-lay .symhead.tbar .fmtg .alwrap #alignBtn,body.vis-lay .symhead.tbar .fmtg .alwrap #numBtn{width:100%;max-width:none}
 body.vis-lay .vsel-l{direction:ltr}
 /* a colour for each digit box (Zaher 2026-12-14) */
 #visGrid .vgcl{display:inline-flex;gap:3px;align-items:center}
@@ -253,7 +253,7 @@ body.vis-lay .symhead.tbar .vsel-a{display:none!important}
 body.vis-lay .symhead.tbar .vsel-l{inset:0!important;font-size:12px!important}
 body.vis-lay .symhead.tbar .fmtg .colorbtn{padding:0!important;justify-content:center}
 body.vis-lay .symhead.tbar .fmtg .colorbtn>:not(.sw):not([class*="sw"]){display:none}
-body.vis-lay .symhead.tbar .fmtg .alwrap #alignBtn{width:26px!important;height:28px!important;padding:0!important}
+body.vis-lay .symhead.tbar .fmtg .alwrap #alignBtn,body.vis-lay .symhead.tbar .fmtg .alwrap #numBtn{width:26px!important;height:28px!important;padding:0!important}
 body.vis-lay .symhead.tbar>.iconbar>.ibg>*{height:28px!important;max-width:28px!important;min-width:0!important}
 body.vis-lay .symhead.tbar>.iconbar{order:1;flex:1 1 auto;min-width:0}
 body.vis-lay .symhead.tbar .fmtg .colorbtn .sw{width:16px!important;height:16px!important;border-radius:4px}

@@ -190,7 +190,7 @@ body.vis-lay .vsel-a{position:absolute;left:7px;top:50%;transform:translateY(-50
 body.vis-lay [data-act="help"],body.vis-lay [data-act="keys"],body.vis-lay [data-act="news"]{display:none!important}
 body.vis-lay .symhead.tbar .fmtg .field>*{flex:1 1 0!important;width:0;max-width:none!important}
 body.vis-lay .symhead.tbar .fmtg .colorbtn{width:100%;justify-content:center}
-body.vis-lay .symhead.tbar .fmtg .alwrap #alignBtn{width:100%;max-width:none}
+body.vis-lay .symhead.tbar .fmtg .alwrap #alignBtn,body.vis-lay .symhead.tbar .fmtg .alwrap #numBtn{width:100%;max-width:none}
 body.vis-lay .vsel-l{direction:ltr}
 /* a colour for each digit box (Zaher 2026-12-14) */
 #visGrid .vgcl{display:inline-flex;gap:3px;align-items:center}
@@ -258,7 +258,7 @@ body.vis-lay .symhead.tbar .vsel-a{display:none!important}
 body.vis-lay .symhead.tbar .vsel-l{inset:0!important;font-size:12px!important}
 body.vis-lay .symhead.tbar .fmtg .colorbtn{padding:0!important;justify-content:center}
 body.vis-lay .symhead.tbar .fmtg .colorbtn>:not(.sw):not([class*="sw"]){display:none}
-body.vis-lay .symhead.tbar .fmtg .alwrap #alignBtn{width:26px!important;height:28px!important;padding:0!important}
+body.vis-lay .symhead.tbar .fmtg .alwrap #alignBtn,body.vis-lay .symhead.tbar .fmtg .alwrap #numBtn{width:26px!important;height:28px!important;padding:0!important}
 body.vis-lay .symhead.tbar>.iconbar>.ibg>*{height:28px!important;max-width:28px!important;min-width:0!important}
 body.vis-lay .symhead.tbar>.iconbar{order:1;flex:1 1 auto;min-width:0}
 body.vis-lay .symhead.tbar .fmtg .colorbtn .sw{width:16px!important;height:16px!important;border-radius:4px}
@@ -1393,11 +1393,13 @@ function rowBox(list, sz){
   }
   let afterQ=false;
   for (let n of list){
-    if (afterQ){ if (n.t==='space') continue; // after the red Q: always 0.2 cm, then the first word
-      kids.push({w:CM_PX*.2,a:0,d:0,draw(){}}); acc+=CM_PX*.2; afterQ=false;
+    if (afterQ){ if (n.t==='space') continue; // after the red Q: always 0.2 cm, then the first word (after a bullet • 0.25 cm)
+      kids.push({w:CM_PX*afterQ,a:0,d:0,draw(){}}); acc+=CM_PX*afterQ; afterQ=false;
       if (n.t==='txt' && n.plain && /^\s/.test(n.s)) n={...n, s:n.s.replace(/^\s+/,'')};
       else if (n.t==='row' && n.c && n.c[0] && n.c[0].t==='txt' && n.c[0].plain) n={...n, c:[{...n.c[0], s:n.c[0].s.replace(/^\s+/,'')}, ...n.c.slice(1)]}; }
-    if (n.t==='qmark') afterQ=true;
+    if (n.t==='qmark') afterQ=.2;
+    else if (!kids.length && n.t==='txt' && /^[▪•–]$/.test(n.s)) afterQ=.25; // list marker at the line start: ▪ • – (Zaher 2026-12-15)
+    else if (n===list[1] && n.t==='txt' && n.s==='.' && list[0].t==='txt' && list[0].k==='num' && (!list[2] || list[2].t==='space')) afterQ=.25; // «١.» numbering at the line start
     if (eqx===null && n.t==='txt' && n.s==='=') eqx=acc;
     if (n.t==='space'){ const w = n.n!=null ? n.n*CM_PX : sz*(.18 + .25*Math.max(0,(n.k||1)-1)); kids.push({w,a:0,d:0,draw(){}}); acc+=w; continue; } // مسافة{n} in cm, else typed spaces
     let node=n;
@@ -2578,6 +2580,19 @@ function insertQ(){
   src.setSelectionRange(Math.max(s,p)+txt.length - (s<p?txt.length:0), Math.max(e,p)+txt.length - (e<p?txt.length:0));
   snap(true); schedule();
 }
+// numbering «ترقيم» (Zaher 2026-12-15): one top-bar button; the marker goes at the start (right) of every selected line (or the current one), replacing any earlier marker
+const LISTMARK=/^(\s*)(?:Q(?![a-zA-Z])|\$Q\$|[▪•–]|[٠-٩0-9]+\.(?=\s|$))\s*/;
+function setList(kind){
+  const v=src.value, s=src.selectionStart, e=src.selectionEnd, a=v.lastIndexOf('\n', s-1)+1;
+  let b=v.indexOf('\n', e>s && v[e-1]==='\n' ? e-1 : e); if (b<0) b=v.length;
+  const lines=v.slice(a,b).split('\n'); let k=0;
+  const out=lines.map(l=>{ if (!l.trim()) return l; const body=l.replace(LISTMARK,'$1').replace(/^\s+/,''); k++;
+    const m = kind==='q' ? 'Q' : kind==='num' ? toAr(String(k))+'.' : kind==='sq' ? '▪' : kind==='dash' ? '–' : '';
+    return m ? m+' '+body : body; }).join('\n');
+  src.focus(); src.setRangeText(out, a, b, 'select');
+  if (s===e && lines.length===1){ const q=Math.max(a, s+out.length-lines[0].length); src.setSelectionRange(q,q); }
+  snap(true); schedule();
+}
 function insert(tpl){
   if (tpl==='Q') return insertQ();
   const s=src.selectionStart, e=src.selectionEnd, sel=src.value.slice(s,e);
@@ -3365,6 +3380,20 @@ document.querySelectorAll('#align button').forEach(b=>b.addEventListener('click'
   seg.addEventListener('click', ()=>{ seg.hidden=true; setTimeout(sync); });
   document.addEventListener('click', e=>{ if (!aw.contains(e.target)) seg.hidden=true; });
   new MutationObserver(sync).observe(seg, {subtree:true, attributes:true, attributeFilter:['aria-pressed']}); sync();
+  { // «ترقيم» (Zaher 2026-12-15): Q red, ١. ٢. ٣., ▪ squares, – dashes, none — on the selected lines
+    const lw=document.createElement('span'); lw.className='alwrap lswrap';
+    const lb=document.createElement('button'); lb.type='button'; lb.className='ib'; lb.id='numBtn'; lb.dataset.tip='ترقيم الأسطر'; lb.setAttribute('aria-label','ترقيم'); lb.setAttribute('aria-haspopup','true');
+    lb.innerHTML='<svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><rect x="14" y="1" width="3" height="3" fill="currentColor"/><rect x="14" y="10" width="3" height="3" fill="currentColor"/><path d="M1 2.5H11M1 11.5H11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    const lp=document.createElement('div'); lp.className='seg alpop lspop'; lp.id='numPop'; lp.hidden=true;
+    [['q','<b style="color:#ff0000;font:950 15px \'UULA Sans\',sans-serif">Q</b>','Q الحمراء'],['num','<span style="font:600 14px \'UULA Sans\',sans-serif">١.</span>','أرقام ١. ٢. ٣.'],['sq','<span style="font-size:13px">▪</span>','مربعات ▪'],['dash','<span style="font:600 15px \'UULA Sans\',sans-serif">–</span>','شرطات –'],['none','<span style="font-size:12px">✕</span>','بلا ترقيم']].forEach(([k,h,t])=>{
+      const x=document.createElement('button'); x.type='button'; x.dataset.list=k; x.innerHTML=h; x.title=t; x.setAttribute('aria-label',t);
+      x.addEventListener('mousedown', e=>e.preventDefault()); // keep the selection in the writing box
+      x.addEventListener('click', ()=>{ lp.hidden=true; setList(k); }); lp.append(x); });
+    lb.addEventListener('mousedown', e=>e.preventDefault());
+    lb.addEventListener('click', e=>{ e.stopPropagation(); lp.hidden=!lp.hidden; });
+    document.addEventListener('click', e=>{ if (!lw.contains(e.target)) lp.hidden=true; });
+    lw.append(lb, lp); aw.after(lw);
+  }
   const ai=head.querySelector('.airow'); ai.classList.add('ibg'); ai.after(fmt); set.remove();
   const ocr=$('ocrBtn'); if (ocr) ocr.dataset.tip=ocr.title;
 })();
