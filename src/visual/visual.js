@@ -701,3 +701,10 @@
   setInterval(() => { const bad = src.classList.contains('bad') && !!src.value.trim(); if (!bad){ t0 = 0; document.body.classList.remove('vis-bad'); return; }
     if (!t0) t0 = Date.now(); if (Date.now() - t0 > 2500) document.body.classList.add('vis-bad'); }, 400);
   document.getElementById('err').addEventListener('click', e => { if (e.target.closest('button')) document.body.classList.add('vis-bad'); }, true); })();
+// top bar ends (Zaher 2026-12-15): undo/redo at the far left, «ترقيم» at the far right. Each sits in its own .iconbar so the bar's button sizes still apply
+(function(){ const bar = document.querySelector('.symhead.tbar'), u = document.getElementById('undoBtn'), nb = document.getElementById('numBtn'); if (!bar || !u) return;
+  const edge = (cls, g) => { const w = document.createElement('span'); w.className = 'iconbar ' + cls; w.append(g); bar.append(w); return w; };
+  const ug = u.closest('.ibg'); if (ug) edge('vundo', ug);
+  const lw = nb && nb.closest('.lswrap'), aw = document.querySelector('.symhead.tbar .alwrap:not(.lswrap)');
+  if (lw){ const g = document.createElement('span'); g.className = 'ibg'; g.append(lw); if (aw) g.append(aw); edge('vnum', g); } })();
+// order from the right (Zaher 2026-12-15, his picture): ترقيم، المحاذاة | اللون 12 B Aa 1↕، نسخ قص لصق مسح | السجل ⇄أب | الخلفية الإطار | ↷ ↶

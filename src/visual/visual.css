@@ -323,3 +323,14 @@ body.vis-lay #ocrStatus{position:absolute!important;top:calc(100% + 8px);left:50
 body.vis-lay #ocrStatus:empty{display:none!important}
 
 #visBlk .vbsv{min-width:34px;text-align:center;font-size:11px}
+/* top bar ends (Zaher 2026-12-15): «ترقيم» far right, undo/redo far left */
+body.vis-lay .symhead.tbar>.iconbar.vnum{order:0;flex:0 0 auto;padding-inline-end:3px}
+body.vis-lay .symhead.tbar>.iconbar.vundo{order:9;flex:0 0 auto;padding-inline-start:5px;border-inline-start:1px solid var(--line)}
+body.vis-lay .symhead.tbar>.iconbar.vnum>.ibg,body.vis-lay .symhead.tbar>.iconbar.vundo>.ibg{flex:0 0 auto}
+body.vis-lay .symhead.tbar>.iconbar.vnum>.ibg>*,body.vis-lay .symhead.tbar>.iconbar.vundo>.ibg>*{width:26px!important;flex:0 0 26px!important}
+body.vis-lay .symhead.tbar>.iconbar.vnum .lswrap{overflow:visible!important}
+body.vis-lay .symhead.tbar>.iconbar.vnum .lspop{inset-inline-end:auto;inset-inline-start:0}
+body.vis-lay .symhead.tbar>.fmtg{order:2!important;margin-inline-end:3px!important}
+body.vis-lay .symhead.tbar>.iconbar:not(.vnum):not(.vundo){order:3}
+body.vis-lay .symhead.tbar>.iconbar:not(.vnum):not(.vundo)>.ibg:has(#copySrc){order:0}
+body.vis-lay .symhead.tbar>.iconbar.vnum .alwrap #alignBtn{width:26px!important;height:28px!important;padding:0!important}

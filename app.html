@@ -328,6 +328,17 @@ body.vis-lay #ocrStatus{position:absolute!important;top:calc(100% + 8px);left:50
 body.vis-lay #ocrStatus:empty{display:none!important}
 
 #visBlk .vbsv{min-width:34px;text-align:center;font-size:11px}
+/* top bar ends (Zaher 2026-12-15): «ترقيم» far right, undo/redo far left */
+body.vis-lay .symhead.tbar>.iconbar.vnum{order:0;flex:0 0 auto;padding-inline-end:3px}
+body.vis-lay .symhead.tbar>.iconbar.vundo{order:9;flex:0 0 auto;padding-inline-start:5px;border-inline-start:1px solid var(--line)}
+body.vis-lay .symhead.tbar>.iconbar.vnum>.ibg,body.vis-lay .symhead.tbar>.iconbar.vundo>.ibg{flex:0 0 auto}
+body.vis-lay .symhead.tbar>.iconbar.vnum>.ibg>*,body.vis-lay .symhead.tbar>.iconbar.vundo>.ibg>*{width:26px!important;flex:0 0 26px!important}
+body.vis-lay .symhead.tbar>.iconbar.vnum .lswrap{overflow:visible!important}
+body.vis-lay .symhead.tbar>.iconbar.vnum .lspop{inset-inline-end:auto;inset-inline-start:0}
+body.vis-lay .symhead.tbar>.fmtg{order:2!important;margin-inline-end:3px!important}
+body.vis-lay .symhead.tbar>.iconbar:not(.vnum):not(.vundo){order:3}
+body.vis-lay .symhead.tbar>.iconbar:not(.vnum):not(.vundo)>.ibg:has(#copySrc){order:0}
+body.vis-lay .symhead.tbar>.iconbar.vnum .alwrap #alignBtn{width:26px!important;height:28px!important;padding:0!important}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3385,7 +3396,7 @@ document.querySelectorAll('#align button').forEach(b=>b.addEventListener('click'
     const lb=document.createElement('button'); lb.type='button'; lb.className='ib'; lb.id='numBtn'; lb.dataset.tip='ترقيم الأسطر'; lb.setAttribute('aria-label','ترقيم'); lb.setAttribute('aria-haspopup','true');
     lb.innerHTML='<svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><rect x="14" y="1" width="3" height="3" fill="currentColor"/><rect x="14" y="10" width="3" height="3" fill="currentColor"/><path d="M1 2.5H11M1 11.5H11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
     const lp=document.createElement('div'); lp.className='seg alpop lspop'; lp.id='numPop'; lp.hidden=true;
-    [['q','<b style="color:#ff0000;font:950 15px \'UULA Sans\',sans-serif">Q</b>','Q الحمراء'],['num','<span style="font:600 14px \'UULA Sans\',sans-serif">١.</span>','أرقام ١. ٢. ٣.'],['sq','<span style="font-size:13px">▪</span>','مربعات ▪'],['dash','<span style="font:600 15px \'UULA Sans\',sans-serif">–</span>','شرطات –'],['none','<span style="font-size:12px">✕</span>','بلا ترقيم']].forEach(([k,h,t])=>{
+    [['q','<b style="color:#ff0000;font:950 15px \'UULA Sans\',sans-serif">Q</b>','Q الحمراء'],['num','<span style="font:600 14px \'UULA Sans\',sans-serif">١.</span>','أرقام ١. ٢. ٣.'],['sq','<span style="font-size:20px;line-height:1">▪</span>','مربعات ▪'],['dash','<span style="font:800 18px \'UULA Sans\',sans-serif">–</span>','شرطات –'],['none','<span style="font-size:12px">✕</span>','بلا ترقيم']].forEach(([k,h,t])=>{
       const x=document.createElement('button'); x.type='button'; x.dataset.list=k; x.innerHTML=h; x.title=t; x.setAttribute('aria-label',t);
       x.addEventListener('mousedown', e=>e.preventDefault()); // keep the selection in the writing box
       x.addEventListener('click', ()=>{ lp.hidden=true; setList(k); }); lp.append(x); });
@@ -6130,4 +6141,11 @@ window.__aeqGrid = (function(){
   setInterval(() => { const bad = src.classList.contains('bad') && !!src.value.trim(); if (!bad){ t0 = 0; document.body.classList.remove('vis-bad'); return; }
     if (!t0) t0 = Date.now(); if (Date.now() - t0 > 2500) document.body.classList.add('vis-bad'); }, 400);
   document.getElementById('err').addEventListener('click', e => { if (e.target.closest('button')) document.body.classList.add('vis-bad'); }, true); })();
+// top bar ends (Zaher 2026-12-15): undo/redo at the far left, «ترقيم» at the far right. Each sits in its own .iconbar so the bar's button sizes still apply
+(function(){ const bar = document.querySelector('.symhead.tbar'), u = document.getElementById('undoBtn'), nb = document.getElementById('numBtn'); if (!bar || !u) return;
+  const edge = (cls, g) => { const w = document.createElement('span'); w.className = 'iconbar ' + cls; w.append(g); bar.append(w); return w; };
+  const ug = u.closest('.ibg'); if (ug) edge('vundo', ug);
+  const lw = nb && nb.closest('.lswrap'), aw = document.querySelector('.symhead.tbar .alwrap:not(.lswrap)');
+  if (lw){ const g = document.createElement('span'); g.className = 'ibg'; g.append(lw); if (aw) g.append(aw); edge('vnum', g); } })();
+// order from the right (Zaher 2026-12-15, his picture): ترقيم، المحاذاة | اللون 12 B Aa 1↕، نسخ قص لصق مسح | السجل ⇄أب | الخلفية الإطار | ↷ ↶
 </script></body></html>
