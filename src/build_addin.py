@@ -926,6 +926,11 @@ if (window.Office) Office.onReady(info => {
         if (!ch.length && (!q.length || marks || x.el === seq[0].el)){ if (!q.length){ const s = stripNum(c); c = s.code; num = x.bu && x.bu.num || s.num || null; } q.push(c); continue; }
         if (!marks && (!open || x.el !== open.el || x.pic)){ open = { code: c, row: x.row, el: x.el }; ch.push(open); continue; }
         if (open) open.code += (x.el === open.el ? '\n' : ' ') + c; else q.push(c); }
+      // one text box: the question, then one choice per line with no letters (Zaher 2026-12-15) → the lines after the question
+      // (after its last line ending with : or ؟) are the choices, one per row
+      if (!marks && !ch.length && q.length >= 3){ const endQ = c => /[:：؟?]\s*\}*\s*$/.test(c); let k = -1;
+        for (let i = 0; i < q.length - 2; i++) if (endQ(q[i])) k = i;
+        const rest = q.slice(k + 1); if (k >= 0 && rest.length >= 2 && rest.length <= 6 && rest.every(c => c.trim())){ q = q.slice(0, k + 1); rest.forEach(c => ch.push({ code: c, row: 0, el: seq[0].el })); } }
       if (ch.length || q.length){ const per = {}; ch.forEach(c => per[c.row] = (per[c.row] || 0) + 1); const mx = Math.max(0, ...Object.values(per));
         const sameBox = ch.length > 1 && ch.every(c => c.el && c.el === ch[0].el);
         const img = {}; if (qImg) img.q = qImg; ch.slice(0, 6).forEach((c, i) => { if (c.img) img['c' + i] = c.img; });
