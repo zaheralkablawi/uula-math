@@ -3534,23 +3534,23 @@ const TBL = (() => {
         const b = cell(withQ(T.tf[i]), al, inner - pw(p)), h = Math.max(hgt(b, 't' + i), ph(p)), fill = i % 2 ? '#FFFFFF' : '#F1F1F1';
         const sx = T.rtl ? 2*TFL : 0, ax = T.rtl ? TFL : sw, bx = T.rtl ? 0 : sw + TFL; // the statement, أ next to it, ب at the far end
         cellBox(sx, y, sw, h, fill); cellBox(ax, y, TFL, h, fill); cellBox(bx, y, TFL, h, fill);
-        const n = numOf(T.num); if (!isQ) num(n == null ? '' : (n + i) + '.', sx, sw, y, h, TFM, b);
-        place(b, sx, sw, y, h, TFM + IND); putPic(p, sx, sw, y, h, TFM, String(T.tf[i]||'').trim() ? null : TFM + IND);
+        const n = numOf(T.num), th = p && String(T.tf[i]||'').trim() ? b.H : h; if (!isQ) num(n == null ? '' : (n + i) + '.', sx, sw, y, th, TFM, b);
+        place(b, sx, sw, y, th, TFM + IND); putPic(p, sx, sw, y, h, TFM, String(T.tf[i]||'').trim() ? null : TFM + IND);
         o.texts.push({ t: L[0], x: ax + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' }, { t: L[1], x: bx + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' });
         o.hits.push({ key: i, x: 0, y, w: TW, h, over: b.W - 2*b.pad > sw - 2*TFM - IND - pw(p) }); o.rows.push({ key: 't' + i, y, h });
         y += h; }
     } else {
       const nc = T.lay === 'row' ? T.n : T.lay === 'grid' ? 2 : 1, nr = Math.ceil(T.n / nc), cw = TW / nc;
       const IND = indOf(String(T.num||'').trim() ? String(T.num).trim() + '.' : ''); const qp = pic('q', TW - 2*CM - IND, !!String(T.q||'').trim()), q = cell(withQ(T.q), al, TW - 2*CM - IND - pw(qp)), qh = Math.max(hgt(q, 'q'), ph(qp)); o.rows.push({ key: 'q', y: 0, h: qh });
-      cellBox(0, 0, TW, qh, QFILL); const nn = String(T.num||'').trim(); num(nn && !isQ ? nn + '.' : '', 0, TW, 0, qh, CM, q); place(q, 0, TW, 0, qh, CM + IND); putPic(qp, 0, TW, 0, qh, CM, String(T.q||'').trim() ? null : CM + IND);
+      cellBox(0, 0, TW, qh, QFILL); const nn = String(T.num||'').trim(); const qth = qp && String(T.q||'').trim() ? q.H : qh; /* beside a picture the writing stands at the top of the cell (Zaher 2026-12-15) */ num(nn && !isQ ? nn + '.' : '', 0, TW, 0, qth, CM, q); place(q, 0, TW, 0, qth, CM + IND); putPic(qp, 0, TW, 0, qh, CM, String(T.q||'').trim() ? null : CM + IND);
       o.hits.push({ key: 'q', x: 0, y: 0, w: TW, h: qh, over: q.W - 2*q.pad > TW - 2*CM - IND - pw(qp) }); y = qh;
       for (let r = 0; r < nr; r++){
         const row = [], pics = []; for (let c = 0; c < nc; c++){ const i = r*nc + c, p = i < T.n ? pic('c' + i, cw - 2*CM - CIND, !!String(T.ch[i]||'').trim()) : null; pics.push(p); row.push(i < T.n ? cell(T.ch[i], al, cw - 2*CM - CIND - pw(p)) : null); }
         const h = Math.max(...row.map((b, c) => b ? Math.max(hgt(b, 'r' + r), ph(pics[c])) : ROWH)); o.rows.push({ key: 'r' + r, y, h }); const fill = r % 2 ? '#F1F1F1' : '#FFFFFF';
-        row.forEach((b, c) => { const x = T.rtl ? TW - (c+1)*cw : c*cw; cellBox(x, y, cw, h, fill); if (!b) return; const i = r*nc + c;
-          o.circles.push({ cx: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + h/2 });
-          o.texts.push({ t: (T.ar ? LET.ar : LET.en)[i], x: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + h/2, f: 'let8', anchor: 'middle' });
-          place(b, x, cw, y, h, CM + CIND); putPic(pics[c], x, cw, y, h, CM, String(T.ch[i]||'').trim() ? null : CM + CIND); o.hits.push({ key: i, x, y, w: cw, h, over: b.W - 2*b.pad > cw - 2*CM - CIND - pw(pics[c]) }); });
+        row.forEach((b, c) => { const x = T.rtl ? TW - (c+1)*cw : c*cw; cellBox(x, y, cw, h, fill); if (!b) return; const i = r*nc + c, th = pics[c] && String(T.ch[i]||'').trim() ? b.H : h; // beside a picture: the writing and its letter at the top
+          o.circles.push({ cx: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + th/2 });
+          o.texts.push({ t: (T.ar ? LET.ar : LET.en)[i], x: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + th/2, f: 'let8', anchor: 'middle' });
+          place(b, x, cw, y, th, CM + CIND); putPic(pics[c], x, cw, y, h, CM, String(T.ch[i]||'').trim() ? null : CM + CIND); o.hits.push({ key: i, x, y, w: cw, h, over: b.W - 2*b.pad > cw - 2*CM - CIND - pw(pics[c]) }); });
         y += h; }
     }
     o.W = TW; o.H = y; return o;

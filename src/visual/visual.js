@@ -585,8 +585,20 @@
     if (d && d.kind === 'mcq' && d.lay !== 'row' && !String(d.q || '').trim() && !(d.ch || []).some(c => String(c || '').trim()) && !Object.keys(d.img || {}).length){ const b = document.querySelector('.tblbar [data-lay="row"]'); if (b) b.click(); } }, 300); });
   // the pane keeps one fixed arrangement whatever its width (Zaher 2026-12-14): the page is laid out 530px wide,
   // centred when the pane is wider and scaled down (zoom) when it is narrower, so rows never reflow
-  const FIXW = 530; function fixWidth(){ const w = document.querySelector('.wrap'); if (!w) return;
-    const vw = document.documentElement.clientWidth; w.style.width = FIXW + 'px'; w.style.maxWidth = 'none'; w.style.margin = '0 auto'; w.style.zoom = vw < FIXW ? (vw / FIXW).toFixed(4) : ''; }
+  // no fixed width any more (Zaher 2026-12-15): the tool fills the pane, no zoom; but no button may move to another row, so the tools
+  // and symbols keep a fixed number per row (11 and 13, as at 530px) and every row of buttons stays one line
+  // only the top button row is shrunk (zoom) when the pane is narrower than it needs (480px), so its buttons never squeeze or wrap
+  function fixWidth(){ const w = document.querySelector('.wrap'); if (!w) return; w.style.width = ''; w.style.maxWidth = 'none'; w.style.margin = ''; w.style.zoom = '';
+    document.querySelectorAll('.symhead.tbar, .tblbar').forEach(tb => { const P = tb.closest('section') || tb.parentElement; if (!P || !tb.offsetParent) return; const cs = getComputedStyle(P); // the panel's own width (the bar's box can grow with the bar); the table panel's bar too
+      const av = P.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), z = av < 480 ? (av / 480).toFixed(4) : '';
+      if (tb.style.zoom !== z){ tb.style.zoom = z; tb.style.width = z ? '480px' : ''; tb.style.flex = z ? 'none' : ''; } }); }
+  { const st = document.createElement('style'); st.textContent =
+      'body.vis-lay .p2sec .grp.toolbar{display:grid!important;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px;justify-items:center}'
+    + 'body.vis-lay .p2sec.vis-tools .grp.toolbar{grid-template-columns:repeat(11,minmax(0,1fr))}'
+    + 'body.vis-lay .p2sec .grp.toolbar>*{width:100%!important;min-width:0!important;max-width:30px;flex:none}'
+    + 'body.vis-lay .p2sec.vis-tools .grp.toolbar>*{max-width:36px}'
+    + 'body.vis-lay .p2chips{flex-wrap:nowrap!important;overflow:hidden}body.vis-lay .p2chips>*{flex-shrink:1;min-width:0}';
+    document.head.appendChild(st); }
   { const bar = document.createElement('div'); bar.className = 'visact'; bar.dir = 'rtl';
     const place = () => { const after = document.getElementById('visRC') || document.getElementById('visGrip'); if (!after) return;
       if (after.nextElementSibling !== bar) after.after(bar);
