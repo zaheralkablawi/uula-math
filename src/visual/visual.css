@@ -362,3 +362,6 @@ body.vis-lay .p2sec button.ico.vpop-on{outline:2px solid #1f71de;outline-offset:
 #visPop .vpgo{justify-content:flex-end}
 #visPop .vpgo button{background:#1f71de;color:#fff}
 #visPop .vpgo button:hover{background:#1a60c0;color:#fff}
+/* ↓ optional bring-down arrows in long division (Zaher 2026-12-16) */
+#visGrid .vgdn{min-width:26px;height:24px;border:1px solid var(--line);background:#fff;border-radius:5px;cursor:pointer;font:600 14px system-ui,sans-serif;padding:0 3px;color:#555}
+#visGrid .vgdn.on{background:#1f71de;color:#fff;border-color:#1f71de}

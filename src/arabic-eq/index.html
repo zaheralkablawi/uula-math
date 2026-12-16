@@ -736,7 +736,7 @@ class P {
     if (s.startsWith('تحقق{', this.i)){ this.i+=4; return {t:'qover', c:this.group()}; } // a relation with ؟ over it while checking: تحقق{≥} (gap 35; ≟ still works)
     if (s.startsWith('تمييز{', this.i)){ this.i+=5; const i0=this.i, r=this.raw(); if (this.peek()==='{') return {t:'hilite', col:colorOf(r.trim())||'#FFF200', c:this.group()}; this.i=i0; return {t:'hilite', col:'#FFF200', c:this.group()}; } // a highlighter behind a part: تمييز{٫} yellow, تمييز{أخضر}{…} (gap 41)
     if (s.startsWith('مجموعة{', this.i)){ const m=/^مجموعة\{\s*([\u0621-\u064A\u066E\u06BA])\s*\}/.exec(s.slice(this.i, this.i+14)); // مجموعة{س}: the tailed (set) letter, Raqeem standard 2026-12-16; old سس صص … still work
-      if (m){ this.i+=m[0].length; const g=TAILED[m[1]]; return {t:'txt', s: g ? String.fromCodePoint(g) : LG(m[1]), k:'word'}; } }
+      if (m){ this.i+=m[0].length; const g=TAILED[m[1]]; if (!g && TAILX[m[1]]) return {t:'tailx', ch:m[1]}; return {t:'txt', s: g ? String.fromCodePoint(g) : LG(m[1]), k:'word'}; } }
     for (const [k,t] of CMDS){
       if (s.startsWith(k,this.i)){
         const nx=s[this.i+k.length];
@@ -1266,7 +1266,8 @@ function ldivBox(n, sz){
 // each "-" row is a product (minus sign on its left), each "=" draws a line, the next number is what's left.
 const LDIV_HINT=new Set(['الناتج','المقسوم','المقسوم عليه','المقسوم.عليه']);
 function ldiv2Box(n, sz){
-  const rows=n.rows.slice(); while (rows.length && rows[rows.length-1]==='') rows.pop();
+  let rows=n.rows.slice(); while (rows.length && rows[rows.length-1]==='') rows.pop();
+  const DOWN=rows.some(r=>/^\s*(أسهم\s*)?[إا]نزال\s*$/.test(r)); rows=rows.filter(r=>!/^\s*(أسهم\s*)?[إا]نزال\s*$/.test(r)); // optional bring-down arrows: a line «إنزال» (Raqeem gap 41, Zaher 2026-12-16)
   let ri=1; const nC=[]; while (/^\s*\^/.test(rows[ri]||'')) nC.unshift(rows[ri++].replace(/^\s*\^/,'')); // regrouping over the dividend (Zaher 2026-12-14)
   const qs=rows[0]||'', [ns='', ds='']=(rows[ri]||'').split('&').map(x=>x.trim());
   const cw=cellW(sz), t=lw(sz), lh=(sz*.62+sz*.2)*1.3, gap=sz*.14, small=sz*.55;
@@ -1287,7 +1288,7 @@ function ldiv2Box(n, sz){
     const cs = r && !/^=/.test(r) ? pend : null; if (cs) pend=[];
     if (/^[-−]/.test(r)){ k++; const x=r.replace(/^[-−]\s*/,''); steps.push({kind:'sub', b:box(x,false), col:c0+k, ph:HINTW.has(x.trim())||x.includes('\u2800'), cs}); } // ⠀ columns written out: the row sits under the whole dividend
     else if (/^=/.test(r)){ steps.push({kind:'rule'}); }
-    else if (r){ const more=body.slice(i+1).some(x=>/^[-−]/.test(x)); steps.push({kind:'res', b:box(r,false), col: more ? c0+k+1 : c0+Math.max(k,0), ph:HINTW.has(r.trim())||r.includes('\u2800'), cs}); }
+    else if (r){ const more=body.slice(i+1).some(x=>/^[-−]/.test(x)); steps.push({kind:'res', raw:r, b:box(r,false), col: more ? c0+k+1 : c0+Math.max(k,0), ph:HINTW.has(r.trim())||r.includes('\u2800'), cs}); }
   });
   const divW=db.w+sz*.35, nW=Math.max(nDig*cw, nb.w), qx0=divW+sz*.12;
   mc.font=fontStr(sz); const mW=mc.measureText('−').width, hasSub=steps.some(s=>s.kind==='sub');
@@ -1307,6 +1308,8 @@ function ldiv2Box(n, sz){
       if (s.kind==='rule'){ const ly=yy+sz*.3; stroke(g,t,()=>{ g.moveTo(xb-sz*.05, ly); g.lineTo(nR+sz*.12+(hasSub?mW*.8:0), ly); }); yy+=sz*.3; continue; } // the digits under a line keep clear of it (Zaher 2026-12-14)
       yy+=lh+hcs(s.cs?s.cs.length:0); const R=s.ph ? nR : nL+(s.col+1)*cw; s.b.draw(g, R-s.b.w, yy); if (s.cs && s.cs.length) drawCarries(g, s.cs, R, yy, Math.max(sz*.95, s.b.a+small*.25), cw, small, t); // a grey «عدد» sits under the whole dividend
       if (s.kind==='sub'){ g.font=fontStr(sz); g.direction='ltr'; g.textAlign='left'; g.fillText('−', Math.max(R, nR)+sz*.1, yy); g.textAlign='start'; } // minus on the right, as in the booklet
+      if (DOWN && s.kind==='res' && !HINTW.has(s.raw.trim()) && steps.indexOf(s)<steps.length-1 && steps.slice(steps.indexOf(s)+1).some(q=>q.kind==='sub')){ // the digit brought down: an arrow from under its digit in the dividend to it
+        const cx=s.ph ? nR-((s.raw.replace(/\s+/g,'').match(/\u2800*$/)||[''])[0].length+.5)*cw : R-cw*.5, y0=under+sz*.06, y1=yy-s.b.a-sz*.06, hw=sz*.12; if (y1-y0>sz*.3){ g.save(); const ar=g.fillStyle; stroke(g,t*.8,()=>{ g.moveTo(cx,y0); g.lineTo(cx,y1); }); g.beginPath(); g.moveTo(cx,y1+sz*.02); g.lineTo(cx-hw,y1-hw*1.6); g.lineTo(cx+hw,y1-hw*1.6); g.closePath(); g.fillStyle=ar; g.fill(); g.restore(); } }
     }
   }};
 }
@@ -1819,6 +1822,15 @@ function hatBox(n, sz){ // small hat ^ over a letter (ص̂ estimated value)
   return { w:b.w, a:b.a+gap+h+t, d:b.d, draw(g,x,y){ b.draw(g,x,y); const cx=x+b.w/2, base=y-b.a-gap;
     stroke(g,t,()=>{ g.moveTo(cx-hw/2, base); g.lineTo(cx, base-h); g.lineTo(cx+hw/2, base); }); } };
 }
+// tailed م and ك (no glyph in any font, Zaher 2026-12-16): the letter's initial form joined to the tail of the tailed dotless noon (U+1EE5D)
+const TAILX={'م':'\uFEE3','ك':'\uFEDB'};
+function tailxBox(n, sz){
+  mc.font=fontStr(sz); const T='\u{1EE5D}', ini=TAILX[n.ch], wT=mc.measureText(T).width, keep=wT*.64, wi=mc.measureText(ini).width, ov=sz*.02, w=keep+wi-ov;
+  const m=mc.measureText(T+ini), a=Math.max(m.actualBoundingBoxAscent||sz*.6, sz*.5), d=Math.max(m.actualBoundingBoxDescent||sz*.2, sz*.15);
+  return { w, a, d, draw(g,x,y){ g.save(); g.font=fontStr(sz); g.direction='ltr'; g.textAlign='left';
+    g.save(); g.beginPath(); g.rect(x-sz, y-sz*2, keep+sz, sz*4); g.clip(); g.fillText(T, x, y); g.restore();
+    g.fillText(ini, x+keep-ov, y); g.restore(); } };
+}
 function qoverBox(n, sz){ // ≥ with a small ؟ over it
   const b=rowBox(n.c, sz), q=txtBox({t:'txt',s:'؟',k:'word',plain:true}, sz*.55), gap=sz*.04;
   return { w:Math.max(b.w,q.w), a:b.a+gap+q.a+q.d, d:b.d, draw(g,x,y){ const W=Math.max(b.w,q.w); b.draw(g,x+(W-b.w)/2,y); q.draw(g,x+(W-q.w)/2, y-b.a-gap-q.d); } };
@@ -2010,6 +2022,7 @@ function box0(n, sz){
     case 'prime': return primeBox(n, sz);
     case 'angle': return angleBox(n, sz);
     case 'hat': return hatBox(n, sz);
+    case 'tailx': return tailxBox(n, sz);
     case 'qover': return qoverBox(n, sz);
     case 'tally': return tallyBox(n, sz);
     case 'hilite': return hiliteBox(n, sz);

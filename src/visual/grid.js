@@ -21,8 +21,9 @@ window.__aeqGrid = (function(){
   const isHint = t => /^(عدد|الناتج|المقسوم|المقسوم\.عليه)$/.test(t.trim()) || !t.trim();
   const blank = n => Array.from({length: n}, () => ({c: '', s: false}));
   function fromCode(kind, body){
-    const lines = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n|[;؛]/).map(x => x.trim());
-    const g = {kind, n: 3, carry: blank(0), carries: null, top: [], bot: [], q: [], num: [], numCs: [], div: ''};
+    let lines = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n|[;؛]/).map(x => x.trim());
+    const DN = /^(أسهم\s*)?[إا]نزال$/, down = lines.some(l => DN.test(l)); lines = lines.filter(l => !DN.test(l)); // optional bring-down arrows (Zaher 2026-12-16)
+    const g = {down, kind, n: 3, carry: blank(0), carries: null, top: [], bot: [], q: [], num: [], numCs: [], div: ''};
     const row = t => isHint(t) ? [] : cellsOf(t);
     const opOf = l => /^[−\-+×÷*]/.test(l) ? l[0].replace('-', '−').replace('*', '×') : '';
     const strip = l => l.replace(/^[−\-+×÷*]\s*/, '');
@@ -72,6 +73,7 @@ window.__aeqGrid = (function(){
     if (g.kind === 'div'){ const full = r => { const t = rowCode(r, true); return t.includes(BL) ? t : BL + t; }; // ⠀ marks a row written column by column
       L.push(full(g.q)); pushCs(L, g.numCs); L.push(rowCode(g.num, false) + ' & ' + (g.div || ''));
       for (const r of g.bot){ if (r.line) L.push('='); pushCs(L, r.cs); L.push((r.op === '−' ? '−' : '') + full(r.cells)); }
+      if (g.down) L.push('إنزال');
       return '\n' + L.join('\n') + '\n'; }
     const used = g.carries.map(c => c.some(x => x.c)), hi = used.lastIndexOf(true);
     for (let lv = hi; lv >= 0; lv--) L.push('^' + g.carries[lv].map(x => colWrap(x, (!x.c ? BL : x.c.length > 1 ? '{' + x.c + '}' : x.c) + (x.c && x.s ? STK : ''))).join('').replace(/^\u2800+/, '')); // an empty box keeps its column (⠀), also at the end; the highest carry row first
@@ -95,7 +97,7 @@ window.__aeqGrid = (function(){
     const g = G, n = g.n; el.innerHTML = '';
     const head = document.createElement('div'); head.className = 'vgh';
     head.innerHTML = '<span class="vgb" title="' + TIP.cols + '"><button data-a="c-" title="− حذف العمود الأيسر">−</button><button data-a="c+" title="＋ عمود جديد يسارًا">＋</button></span>'
-      + '<button class="vgst" data-a="st" title="شطب المربع المحدد (أو /)"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true"><rect x="5" y="4" width="12" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.4"/><path d="M5 15L17 4" fill="none" stroke="#fe00fe" stroke-width="1.6" stroke-linecap="round"/></svg></button><span class="vgcl" title="لون المربع المحدد · اسحب على عدة مربعات أو ⇧ نقرة لتلوينها معًا">' + COLS.map(([c, n]) => '<button data-a="col" data-c="' + c + '" title="' + n + '" style="--c:' + c + '"></button>').join('') + '</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+      + '<button class="vgst" data-a="st" title="شطب المربع المحدد (أو /)"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true"><rect x="5" y="4" width="12" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.4"/><path d="M5 15L17 4" fill="none" stroke="#fe00fe" stroke-width="1.6" stroke-linecap="round"/></svg></button><span class="vgcl" title="لون المربع المحدد · اسحب على عدة مربعات أو ⇧ نقرة لتلوينها معًا">' + COLS.map(([c, n]) => '<button data-a="col" data-c="' + c + '" title="' + n + '" style="--c:' + c + '"></button>').join('') + '</span>' + (g.kind === 'div' ? '<button class="vgdn' + (g.down ? ' on' : '') + '" data-a="dn" title="↓ أسهم الإنزال (اختيارية)">↓</button>' : '') + '<button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head);
     const grid = document.createElement('div'); grid.className = 'vgg'; grid.dir = 'ltr';
     el.append(rowsCtl(grid));
@@ -185,6 +187,7 @@ window.__aeqGrid = (function(){
   ['dragstart', 'dragover', 'drop'].forEach(t => el.addEventListener(t, e => { if (e.target.closest && e.target.closest('input.vgc')){ e.preventDefault(); e.stopPropagation(); } }, true)); // dragging only selects boxes: a digit is never dragged into another box (Zaher 2026-12-14)
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const g = G, a = b.dataset.a;
     if (a === 'x'){ onClose && onClose(); return; }
+    if (a === 'dn'){ g.down = !g.down; b.classList.toggle('on', g.down); commit(); return; } // ↓ bring-down arrows on/off
     if (g.kind === 'ladder'){ if (a === 'r+') g.rows.push(['', '']); if (a === 'r-' && g.rows.length > 1) g.rows.pop(); renderLadder(lastK); commit(); return; }
     if (g.kind === 'graph'){ const t = b.dataset.gi; if (t == null) return; if (t === '+'){ g.items.push({t: 'fn', v: ''}); renderGraph('it' + (g.items.length - 1)); }
       else { g.items.splice(+t.slice(1), 1); if (!g.items.length) g.items.push({t: 'fn', v: ''}); renderGraph(); } commit(); return; }
