@@ -568,9 +568,11 @@
   // one mark tool, one arrow-with-writing tool, one brace tool (Zaher 2026-12-14): the kind and the place are buttons under the box
   const BKS = [['دائرية', 'قوس عادي', '( )'], ['مربعة', 'قوس مربع', '[ ]'], ['مجموعة', 'قوس مجموعة', '{ }'], ['مطلق', 'قيمة مطلقة', '| |'], ['معيار', 'معيار', '‖ ‖'], ['زاوية', 'قوس زاوية', '⟨ ⟩'], ['أرضية', 'أرضية', '⌊ ⌋'], ['سقف', 'سقف', '⌈ ⌉'], ['بلا', 'بلا قوس', '∅']];
   const FAM = [
-    {k: 'mark', rows: [['النوع', [['bar', 'خط', '―'], ['line', 'مستقيم', '↔'], ['vl', 'سهم ←', '←'], ['vr', 'سهم →', '→'], ['arc', 'قوس', '⌒'], ['ang', 'زاوية', '^'], ['tri', 'مثلث', '△']]], ['المكان', [['up', 'فوق', '↑ فوق'], ['dn', 'تحت', '↓ تحت']]]],
+    // قطعة.مستقيمة and شعاع draw like خط and متجه but say another meaning: they are kinds of their own, so a switch of
+    // place or kind never turns a segment into an overline or a ray into a vector without it showing (Raqeem 0.4.0)
+    {k: 'mark', rows: [['النوع', [['bar', 'خط (متممة، وسط)', '―'], ['seg', 'قطعة مستقيمة', '├┤'], ['ray', 'شعاع', '•→'], ['line', 'مستقيم', '↔'], ['vl', 'متجه ←', '←'], ['vr', 'متجه →', '→'], ['arc', 'قوس', '⌒'], ['ang', 'زاوية', '^'], ['tri', 'مثلث', '△']]], ['المكان', [['up', 'فوق', '↑ فوق'], ['dn', 'تحت', '↓ تحت']]]],
       names: {'bar,up': 'خط', 'bar,dn': 'تسطير', 'line,up': 'مستقيم', 'line,dn': 'مستقيم.تحت', 'vl,up': 'متجه', 'vl,dn': 'متجه.تحت', 'vr,up': 'متجه.يمين', 'vr,dn': 'متجه.يمين.تحت',
-        'arc,up': 'قوس', 'arc,dn': 'قوس.تحت', 'ang,up': 'زاوية', 'ang,dn': 'زاوية.تحت', 'tri,up': 'مثلث', 'tri,dn': 'مثلث.تحت'}, alias: {'قطعة.مستقيمة': 'bar,up', 'شعاع': 'vl,up'}},
+        'arc,up': 'قوس', 'arc,dn': 'قوس.تحت', 'ang,up': 'زاوية', 'ang,dn': 'زاوية.تحت', 'tri,up': 'مثلث', 'tri,dn': 'مثلث.تحت', 'seg,up': 'قطعة.مستقيمة', 'ray,up': 'شعاع'}},
     {k: 'xarr', rows: [['السهم', [['l', 'لليسار', '←'], ['r', 'لليمين', '→']]], ['الكتابة', [['up', 'فوق السهم', '↑ فوق'], ['dn', 'تحت السهم', '↓ تحت']]]],
       names: {'l,up': 'سهم', 'l,dn': 'سهم.تحت', 'r,up': 'سهم.يمين', 'r,dn': 'سهم.يمين.تحت'}},
     {k: 'brace', rows: [['الحاصرة', [['t', 'فوق', '↑ فوق'], ['b', 'تحت', '↓ تحت'], ['r', 'يمين', '→ يمين'], ['l', 'يسار', '← يسار']]]],
@@ -591,7 +593,8 @@
   const vb = document.createElement('span'); vb.className = 'vrcv'; rc.appendChild(vb); let vbKey = '';
   function vbSync(V0){ vb.hidden = !V0; if (!V0) return; const cur = V0.f.of[V0.name];
     if (vbKey !== V0.f.k){ vbKey = V0.f.k; vb.innerHTML = V0.f.rows.map((r, i) => '<span class="vrcg"><b>' + r[0] + '</b>' + r[1].map(([k, t, l]) => '<button data-vi="' + i + '" data-vk="' + k + '" title="' + t + '">' + l + '</button>').join('') + '</span>').join(''); }
-    vb.querySelectorAll('button').forEach(b => b.classList.toggle('on', cur[+b.dataset.vi] === b.dataset.vk)); }
+    vb.querySelectorAll('button').forEach(b => { b.classList.toggle('on', cur[+b.dataset.vi] === b.dataset.vk);
+      const key = cur.slice(); key[+b.dataset.vi] = b.dataset.vk; b.disabled = !V0.f.names[key.join(',')]; }); } // no such form (a segment under): not offered
   vb.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const p = src.selectionStart, q = src.selectionEnd, V0 = varAt(src.value, p); if (!V0) return;
     const key = V0.f.of[V0.name].slice(); key[+b.dataset.vi] = b.dataset.vk; const nm = V0.f.names[key.join(',')]; if (!nm || nm === V0.name) return; const d = nm.length - V0.name.length;
     src.focus(); src.setRangeText(nm, V0.s, V0.s + V0.name.length, 'preserve'); src.setSelectionRange(p + d, q + d); src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });

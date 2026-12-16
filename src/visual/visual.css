@@ -81,6 +81,7 @@ body.vis-lay #status:empty{display:none}
 #visRC .vrcv[hidden]{display:none}
 #visRC .vrcv button{width:auto;min-width:24px;white-space:nowrap;padding:0 6px;font-size:12px}
 #visRC .vrcv button.on{background:#1f71de;color:#fff;border-color:#1f71de}
+#visRC .vrcv button:disabled{opacity:.35;cursor:default}
 #visRC .vrck button{width:auto;padding:0 6px;font-size:12px}
 #visRC .vrck button.on{background:#1f71de;color:#fff;border-color:#1f71de}
 #visRC .vrcst button{width:auto;padding:0 6px;font-size:12px}
@@ -195,6 +196,7 @@ body.vis-lay .vsel-l{direction:ltr}
 /* option buttons under the box: the whole word shows (Zaher 2026-12-14) */
 #visRC button{height:auto;min-height:22px;line-height:1.5;padding-top:1px;padding-bottom:2px;box-sizing:border-box;overflow:visible}
 #visRC .vrcv button,#visRC .vrck button{padding:2px 7px 3px;line-height:1.5;font-size:12px}
+#visRC .vrcv button{padding:2px 5px 3px}
 /* regrouping over any row (Zaher 2026-12-14) */
 #visGrid .vglc{display:inline-flex;gap:2px;align-items:center;justify-self:end}
 #visGrid .vgcs{width:18px;height:22px;border:1px dashed #8fb0d8;border-radius:3px;background:#dce8f7;color:#2e5f80;cursor:pointer;padding:0;font-size:12px!important;line-height:1}
