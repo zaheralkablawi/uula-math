@@ -20,7 +20,7 @@ const INTENDED = {
   // فن with مجموعة{ش}: was drawn as one more circle (and with three sets besides it, the third was dropped,
   // or shading failed); now it is the universal set (a rectangle).
   'venn-universal-set': (src, got, old) => {
-    if (!/فن/.test(src) || !/مجموعة\{\s*ش\s*\}/.test(src)) return false;
+    if (!/فن/.test(src) || !/مجموعة\{\s*ش\s*\}|(?<!\p{L})شش(?!\p{L})/u.test(src)) return false;
     const now = venns(JSON.parse(got));
     if (!now.length || !now.every(v => v.U && v.U.length)) return false;
     if (old === null) return true; // de87e05 failed on this source (shading of مجموعة{ع} with three «sets»)

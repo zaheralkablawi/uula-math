@@ -7,10 +7,11 @@ import { HINTW, SET_NAMES, toLatinDigits } from '../symbols.js';
 
 // Set names inside block bodies (Venn, arrow diagrams). Every spelling of a tailed set letter becomes the bare letter,
 // which nameLab draws tailed again: the Mazeri glyphs of old pictures (U+E072–E075), the tailed Unicode letters,
-// and مجموعة{X} (Raqeem 2026-12-16). Before 0.2.0 مجموعة{ش} was not seen as the universal set and became a
-// third circle. Letters with no short tailed name (ن ل م ك …) keep مجموعة{X}, which the parser draws tailed.
+// the old doubled letters (شش) and مجموعة{X} (Raqeem 2026-12-16). Before 0.2.0 شش and مجموعة{ش} were not seen as the
+// universal set: each became one more circle. Letters with no short tailed name (ن ل م ك …) keep مجموعة{X}, which the parser draws tailed.
 const setNames = w => w
   .replace(/مجموعة\{\s*([سشصحع])\s*\}/g, '$1')
+  .replace(/(?<!\p{L})([سشصحع])\1(?!\p{L})/gu, '$1') // سس شش … : the old doubled letters
   .replace(/[\uE073\u{1EE4E}]/gu,'س').replace(/[\uE074\u{1EE54}]/gu,'ش').replace(/[\uE075\u{1EE51}]/gu,'ص').replace(/[\uE072\u{1EE47}]/gu,'ح').replace(/\u{1EE4F}/gu,'ع');
 
 const methods = {

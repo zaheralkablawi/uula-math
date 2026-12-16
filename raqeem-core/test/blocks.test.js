@@ -1,0 +1,65 @@
+// Blocks whose body has its own small syntax: graphs (the drawn functions are checked by value), the
+// chart family, the gap-group blocks (ضرب.تبادلي، قائمة.مرتبة، بطاقات.جبر) and helpers.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parse, semantic, tryParse, CODES } from '../src/index.js';
+import { niceStep } from '../src/symbols.js';
+
+const node = src => parse(src)[0][0];
+const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≈ ${b}`);
+
+test('رسم{}: function, x range from the next groups, y range defaulting to it, colour after &', () => {
+  const p = node('رسم{س^٢}{−٣}{٣}'); assert.equal(p.t, 'plot'); close(p.fns[0].f(2), 4);
+  assert.deepEqual([p.x0, p.x1, p.y0, p.y1], [-3, 3, -3, 3]);
+  const q = node('رسم.موجبة.خالية{س & أحمر}'); assert.equal(q.x0, 0); assert.equal(q.nolab, true); assert.notEqual(q.fns[0].color, '#1f71de');
+  assert.equal(tryParse('رسم{؟؟}').error.code, CODES.GRAPH_EXPRESSION);
+});
+
+test('تمثيل.بياني: the older one-line form with & (function & grid & labels & numbers)', () => {
+  const p = node('تمثيل.بياني{س^٢ & شبكة & س & ص & أرقام}');
+  assert.equal(p.grid, true); assert.equal(p.nums, true); assert.equal(p.xl, 'س'); close(p.fns[0].f(3), 9);
+});
+
+test('تمثيل.بياني: inequalities in any form, solved for the edge', () => {
+  const p = node('تمثيل.بياني{ص + س ≥ ٢ ; س < ٣ ; ص > س & أحمر}');
+  const [a, b, c] = p.fns;
+  close(a.f(0), 2); assert.deepEqual(a.ineq, { up: true, strict: false, vert: false });
+  assert.equal(b.ineq.vert, true); assert.equal(b.ineq.strict, true); assert.equal(b.ineq.up, false);
+  close(c.f(5), 5); assert.equal(c.ineq.up, true);
+  const v = node('تمثيل.بياني{٢س ≥ ٦}').fns[0]; assert.equal(v.ineq.vert, true); close(v.f(0), 3); // no ص: a vertical edge
+  for (const bad of ['تمثيل.بياني{ص^٢ ≥ س}', 'تمثيل.بياني{ص^٢ + س ≥ ١}']) assert.equal(tryParse(bad).error.code, CODES.GRAPH_EXPRESSION, bad);
+});
+
+test('تمثيل.بياني: equations linear or quadratic in ص, and vertical lines', () => {
+  const p = node('تمثيل.بياني{٢س − ص = ٤ ; س^٢ + ص^٢ = ٢٥ ; س = ٢}');
+  close(p.fns[0].f(3), 2);
+  const tops = p.fns.slice(1, 3).map(f => f.f(3)).sort((x, y) => x - y); close(tops[0], -4); close(tops[1], 4);
+  assert.ok(Number.isNaN(p.fns[1].f(6)));
+  close(p.fns[3].vline, 2);
+  for (const bad of ['تمثيل.بياني{ص^٣ = س}', 'تمثيل.بياني{٣ = ٣}']) assert.equal(tryParse(bad).error.code, CODES.GRAPH_EXPRESSION, bad);
+});
+
+test('graph errors point at the start of the block body (a known limit: not at the line)', () => {
+  assert.equal(tryParse('تمثيل.بياني{ص = س ; ص^٣ = س}').error.offset, 'تمثيل.بياني{'.length - 1);
+});
+
+test('ضرب.تبادلي, قائمة.مرتبة, بطاقات.جبر', () => {
+  assert.deepEqual(semantic(node('ضرب.تبادلي{(٢س + ٣)(س + ١) ; ٣س ; ٢س}')), { t: 'xmul', g1: ['٢س', '+', '٣'], g2: ['س', '+', '١'], mid: '٣س', out: '٢س' });
+  assert.deepEqual(semantic(node('قائمة.مرتبة{١، ٢، ٣ ; ٢ : الوسيط ; ٠ : لا}')), { t: 'olist', vals: ['١', '٢', '٣'], marks: [{ p: 2, nm: 'الوسيط' }] });
+  assert.deepEqual(node('بطاقات.جبر{٢س^٢ − ٥س + ٣}').loose, { v: 'س', x2: 2, x: -5, c: 3 });
+  assert.deepEqual(node('بطاقات.جبر{س + ٣ ; س + ١}').side, { v: 'س', x2: 0, x: 1, c: 1 });
+  assert.equal(tryParse('ضرب.تبادلي{٢س}').error.code, CODES.BLOCK_CONTENT);
+  assert.equal(node('أضرب.تبادلي{}').t, 'txt'); // only as a whole name
+});
+
+test('number line: line-by-line form, shading, points, divisions; old one- and two-number forms', () => {
+  const n = node('خط.أعداد{−٣ < س < ٤ ; تظليل −١ ≤ س < ٢ ; نقطة : ٣/٤ ; تقسيم : ٤ ; أرقام}');
+  assert.deepEqual([n.lo, n.hi, n.div, n.num], [-3, 4, 4, true]);
+  assert.deepEqual(n.sol[0], { lo: -1, hi: 2, lc: true, hc: false }); close(n.pts[0].v, 0.75);
+  assert.deepEqual([node('خط.أعداد{٣}').lo, node('خط.أعداد{٣}').hi], [-3, 3]);
+  assert.deepEqual([node('خط.أعداد{٢}{−٤}').lo, node('خط.أعداد{٢}{−٤}').hi], [-4, 2]);
+});
+
+test('niceStep: a step that keeps at most 12 ticks, never below the gap', () => {
+  assert.equal(niceStep(10), 1); assert.equal(niceStep(100), 10); assert.equal(niceStep(10, 2), 2); assert.equal(niceStep(1e6), Math.ceil(1e6 / 12));
+});
