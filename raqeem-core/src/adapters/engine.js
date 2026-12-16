@@ -18,8 +18,9 @@ const ENGINE = {
   fn:  s => String.fromCharCode(0xE000 + MATHWORD[s]),
 };
 
-// keys the renderer does not know: cmd (the command name as written) and expr (a plotted formula as written)
-const CORE_ONLY = (k, v) => k === 'cmd' || (k === 'expr' && typeof v.f === 'function');
+// keys the renderer does not know: cmd (the command name as written), role (what that name means) and expr
+// (a plotted formula as written)
+const CORE_ONLY = (k, v) => k === 'cmd' || k === 'role' || (k === 'expr' && typeof v.f === 'function');
 
 /** Map one core node (and its children) to the renderer's encoding. Pure: returns new objects. */
 function toEngine(v) {

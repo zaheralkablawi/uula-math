@@ -1,19 +1,27 @@
 // SPDX-License-Identifier: UNLICENSED
 // Source-to-source conversion. modernize() rewrites legacy spellings to the current ones and keeps
-// everything else byte for byte. It never guesses: names whose meaning changed (AMBIGUOUS) are left.
-import { LEGACY, LEGACY_TOKENS } from './commands.js';
+// everything else byte for byte. It never guesses: names whose meaning changed (AMBIGUOUS) are left unless the
+// caller says the source is old (meaning: 'legacy'), and a rewrite that needs a guess is left with a note.
+import { LEGACY, LEGACY_TOKENS, LEGACY_ROLE, EXPLICIT } from './commands.js';
 import { walk } from './ast.js';
 
 /**
  * @param {string} source
  * @param {Array} ast  parse(source)
- * @returns {{source:string, changes:Array<{offset:number, from:string, to:string}>}}
+ * @param {{meaning?:'current'|'legacy'}} [options]
+ * @returns {{source:string, changes:Array<{offset:number, from:string, to:string}>, notes:Array<{offset:number, name:string, message:string}>}}
  */
-function modernize(source, ast) {
-  const edits = [];
+function modernize(source, ast, { meaning = 'current' } = {}) {
+  const edits = [], notes = [];
   walk(ast, n => {
     if (n.o0 == null) return;
-    if (n.cmd && LEGACY[n.cmd] && source.startsWith(n.cmd, n.o0)) edits.push({ offset: n.o0, from: n.cmd, to: LEGACY[n.cmd] });
+    if (n.cmd === 'عمودي' && source.startsWith(n.cmd, n.o0)) { // addition or subtraction: said by the signs of the rows
+      const to = verticalName(n.rows);
+      if (to) edits.push({ offset: n.o0, from: n.cmd, to });
+      else notes.push({ offset: n.o0, name: n.cmd, message: 'عمودي بلا إشارة واحدة (+ أو −) في صفوفه: تُرك كما هو' });
+    }
+    else if (n.cmd && meaning === 'legacy' && LEGACY_ROLE[n.cmd] && source.startsWith(n.cmd, n.o0)) edits.push({ offset: n.o0, from: n.cmd, to: EXPLICIT[LEGACY_ROLE[n.cmd]] });
+    else if (n.cmd && LEGACY[n.cmd] && source.startsWith(n.cmd, n.o0)) edits.push({ offset: n.o0, from: n.cmd, to: LEGACY[n.cmd] });
     else if (n.t === 'txt') {
       const written = source.slice(n.o0, n.o1);
       if (LEGACY_TOKENS[written]) edits.push({ offset: n.o0, from: written, to: LEGACY_TOKENS[written] });
@@ -29,7 +37,14 @@ function modernize(source, ast) {
     if (e.offset + e.from.length > last) throw new Error('modernize: overlapping edits at ' + e.offset); // a bug, reported, not skipped
     out = out.slice(0, e.offset) + e.to + out.slice(e.offset + e.from.length); last = e.offset; applied.push(e);
   }
-  return { source: out, changes: applied.reverse() };
+  return { source: out, changes: applied.reverse(), notes };
 }
 
-export { modernize };
+// عمودي{…} (old name of both vertical operations): جمع.رأسي when every signed row has +, طرح.رأسي when every one
+// has − (or -), otherwise null (mixed or no sign: the name stays and a note says why).
+function verticalName(rows) {
+  const signs = new Set(String(rows || '').split(/[;؛\n]/).map(r => r.trim()).filter(r => /^[+−-]/.test(r)).map(r => r[0] === '+' ? '+' : '−'));
+  return signs.size !== 1 ? null : signs.has('+') ? 'جمع.رأسي' : 'طرح.رأسي';
+}
+
+export { modernize, verticalName };
