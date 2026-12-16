@@ -1,0 +1,48 @@
+# Raqeem Core: lint, tests and coverage on every push and pull request that touches raqeem-core/.
+# The book corpus (5535 equations) is not in this public repository, so its compatibility test is reported
+# as skipped here; it runs where RAQEEM_CORPUS points at the private fixtures (see raqeem-core/README.md).
+name: raqeem-core
+
+on:
+  push:
+    paths: ['raqeem-core/**', '.github/workflows/raqeem-core.yml']
+  pull_request:
+    paths: ['raqeem-core/**', '.github/workflows/raqeem-core.yml']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: raqeem-core
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: raqeem-core/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: raqeem-core/package-lock.json
+      - run: npm ci
+      # fails below these floors (repository tests only, without the private corpus)
+      - run: npm run coverage:check
