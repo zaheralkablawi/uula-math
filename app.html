@@ -759,7 +759,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
           <tr><td>مخطط سهمي</td><td><code>مخطط.سهمي{</code> ثم <code>النقاط : ١، ٢، ٣، ٥</code> ثم <code>العلاقة : (١، ٣)، (٣، ٥)، (٥، ٣)، (٣، ٣)</code> ثم <code>}</code>. كل زوج سهم من الأول إلى الثاني، والزوج (أ، أ) حلقة، والزوجان المتعاكسان قوسان متقابلان</td></tr>
           <tr><td>مخطط سهمي بين مجموعتين</td><td><code>مخطط.سهمي{</code> ثم <code>س : ٣، ٤، ٥</code> ثم <code>ص : ٠، ١، ٢، ٣</code> ثم <code>العلاقة : (٣، ٠)، (٤، ١)</code> ثم <code>}</code>. الأولى يمينًا والثانية يسارًا، والسهم من الأولى إلى الثانية. للمستطيلات بدل البيضاوي: <code>مخطط.سهمي.مستطيل{…}</code></td></tr>
           <tr><td>مخطط بياني لعلاقة</td><td>في <code>شبكة{…}</code> أضف سطر <code>العلاقة : (١، ٠)، (٢، ٣)، (٣، ٦)</code>: نقطة لكل زوج (س، ص)، وإذا تركت الحدود «عدد» تُضبط الشبكة على النقاط وحدها</td></tr>
-          <tr><td>حرف بذيل</td><td>اكتب الحرف مرتين: <code>سس</code> ، <code>شش</code> ، <code>صص</code> ، <code>حح</code> ، <code>عع</code></td></tr>
+          <tr><td>حرف بذيل</td><td><code>مجموعة{س}</code> ، <code>مجموعة{ص}</code> ، <code>مجموعة{ح}</code> ، <code>مجموعة{ن}</code> … (والقديم <code>سس</code> <code>صص</code> يعمل)</td></tr>
           <tr><td>كلمة تصير رمزًا</td><td>اكتب الكلمة ثم مسافة: باي π ، تقاطع ∩ ، اتحاد ∪ ، زائد + ، ناقص − ، ضرب × ، تقسيم ÷ ، أكبر &gt; ، أصغر &lt; ، ينتمي ∈ ، لا ينتمي ∉ ، يوازي // ، يعامد ⊥ ، درجة ° ، لا نهاية ∞ ، دلتا ∆ ، تربيع ² ، تكعيب ³. لإرجاعها كلمة: زر «أب ↔» أو ⌘Z</td></tr>
           <tr><td>العدد الدوري</td><td><code>٠.خط{٣}</code> ، <code>٠٫١خط{٢٣}</code> : عدد واحد يُقرأ من اليسار، والخط فوق الأرقام المتكررة</td></tr>
           
@@ -1078,6 +1078,8 @@ class P {
     if (s.startsWith('تمثيل.بياني', this.i)){ const m=/^تمثيل\.بياني(\.ربع\.(?:أول|اول))?(?=\{)/.exec(s.slice(this.i, this.i+30)); if (m){ this.i+=m[0].length; return this.graph(!!m[1]); } }
     if (s.startsWith('رسم', this.i)){ const m=/^رسم((?:\.(?:موجبة|محاور|فارغة|فارغ|خالية))*)(?=\{)/.exec(s.slice(this.i, this.i+60)); // رسم.موجبة.محاور.فارغ.خالية …: any mix
       if (m){ this.i+=m[0].length; const md=m[1]; return this.plot({pos:/موجبة/.test(md), grid:!/محاور/.test(md), nums:!/فارغ/.test(md), nolab:/خالية/.test(md)}); } }
+    if (s.startsWith('مجموعة{', this.i)){ const m=/^مجموعة\{\s*([\u0621-\u064A\u066E\u06BA])\s*\}/.exec(s.slice(this.i, this.i+14)); // مجموعة{س}: the tailed (set) letter, Raqeem standard 2026-12-16; old سس صص … still work
+      if (m){ this.i+=m[0].length; const g=TAILED[m[1]]; return {t:'txt', s: g ? String.fromCodePoint(g) : LG(m[1]), k:'word'}; } }
     for (const [k,t] of CMDS){
       if (s.startsWith(k,this.i)){
         const nx=s[this.i+k.length];
@@ -1226,6 +1228,7 @@ const COLORN=Object.fromEntries(Object.entries(COLORNAME).map(([k,v])=>[colKey(k
 const colorOf=t=>COLORNAME[t.trim()]||COLORN[colKey(t)]||null;
 // digits drawn with the Mazeri math digits (and its comma)
 const mathDigits = t => t.replace(/[٠-٩]/g, d=>String.fromCharCode(0xE030+'٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,،٫]/g, String.fromCharCode(0xE02C));
+const TAILED={'س':0xE073,'ش':0xE074,'ص':0xE075,'ح':0xE072,'ع':0x1EE4F,'ن':0x1EE4D,'ل':0x1EE4B,'ں':0x1EE5D,'ٯ':0x1EE5F}; // مجموعة{…}: same glyphs as سس شش صص حح عع, plus ن ل (UULA Sans)
 const MATHWORD={'سس':0x73,'شش':0x74,'صص':0x75,'حح':0x72,'جا':0x65,'جتا':0x66,'ظا':0x67,'ظتا':0x68,'قا':0x69,'قتا':0x6A,'نق':0x6B,'المجاور':0xF3,'المقابل':0xF4,'الوتر':0xF9};
 const MATHLETTER={'ا':0x41,'أ':0x41,'إ':0x41,'آ':0x41,'ب':0x42,'ت':0x43,'ث':0x44,'ج':0x46,'\u0001':0x45,'ح':0x48,'خ':0x47,'د':0x49,'ذ':0x4E,'ر':0x4C,'ز':0x4D,'س':0x4F,'ش':0x50,'ص':0x51,'ض':0x52,'ط':0x53,'ظ':0x54,'ع':0x55,'غ':0x56,'ف':0x57,'ق':0x58,'ك':0x59,'ل':0x5A,'م':0x2CF,'ن':0x5D,'ه':0x60,'و':0x61,'ي':0x62,'ى':0x62,'ء':0x4A};
 // normalise one line and remember, for every character, where it came from in what was typed
@@ -2656,7 +2659,7 @@ function redo(){ if (hist.i<hist.stack.length-1) applyHist(hist.i+1); }
 $('undoBtn').addEventListener('click', () => { undo(); src.focus(); });
 // toggle the selection between Mazeri math letters (رمز{…}) and ordinary text (نص{…})
 // ---- reverse a line written backwards (left-to-right): items, and what is inside roots, fractions and brackets ----
-const REV_KEEP=new Set(['نص','رمز','مستقيم','خط','متجه','قوس','زاوية','مثلث','شعاع','قطعة']);
+const REV_KEEP=new Set(['نص','رمز','مجموعة','مستقيم','خط','متجه','قوس','زاوية','مثلث','شعاع','قطعة']);
 const REV_OPS=new Set(['=','≠','+','−','-','×','÷','±','<','>','≤','≥','≈','≅','∈','∉','∋','⊂','⊃','⊆','⊇','∩','∪','،',',',':','⟸','⟹','←','→','⊥','∥','∴','∵','&',';']);
 const REV_MIR={'<':'>','>':'<','≤':'≥','≥':'≤','⊂':'⊃','⊃':'⊂','⊆':'⊇','⊇':'⊆','∈':'∋','∋':'∈','⟸':'⟹','⟹':'⟸','←':'→','→':'←'};
 const REV_GRID=/^(مصفوفة|محدد|جدول(\.[ء-ي]+)*|جدولداخلي|جدولعنوان|جدولقيم|نظام|قواعد|ترتيب)$/;
@@ -3491,7 +3494,7 @@ Syntax (commands; inside V: lines everything follows the left-to-right rule abov
 - probability tree: شجرة.احتمالات{⏎ح : ١/٢ (ح : ١/٢ * ت : ١/٢)⏎ت : ١/٢ (…)⏎} (event : probability, first branch on top)
 - Venn diagram: فن{⏎ش : ١، ٢، ٣، ٥، ٧⏎س : ١، ٢، ٣⏎ص : ٣، ٥⏎} — universal set ش first, then each set's full elements;
   RED Q: a red Q icon (a red circle or a bold red Q) at the start of a question (its right end) is the booklet's question mark: write the capital letter Q in that place (on a V: line it is the LAST thing, since V: lines go left to right). Never drop it.
-  TAILED LETTERS: a booklet math letter drawn with a long tail (the set/variable letters س ش ص ح ع with a curved tail) is written DOUBLED: سس شش صص حح عع (e.g. a tailed ش = {…} → شش = {…}). Plain letters stay single.
+  TAILED LETTERS: a booklet math letter drawn with a long tail (the set/variable letters س ش ص ح ع with a curved tail) is written مجموعة{letter}: مجموعة{س} مجموعة{ش} مجموعة{ص} مجموعة{ح} مجموعة{ع} مجموعة{ن} مجموعة{ل} (e.g. a tailed ش = {…} → مجموعة{ش} = {…}). Plain letters stay single.
   VENN SET NAMES: copy each set's own letter exactly as printed next to its circle (they are often small and far from the circle): common names are س ص ع ش ك ن ل م أ ب جـ د هـ و ح; tailed booklet letters: س with a tail is س, ص with a tail is ص, ع with a tail is ع (not ح), ح with a tail is ح; a dotted-above ن is ن (not ب, which has its dot below). Never invent or rename a set, and use only the name lines (no ش line) when there is no rectangle.
   VENN ELEMENTS: for every number decide which circles it lies INSIDE (look at all circle edges around it), then list it under each of those sets; a number in the middle of all three circles goes in all three. Check: every number of the picture appears, each in the right sets.
   VENN LAYOUT — order the set lines so the editor draws each circle where the picture has it. Two circles: the RIGHT circle first, then the left. Three circles with TWO ON TOP and one below: top-right first, top-left second, bottom third. Three circles with ONE ON TOP and two below: add a line مقلوب and list bottom-right first, bottom-left second, top third. Example: a top circle ك, bottom-left ن, bottom-right ع → فن{⏎مقلوب⏎ع : …⏎ن : …⏎ك : …⏎}. Intersections, outside, disjoint and subset layouts are automatic.
