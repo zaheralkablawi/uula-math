@@ -8,7 +8,7 @@ import { modernize as modernizeWith } from './convert.js';
 import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS, ROLE, LEGACY_ROLE, legacyRoleOf } from './commands.js';
 import { annotateRoles, walk, semantic, sameMath } from './ast.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const DEFAULTS = Object.freeze({ maxLength: 100000, maxDepth: 100, meaning: 'current' });
 const MEANINGS = ['current', 'legacy'];
 
