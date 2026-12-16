@@ -37,6 +37,12 @@ class ParseError extends Error {
   constructor(code, message, pos) { super(message); this.name = 'ParseError'; this.code = code; this.pos = pos ?? null; }
 }
 
+/** Internal: a limit passed inside a piece read on its own (نص{$…$}, a block label). Not a ParseError on purpose:
+ *  the pieces turn ParseErrors into text with a note, and a limit must stop the whole parse (0.4.2). */
+class LimitError extends Error {
+  constructor(code, message, pos) { super(message); this.name = 'LimitError'; this.code = code; this.pos = pos ?? null; }
+}
+
 // The line starts of the last source asked about: validate() asks once per diagnostic, and counting the
 // lines again each time was quadratic on long sources.
 let lines = { source: null, starts: null };
@@ -75,4 +81,4 @@ function diagnostic(severity, code, message, source, offset = null, extra = {}) 
   return { severity, code, message, offset, ...lineCol(source, offset), ...extra };
 }
 
-export { CODES, SYNTAX_CODES, ParseError, RaqeemError, diagnostic, lineCol };
+export { CODES, SYNTAX_CODES, ParseError, LimitError, RaqeemError, diagnostic, lineCol };

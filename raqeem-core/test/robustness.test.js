@@ -132,3 +132,32 @@ test('validate: math that cannot be read and is drawn as text is a warning at it
   assert.deepEqual(validate('نص{$كسر{١}{٢}$}').diagnostics, []);
   assert.deepEqual(parse('نص{$كسر{١}$}')[0][0].c.map(n => n.t), ['txt']); // the drawing is unchanged: text
 });
+
+// ---- 0.4.2: found by the review of 0.4.1 ----
+
+test('limits: a deep chain inside نص{$…$} or a block label is E_LIMIT_DEPTH, never RangeError (0.4.2)', () => {
+  const chain = c => 'س' + c.repeat(5000);
+  const srcs = [];
+  for (const c of ['^٢', '/٢', '_٢', '^{٢}']) srcs.push(
+    'نص{$' + chain(c) + '$}', 'نص{انظر $' + chain(c) + '$ هنا}',
+    'فن{' + chain(c) + ' : ١ ; ص : ٢}', 'مخطط.سهمي{س : ' + chain(c) + '، ب ; ص : ١ ; العلاقة : (ب، ١)}');
+  for (const s of srcs) {
+    const r = tryParse(s); // a RangeError would throw here, not return
+    assert.equal(r.ok, false, s.slice(0, 20));
+    assert.equal(r.error.code, CODES.LIMIT_DEPTH, s.slice(0, 20));
+    assert.ok(r.error.offset >= 0 && r.error.offset < s.length, 'the offset is inside the source');
+    assert.equal(validate(s).valid, false);
+    assert.throws(() => modernize(s), e => e instanceof RaqeemError && e.code === CODES.LIMIT_DEPTH);
+  }
+  // the offset is in the chain, not at the start of the source
+  assert.ok(tryParse('نص{$' + chain('^٢') + '$}').error.offset >= 4);
+  // exactly at the limit: نص{} is one level, so 99 scripts inside it reach 100 and 100 pass it
+  assert.equal(tryParse('نص{$س' + '^٢'.repeat(99) + '$}').ok, true);
+  assert.equal(tryParse('نص{$س' + '^٢'.repeat(100) + '$}').error.code, CODES.LIMIT_DEPTH);
+  // a higher maxDepth is honoured inside the pieces too
+  assert.equal(tryParse('نص{$س' + '^٢'.repeat(150) + '$}', { maxDepth: 200 }).ok, true);
+  // a piece that cannot be read for another reason is still text with a note (0.4.1), not a limit error
+  const v = validate('نص{$كسر{١}$}');
+  assert.equal(v.valid, true);
+  assert.deepEqual(v.diagnostics.map(d => d.code), [CODES.MATH_AS_TEXT]);
+});

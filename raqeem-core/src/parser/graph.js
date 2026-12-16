@@ -9,6 +9,20 @@ import { HINTW, PLOTCOL, toLatinDigits } from '../symbols.js';
 // a placeholder of the visual editor (عدد، الدالة …) is part of a template, not a mistake: no note for it
 const hint = t => [...HINTW].some(h => String(t).includes(h));
 
+// The graph reader turns an equation or inequality in س and ص into curves by sampling it. That is only right for
+// the forms it knows, so each form is checked first, and anything else is refused (E_GRAPH_EXPRESSION) rather
+// than drawn wrongly (0.4.2: س^٢ = ٤ was drawn as س = ٤, |ص| = ٢ as ص = ٢ only, س ص > ١ shaded below on both
+// sides). Values of ص used to check a form: negative and not whole too, so that |ص| or ص^٤ are not mistaken for
+// first or second degree (whole numbers 0…3 alone let |ص| pass as ص).
+const YS=[-2.5,-0.7,0,0.5,1,1.3,2,3.1];
+// a few x to check a form at, and many across the drawn range for the sign of the coefficient of ص
+const XS=[-3,-1,0.5,2,4];
+const across=(x0,x1,n=400)=>Array.from({length:n+1},(_,k)=>x0+(x1-x0)*k/n);
+// |a − b| small for the size of the numbers (NaN, where the expression is not defined, is not a difference)
+const near=(a,b)=>!(Math.abs(a-b)>1e-7*(1+Math.abs(a)+Math.abs(b)));
+// g is first degree in س (no ص): c·س + d
+const linearX=(g,xs)=>{ const d=g(0), c=g(1)-d; return xs.every(x=>near(g(x), d+c*x)); };
+
 const methods = {
   // one more {limit} after a graph: a number, or NaN (the default range is used) with a note
   limit(){ const r=this.raw(), at=this.finder()(r), v=parseFloat(toLatinDigits(r).replace(/[−–]/g,'-').replace(/[٫،,]/g,'.'));
@@ -68,29 +82,40 @@ const methods = {
       const gq=/^([^<>≤≥⩽⩾]+?)\s*([<>≤≥⩽⩾])\s*([^<>≤≥⩽⩾]+)$/.exec(e.replace(/&[^&]*$/, m=>{ col=colorOf(m.slice(1))||col; return ''; }));
       if (gq && !/^\s*(ص|y|س|x)\s*$/i.test(gq[1])){
         const big=/[>≥⩾]/.test(gq[2]), strict=/[<>]/.test(gq[2]);
-        let g0, g1, g2; try { const sub=v=>('('+gq[1]+')-('+gq[3]+')').replace(/ص|(?<![a-z])y(?![a-z])/gi,'('+v+')'); g0=compileFn(sub(0)); g1=compileFn(sub(1)); g2=compileFn(sub(2)); } catch(er){ this.err(CODES.GRAPH_EXPRESSION, 'لم أفهم المتباينة: '+e.trim(), at); }
-        const A=x=>g1(x)-g0(x), xs=[-3,-1,0.5,2,4];
-        if (xs.some(x=>Math.abs(g2(x)-2*g1(x)+g0(x))>1e-6*(1+Math.abs(g0(x))))) this.err(CODES.GRAPH_EXPRESSION, 'المتباينة يجب أن تكون خطية في ص: '+e.trim(), at);
-        if (xs.every(x=>Math.abs(A(x))<1e-12)){ // no ص: a vertical edge س = عدد
+        let G=[]; try { const sub=v=>('('+gq[1]+')-('+gq[3]+')').replace(/ص|(?<![a-z])y(?![a-z])/gi,'('+v+')'); G=YS.map(v=>compileFn(sub(v))); } catch(er){ this.err(CODES.GRAPH_EXPRESSION, 'لم أفهم المتباينة: '+e.trim(), at); }
+        const g0=G[YS.indexOf(0)], g1=G[YS.indexOf(1)], A=x=>g1(x)-g0(x), xs=XS;
+        // first degree in ص: g(ص) = A·ص + g(0) at every ص checked
+        if (xs.some(x=>YS.some((v,j)=>!near(G[j](x), g0(x)+v*A(x))))) this.err(CODES.GRAPH_EXPRESSION, 'المتباينة يجب أن تكون من الدرجة الأولى في ص: '+e.trim(), at);
+        if (xs.every(x=>Math.abs(A(x))<1e-12)){ // no ص: a vertical edge س = عدد, only when the rest is first degree in س
+          if (!linearX(g0, [...XS, ...across(x0,x1,40)])) this.err(CODES.GRAPH_EXPRESSION, 'المتباينة في س وحدها يجب أن تكون من الدرجة الأولى (مثل س > ٢): '+e.trim(), at);
           const c=g0(1)-g0(0); if (Math.abs(c)<1e-12) this.err(CODES.GRAPH_EXPRESSION, 'لم أفهم المتباينة: '+e.trim(), at);
           const xs0=-g0(0)/c; fns.push({f:()=>xs0, color: col || PLOTCOL[k%PLOTCOL.length], ineq:{up: big===(c>0), strict, vert:true}, expr:String(e).trim()}); return; }
-        const a0=A(xs.find(x=>Math.abs(A(x))>1e-12));
+        // the side to shade is the sign of the coefficient of ص: it must be the same across the drawing
+        // (س ص > ١ is above the curve for س > ٠ and below it for س < ٠: one shading cannot show it)
+        const sg=across(x0,x1).map(A).filter(a=>Math.abs(a)>1e-12);
+        if (sg.some(a=>a>0) && sg.some(a=>a<0)) this.err(CODES.GRAPH_EXPRESSION, 'جهة التظليل تتغير مع س (معامل ص يغيّر إشارته في الرسم)، فلا تُرسم بتظليل واحد: '+e.trim(), at);
+        const a0=sg.length ? sg[0] : A(xs.find(x=>Math.abs(A(x))>1e-12)); // its sign where it is drawn
         fns.push({f:x=>-g0(x)/A(x), color: col || PLOTCOL[k%PLOTCOL.length], ineq:{up: big===(a0>0), strict, vert:false}, expr:String(e).trim()}); return; }
       const iq=/^\s*(ص|y|س|x)\s*([<>≤≥⩽⩾])\s*(.+)$/i.exec(e); // inequality: shade above / below (or right / left), dashed edge for < >
       if (iq){ let rhs=iq[3]; const ai=rhs.lastIndexOf('&'); if (ai>=0){ col=colorOf(rhs.slice(ai+1))||col; rhs=rhs.slice(0,ai); } if (HINTW.has(rhs.trim())) return;
         const big=/[>≥⩾]/.test(iq[2]), strict=/[<>]/.test(iq[2]); let f; try { f=compileFn('ص = '+rhs); } catch(er){ this.err(CODES.GRAPH_EXPRESSION, 'لم أفهم المتباينة: '+e.trim(), at); }
+        if (/^(س|x)$/i.test(iq[1]) && !XS.every(x=>near(f(x), f(0)))) this.err(CODES.GRAPH_EXPRESSION, 'في «س > …» الطرف الآخر يكون عددًا (حدًا رأسيًا): '+e.trim(), at);
         fns.push({f, color: col || PLOTCOL[k%PLOTCOL.length], ineq:{up:big, strict, vert:/^(س|x)$/i.test(iq[1])}, expr:String(e).trim()}); return; }
       let style=null; { const pp=e.split('&'); if (pp.length>1){ e=pp[0]; for (const tk of pp.slice(1).map(x=>x.trim())){ if (/^متقطع/.test(tk)) style='dash'; else if (/^منقط/.test(tk)) style='dot'; else if (/^متصل/.test(tk)) style=null; else col=colorOf(tk)||col; } } }
       // an equation in any form (س + ص = ٦ ، ٢س − ص = ٤ ، س = ٣ ، س^٢ + ص^٢ = ٢٥): solved for ص (linear or quadratic in ص), or a vertical line
       const eq=/^([^=]+)=([^=]+)$/.exec(e);
       if (eq && /[سصxy]/i.test(e) && !/^\s*(ص|y|د\s*\(\s*(س|x)\s*\)|f\s*\(\s*x\s*\))\s*$/i.test(eq[1]) && !HINTW.has(eq[2].trim())){
         const bad=()=>this.err(CODES.GRAPH_EXPRESSION, 'لم أفهم المعادلة: '+e.trim(), at); let G=[];
-        try { const sub=v=>('('+eq[1]+')-('+eq[2]+')').replace(/ص|(?<![a-z])y(?![a-z])/gi,'('+v+')'); G=[0,1,2,3].map(v=>compileFn(sub(v))); } catch(er){ bad(); }
-        const xs=[-3,-1,0.5,2,4], co=x=>{ const [a,b,c,d]=G.map(g=>g(x)); return {c:a, b:(-3*a+4*b-c)/2, a:(a-2*b+c)/2, d3:d-3*c+3*b-a}; }; // g(ص) = aص² + bص + c
-        if (xs.some(x=>{ const q=co(x); return Math.abs(q.d3)>1e-6*(1+Math.abs(q.c)); })) this.err(CODES.GRAPH_EXPRESSION, 'المعادلة يجب أن تكون من الدرجة الأولى أو الثانية في ص: '+e.trim(), at);
+        let H=[]; try { const sub=v=>('('+eq[1]+')-('+eq[2]+')').replace(/ص|(?<![a-z])y(?![a-z])/gi,'('+v+')'); G=[0,1,2].map(v=>compileFn(sub(v))); H=YS.map(v=>compileFn(sub(v))); } catch(er){ bad(); }
+        const xs=XS, co=x=>{ const [a,b,c]=G.map(g=>g(x)); return {c:a, b:(-3*a+4*b-c)/2, a:(a-2*b+c)/2}; }; // g(ص) = aص² + bص + c, from ص = 0, 1, 2
+        // and the same quadratic at every other ص checked (negative, not whole), so |ص| or ص^٤ are refused
+        if (xs.some(x=>{ const q=co(x); return YS.some((v,j)=>!near(H[j](x), q.a*v*v+q.b*v+q.c)); })) this.err(CODES.GRAPH_EXPRESSION, 'المعادلة يجب أن تكون من الدرجة الأولى أو الثانية في ص: '+e.trim(), at);
         const quad=xs.some(x=>Math.abs(co(x).a)>1e-12), lin=xs.some(x=>Math.abs(co(x).b)>1e-12), color=col || PLOTCOL[k%PLOTCOL.length];
-        if (quad){ for (const sg of [1,-1]) fns.push({f:x=>{ const q=co(x), D=q.b*q.b-4*q.a*q.c; return D<0?NaN:(-q.b+sg*Math.sqrt(D))/(2*q.a); }, style, color, expr:String(e).trim()}); return; }
+        // where the ص² term vanishes (س ص² + ص = ١ at س = ٠) the equation is first degree there: one root
+        if (quad){ for (const sg of [1,-1]) fns.push({f:x=>{ const q=co(x); if (Math.abs(q.a)<1e-12) return sg>0 && Math.abs(q.b)>1e-12 ? -q.c/q.b : NaN; const D=q.b*q.b-4*q.a*q.c; return D<0?NaN:(-q.b+sg*Math.sqrt(D))/(2*q.a); }, style, color, expr:String(e).trim()}); return; }
         if (lin){ fns.push({f:x=>{ const q=co(x); return -q.c/q.b; }, style, color, expr:String(e).trim()}); return; }
+        // no ص: س = عدد, only when the equation is first degree in س (س^٢ = ٤ was drawn as س = ٤)
+        if (!linearX(G[0], [...XS, ...across(x0,x1,40)])) this.err(CODES.GRAPH_EXPRESSION, 'المعادلة في س وحدها يجب أن تكون من الدرجة الأولى (مثل س = ٣)؛ س^٢ = ٤ تُكتب س = ٢ ; س = −٢: '+e.trim(), at);
         const c1=G[0](1)-G[0](0); if (Math.abs(c1)<1e-12) bad(); // no ص: س = عدد
         fns.push({f:()=>NaN, vline:-G[0](0)/c1, style, color, expr:String(e).trim()}); return; }
       const ex=e.replace(/^\s*(ص|y)\s*=\s*/i,'').trim();
