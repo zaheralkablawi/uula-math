@@ -520,6 +520,7 @@ class P {
   arg(){ // group or single atom
     while (this.peek()===' ') this.i++;
     if (this.peek()==='{') return this.group();
+    if (this.peek()==='−' && /[0-9٠-٩\p{L}(]/u.test(this.s[this.i+1]||'')){ const m=this.atom(), a=this.atom(); if(!a) this.err('ينقصه ما بعد ^ أو _'); return [m,a]; } // س^−١ : the sign and its number go up together
     const a=this.atom(); if(!a) this.err('ينقصه ما بعد ^ أو _'); return [a];
   }
   seq(end){
@@ -544,13 +545,17 @@ class P {
       if (c==='/' && this.s[this.i+1]==='/'){ this.i+=2; out.push({t:'txt',s:'∥',k:'rel'}); continue; } // // = parallel
       if (c==='/'){
         this.i++; let num=out.pop(); while(num && num.t==='space') num=out.pop();
+        { const term=t=>t && t.t==='txt' && (t.k==='num'||t.k==='word') && !t.plain; // ٢س/٣ = (٢س)/٣ like the visual editor: a coefficient joined to its letters stays in the numerator
+          if (num && (term(num)||num.t==='scr') && term(out[out.length-1])){ const nn=[num]; while (term(out[out.length-1])) nn.unshift(out.pop()); num={t:'paren',o:'(',cl:')',c:nn}; } }
         while (this.peek()===' ') this.i++;
         let den = this.peek()==='{' ? {t:'row',c:this.group()} : this.atom();
         if(!num||!den) this.err('الكسر المختصر يحتاج بسطًا ومقامًا مثل ٣/٤');
         const un = n => (n.t==='paren' && n.o==='(') ? n.c : [n];
         out.push({t:'frac',n:un(num),d:un(den)}); continue;
       }
-      const a=this.atom(end); if(a) out.push(a);
+      const a=this.atom(end);
+      if (a && a.t==='txt' && a.k==='rel' && this.peek()==='؟'){ this.i++; out.push({t:'qover',c:[a]}); continue; } // ≥؟ (old books) = تحقق{≥}
+      if(a) out.push(a);
     }
     return out;
   }
@@ -769,7 +774,7 @@ class P {
               if (k%2===0) c.push({t:'txt',s:seg,k:'word',plain:true});
               else { let ns=null; try { ns=parse(seg)[0]; } catch(e){} if (ns && ns.length) c.push(...ns); else c.push({t:'txt',s:seg,k:'word',plain:true}); } });
             return {t:'row',c}; }
-          if (t==='color'){ const name=this.raw().trim(); return {t:'color',color:colorOf(name)||name,c:this.group()}; }
+          if (t==='color'){ const name=this.raw().trim(); return {t:'color',color:colorOf(name)||safeColor(name),c:this.group()}; }
           if (t==='size'){ const v=parseFloat(toLatinDigits(this.raw().trim())); return {t:'size',pt:v>0?v:null,c:this.group()}; }
           if (t==='lfont'){ const v=this.raw().trim(); return {t:'lfont', f: v==='نسخ'?'naskh':v==='علا'?'uula':v==='رموز'?'maz':null, c:this.group()}; } // بخط{نسخ|علا|رموز}{…}
           if (t==='wt'){ const v=parseFloat(toLatinDigits(this.raw().trim())); return {t:'wt',w:v>0?v:null,c:this.group()}; }
@@ -898,6 +903,8 @@ const COLORNAME={'أرجواني':'#fe00fe','أحمر':'#e0322b','أزرق':'#1f
 const colKey=t=>t.trim().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652\u0640]/g,'');
 const COLORN=Object.fromEntries(Object.entries(COLORNAME).map(([k,v])=>[colKey(k),v]));
 const colorOf=t=>COLORNAME[t.trim()]||COLORN[colKey(t)]||null;
+// a colour typed as a CSS value: only #hex, a plain colour word, or rgb()/hsl() numbers pass (anything else would end up inside the SVG as raw text)
+const safeColor=t=>{ t=String(t||'').trim(); return /^(#[0-9a-f]{3,8}|[a-z]{3,20}|(rgba?|hsla?)\([0-9.,%\s]+\))$/i.test(t) ? t : null; };
 // digits drawn with the Mazeri math digits (and its comma)
 const mathDigits = t => t.replace(/[٠-٩]/g, d=>String.fromCharCode(0xE030+'٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,،٫]/g, String.fromCharCode(0xE02C));
 const TAILED={'س':0xE073,'ش':0xE074,'ص':0xE075,'ح':0xE072,'ع':0x1EE4F,'ن':0x1EE4D,'ل':0x1EE4B,'ں':0x1EE5D,'ٯ':0x1EE5F}; // مجموعة{…}: same glyphs as سس شش صص حح عع, plus ن ل (UULA Sans)
@@ -909,10 +916,19 @@ function normalizeMap(line){
   const MULTI=[['\\{','\u0002'],['\\}','\u0001'],['<=','≤'],['>=','≥'],['!=','≠'],['+-','±'],['...','…']];
   const ONE={'*':'×','-':'−','\u200F':' ','\u200E':' '}; // RLM (keeps the caret on the right of a lone − / = line) counts as a space
   let out='', map=[];
+  // inside نص{…} (outside its $…$) a hyphen between two letters and * stay as typed: they are text, not minus/times
+  const txt=new Uint8Array(line.length+1); { const st=[]; let math=false;
+    for (let i=0;i<line.length;i++){ const c=line[i];
+      if (c==='{' && line[i-1]!=='\\'){ st.push(/(^|[^\p{L}.])نص$/u.test(line.slice(Math.max(0,i-4),i))); continue; }
+      if (c==='}' && line[i-1]!=='\\'){ st.pop(); continue; }
+      const inT=st.length && st[st.length-1]; if (inT && c==='$'){ math=!math; continue; } if (!inT) math=false;
+      if (inT && !math) txt[i]=1; } }
   for (let i=0;i<line.length;){
     const m=MULTI.find(([a])=>line.startsWith(a,i));
     if (m){ out+=m[1]; map.push(i); i+=m[0].length; continue; }
-    out+=ONE[line[i]]||line[i]; map.push(i); i++;
+    const c=line[i];
+    if (txt[i] && (c==='*' || (c==='-' && /\p{L}/u.test(line[i-1]||'') && /\p{L}/u.test(line[i+1]||'')))){ out+=c; map.push(i); i++; continue; }
+    out+= ONE[c] || (c>='۰'&&c<='۹' ? String.fromCharCode(c.charCodeAt(0)-0x06F0+0x0660) : c); map.push(i); i++; // Persian digits ۱۲۳ = ١٢٣
   }
   map.push(line.length);
   return {s:out, map};
@@ -1227,7 +1243,7 @@ function strikeBox(n, sz){
 function colorBox(n, sz){
   if (n.c && n.c.length===1 && n.c[0].t==='strike') return strikeBox(Object.assign({}, n.c[0], {sc:n.color}), sz); // color a strike = color its line + new digit only
   const b=rowBox(n.c, sz);
-  return { w:b.w, a:b.a, d:b.d, eqx:b.eqx, draw(g,x,y){ const old=g.fillStyle; g.fillStyle=n.color; b.draw(g,x,y); g.fillStyle=old; } };
+  return { w:b.w, a:b.a, d:b.d, eqx:b.eqx, draw(g,x,y){ const old=g.fillStyle; if (n.color) g.fillStyle=n.color; b.draw(g,x,y); g.fillStyle=old; } };
 }
 let TABULAR=false;
 const cellW = sz => { mc.font=fontStr(sz*1.12); let w=0; for (let i=0;i<10;i++){ const mm=mc.measureText(String.fromCharCode(0xE030+i)); w=Math.max(w,(mm.actualBoundingBoxLeft||0)+(mm.actualBoundingBoxRight||mm.width)); } return w+sz*.2; }; // a clear gap between the digits of a column (Zaher 2026-12-14; was .06)
@@ -2345,12 +2361,13 @@ function render(src, target){
 class SvgCtx {
   constructor(){ this.out=[]; this.stack=[]; this.fillStyle='#000'; this.strokeStyle='#000'; this.globalAlpha=1; this.lineWidth=1; this.lineCap='butt'; this.lineJoin='miter'; this.font='16px sans-serif'; this.direction='ltr'; this.textAlign='left'; this.textBaseline='alphabetic'; this.d=''; }
   static n(v){ return Math.round(v*100)/100; }
+  static c(v){ return String(v).replace(/["'<>&]/g,''); } // colours go inside attributes: never let a quote or tag through
   save(){ this.stack.push({globalAlpha:this.globalAlpha,fillStyle:this.fillStyle,strokeStyle:this.strokeStyle,lineWidth:this.lineWidth,lineCap:this.lineCap,lineJoin:this.lineJoin,font:this.font,gopen:this.gopen||0}); this.gopen=0; }
   restore(){ for (let i=0;i<(this.gopen||0);i++) this.out.push('</g>'); Object.assign(this, this.stack.pop()||{gopen:0}); }
   clip(rule){ const id='cp'+(SvgCtx.cid=(SvgCtx.cid||0)+1); this.out.push(`<clipPath id="${id}"><path d="${this.d}" clip-rule="${rule==='evenodd'?'evenodd':'nonzero'}"/></clipPath><g clip-path="url(#${id})">`); this.gopen=(this.gopen||0)+1; }
   rect(x,y,w,h){ const n=SvgCtx.n; this.d+=`M${n(x)} ${n(y)}L${n(x+w)} ${n(y)}L${n(x+w)} ${n(y+h)}L${n(x)} ${n(y+h)}Z`; }
   setTransform(){} clearRect(){} setLineDash(){} strokeRect(){}
-  fillRect(x,y,w,h){ const n=SvgCtx.n; this.out.push(`<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${this.fillStyle}"${this.globalAlpha<1?` fill-opacity="${this.globalAlpha}"`:''}/>`); }
+  fillRect(x,y,w,h){ const n=SvgCtx.n; this.out.push(`<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${SvgCtx.c(this.fillStyle)}"${this.globalAlpha<1?` fill-opacity="${this.globalAlpha}"`:''}/>`); }
   beginPath(){ this.d=''; }
   moveTo(x,y){ this.d+=`M${SvgCtx.n(x)} ${SvgCtx.n(y)}`; }
   lineTo(x,y){ this.d+=`L${SvgCtx.n(x)} ${SvgCtx.n(y)}`; }
@@ -2358,8 +2375,8 @@ class SvgCtx {
   bezierCurveTo(a,b,c,d,x,y){ const n=SvgCtx.n; this.d+=`C${n(a)} ${n(b)} ${n(c)} ${n(d)} ${n(x)} ${n(y)}`; }
   ellipse(cx,cy,rx,ry){ const n=SvgCtx.n; this.d+=`M${n(cx+rx)} ${n(cy)}A${n(rx)} ${n(ry)} 0 1 0 ${n(cx-rx)} ${n(cy)}A${n(rx)} ${n(ry)} 0 1 0 ${n(cx+rx)} ${n(cy)}`; }
   closePath(){ this.d+='Z'; }
-  stroke(){ this.out.push(`<path d="${this.d}" fill="none" stroke="${this.strokeStyle}" stroke-width="${SvgCtx.n(this.lineWidth)}" stroke-linecap="${this.lineCap}" stroke-linejoin="${this.lineJoin}"${this.globalAlpha<1?` stroke-opacity="${this.globalAlpha}"`:''}/>`); }
-  fill(){ this.out.push(`<path d="${this.d}" fill="${this.fillStyle}"/>`); }
+  stroke(){ this.out.push(`<path d="${this.d}" fill="none" stroke="${SvgCtx.c(this.strokeStyle)}" stroke-width="${SvgCtx.n(this.lineWidth)}" stroke-linecap="${this.lineCap}" stroke-linejoin="${this.lineJoin}"${this.globalAlpha<1?` stroke-opacity="${this.globalAlpha}"`:''}/>`); }
+  fill(){ this.out.push(`<path d="${this.d}" fill="${SvgCtx.c(this.fillStyle)}"/>`); }
   fillText(t,x,y){
     const m=/(\d+)\s+([\d.]+)px/.exec(this.font)||[0,'400','16']; const wt=m[1], size=m[2];
     const esc=v=>v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -2370,7 +2387,7 @@ class SvgCtx {
       if (runs.length && runs[runs.length-1].fam===fam){ runs[runs.length-1].s+=out; runs[runs.length-1].src+=ch; } else runs.push({fam,s:out,src:ch}); }
     let cx=x;
     for (const r of runs){
-      this.out.push(`<text x="${SvgCtx.n(cx)}" y="${SvgCtx.n(y)}" font-family="${r.fam}" font-size="${size}" font-weight="${wt}" fill="${this.fillStyle}"${this.globalAlpha<1?` fill-opacity="${this.globalAlpha}"`:''} direction="ltr" text-anchor="start" xml:space="preserve">${esc(r.s)}</text>`);
+      this.out.push(`<text x="${SvgCtx.n(cx)}" y="${SvgCtx.n(y)}" font-family="${r.fam}" font-size="${size}" font-weight="${wt}" fill="${SvgCtx.c(this.fillStyle)}"${this.globalAlpha<1?` fill-opacity="${this.globalAlpha}"`:''} direction="ltr" text-anchor="start" xml:space="preserve">${esc(r.s)}</text>`);
       cx += measure(r.src, +size).w;
     }
   }
@@ -2429,22 +2446,36 @@ let timer=null, pngUrl=null, curBlobPromise=null;
 function save(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 function load(k,def){ try{ const v=localStorage.getItem(k); return v==null?def:JSON.parse(v); }catch(e){ return def; } }
 
+// a warning that does not stop the drawing: a command name typed wrong (drawn as plain text)
+const KNOWNCMD=()=>KNOWNCMD.v||(KNOWNCMD.v=[...new Set(CMDS.map(c=>c[0]).filter(c=>!/^\\/.test(c)).concat(['أقواس','رسم','تمييز','تحقق','قبعة','تكرار','مجموعة','محاذاة','قيمة.معيارية']))]);
+function editDist(a,b){ const d=[...Array(b.length+1).keys()]; for (let i=1;i<=a.length;i++){ let p=d[0]; d[0]=i; for (let j=1;j<=b.length;j++){ const t=d[j]; d[j]=Math.min(d[j]+1, d[j-1]+1, p+(a[i-1]===b[j-1]?0:1)); p=t; } } return d[b.length]; }
+function codeWarn(text){
+  let lines; try { lines=parse(text); } catch(e){ return ''; }
+  const bad=[]; const walk=v=>{ if (Array.isArray(v)){ v.forEach((n,i)=>{ const nx=v[i+1];
+      if (n && n.t==='txt' && !n.plain && nx && nx.t==='paren' && nx.o==='{' && ((n.k==='word' && [...n.s].length>=2 && /^[\p{L}.]+$/u.test(n.s)) || (n.k==='sym' && n.s==='\\'))) bad.push(n.s==='\\' ? '\\…' : n.s);
+      if (n && n.t==='txt' && n.k==='sym' && n.s==='\\' && nx && nx.t==='txt' && nx.k==='word') bad.push('\\'+nx.s);
+      walk(n); }); } else if (v && typeof v==='object') Object.values(v).forEach(walk); };
+  walk(lines);
+  if (bad.length){ const w=bad[0], k=KNOWNCMD().map(c=>[editDist(w.replace(/^\\/,''),c),c]).sort((a,b)=>a[0]-b[0])[0];
+    return '⚠ أمر غير معروف «'+w+'» يُرسم نصًا'+(k && k[0]<=2 ? '؛ هل تقصد «'+k[1]+'»؟' : ''); }
+  return '';
+}
 function update(){
   const text = src.value;
   try {
     HITS=[]; const {W,H} = render(text.trim() ? text : ' '); st.lastW=W; st.lastH=H; st.hits=HITS; HITS=null;
-    err.textContent=''; src.classList.remove('bad');
+    err.textContent=''; src.classList.remove('bad'); { const w=codeWarn(text); if (w) err.textContent=w; }
     const zoom = Math.min(4, Math.max(1, 32/(st.pt*96/72)));
     out.style.width = (W*zoom)+'px';
     const cm = v => (v/96*2.54).toLocaleString('ar-EG',{maximumFractionDigits:1});
 
     const s = text;
-    curBlobPromise = new Promise(res => canvas.toBlob(b => res(b), 'image/png')).then(b => withMeta(b, s));
-    curBlobPromise.then(b => { if (pngUrl) URL.revokeObjectURL(pngUrl); pngUrl = URL.createObjectURL(b); out.src = pngUrl; st.lastPng=b; });
+    curBlobPromise = new Promise(res => canvas.toBlob(b => res(b), 'image/png')).then(b => b ? withMeta(b, s) : null);
+    curBlobPromise.then(b => { if (!b) return; if (pngUrl) URL.revokeObjectURL(pngUrl); pngUrl = URL.createObjectURL(b); out.src = pngUrl; st.lastPng=b; });
     { const h=st.color.replace('#',''); const r=parseInt(h.slice(0,2),16), g2=parseInt(h.slice(2,4),16), b2=parseInt(h.slice(4,6),16); const light=(0.299*r+0.587*g2+0.114*b2) > 200; $('sheet').classList.toggle('dark', st.darkBg===1); $('sheet').classList.toggle('dark2', st.darkBg===2 || (!st.darkBg && light)); }
     if (!(window.__tblSync && window.__tblSync(text))) save('aeq-draft', text); // جدول اختيارات: the text is the cell being written
   } catch(e){
-    err.innerHTML=''; err.append(e.message+' ');
+    err.innerHTML=''; err.append((e instanceof RangeError ? 'المعادلة متداخلة أكثر من اللازم؛ قسّمها إلى أجزاء' : e.message)+' ');
     src.classList.add('bad');
     if (e.pos!=null){ const b=document.createElement('button'); b.type='button'; b.className='mini'; b.textContent='اذهب إلى مكان الخطأ';
       b.addEventListener('click',()=>{ src.focus(); const p=Math.max(0,Math.min(e.pos, src.value.length-1)); src.setSelectionRange(p, p+1); }); err.appendChild(b); }
