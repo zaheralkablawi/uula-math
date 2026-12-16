@@ -2,7 +2,7 @@
 // Graphs: رسم{…} (function plots), تمثيل.بياني / شبكة (one coordinate plane: functions, relations, points,
 // asymptotes, shading) and the shared reader plotFrom. Mixed into P by parser/core.js.
 import { compileFn } from '../blocks/functions.js';
-import { ExprError, checkedFn, readExpr, inY, relation, rootsInside, isConst } from '../blocks/expr.js';
+import { ExprError, checkedFn, readExpr, inY, relation, rootsInside, realRoots, commonZeros, isConst } from '../blocks/expr.js';
 import { colorOf } from '../colors.js';
 import { CODES } from '../errors.js';
 import { HINTW, PLOTCOL, toLatinDigits } from '../symbols.js';
@@ -98,6 +98,10 @@ const methods = {
         if (!A.poly) why('معامل ص ليس كثير حدود في س، فلا تُعرف جهة التظليل');
         const sg=isConst(A) ? Math.sign(A.poly[0]) : signOn(A.poly, x0, x1);
         if (!sg) why(A.poly.length>3 ? 'معامل ص من درجة أعلى من الثانية في س' : 'جهة التظليل تتغير مع س في الرسم');
+        // where the coefficient of ص is zero the inequality is C rel ٠ for every ص: when that holds, the whole vertical
+        // line is in the solution (س^٢ ص ≥ ٠ at س = ٠), which the shading cannot show (0.4.4)
+        if (!isConst(A)) for (const xr of realRoots(A.poly)){ if (xr<x0 || xr>x1) continue;
+          const c=C.f(xr), z=Math.abs(c)<=1e-9; if (!Number.isFinite(c) || (z ? !strict : (big ? c>0 : c<0))) why(`عند س = ${+xr.toFixed(6)} تتحقق لكل ص، فالخط الرأسي كله حل ولا يُظلَّل كاملًا`); }
         fns.push({f:x=>-C.f(x)/A.f(x), color, ineq:{up: big===(sg>0), strict, vert:false}, expr:String(e).trim()}); return; }
       const iq=/^\s*(ص|y|س|x)\s*([<>≤≥⩽⩾])\s*(.+)$/i.exec(e); // inequality: shade above / below (or right / left), dashed edge for < >
       if (iq){ let rhs=iq[3]; const ai=rhs.lastIndexOf('&'); if (ai>=0){ col=colorOf(rhs.slice(ai+1))||col; rhs=rhs.slice(0,ai); } if (HINTW.has(rhs.trim())) return;
@@ -117,6 +121,11 @@ const methods = {
         let Y; try { Y=relation(eq[1], eq[2]); } catch(er){ if (er instanceof ExprError && er.form) why(er.message); this.err(CODES.GRAPH_EXPRESSION, 'لم أفهم المعادلة: '+e.trim(), at); }
         const color=col || PLOTCOL[k%PLOTCOL.length], expr=String(e).trim();
         if (Y.length>3) why('أعلى من الدرجة الثانية في ص');
+        // where every coefficient vanishes, the whole vertical line is a solution (س ص = ٠ is the two axes): a curve
+        // solved for ص would lose it, so it is refused (0.4.4)
+        if (Y.length>1){ const z=commonZeros(Y, x0, x1);
+          if (z==null) why('لا يُعرف أين تتحقق لكل ص (خط رأسي كامل)');
+          if (z.length) why(`عند س = ${+z[0].toFixed(6)} تتحقق لكل ص، فالخط الرأسي كله حل ولا يُرسم كاملًا`); }
         if (Y.length===3){ const [c,b,a]=Y; // a·ص² + b·ص + c = ٠ at each س; where a vanishes, the first-degree root
           for (const sg of [1,-1]) fns.push({f:x=>{ const A=a.f(x), B=b.f(x), C=c.f(x); if (A===0) return sg>0 && B!==0 ? -C/B : NaN; const D=B*B-4*A*C; return D<0?NaN:(-B+sg*Math.sqrt(D))/(2*A); }, style, color, expr}); return; }
         if (Y.length===2){ const [c,b]=Y; fns.push({f:x=>-c.f(x)/b.f(x), style, color, expr}); return; }

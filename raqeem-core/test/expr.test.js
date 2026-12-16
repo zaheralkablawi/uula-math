@@ -3,7 +3,7 @@
 // as a polynomial in ص that decides which equations and inequalities can be drawn exactly.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ExprError, readExpr, compileFn, checkedFn, inY, relation, rootsInside } from '../src/blocks/expr.js';
+import { ExprError, readExpr, compileFn, checkedFn, inY, relation, rootsInside, commonZeros } from '../src/blocks/expr.js';
 
 const near = (a, b) => Math.abs(a - b) < 1e-12 * (1 + Math.abs(b));
 const degY = (l, r) => relation(l, r).length - 1;
@@ -57,4 +57,39 @@ test('expr: where a polynomial changes sign', () => {
   assert.deepEqual(rootsInside([-4, 0, 1], -5, 5), [-2, 2]);
   assert.deepEqual(rootsInside([0, 1], 0, 5), []);             // at the edge of the drawing only
   assert.equal(rootsInside([0, 0, 0, 1], -5, 5), null);        // higher degree: not decided
+});
+
+// ---- 0.4.4 ----
+
+test('expr: an undefined constant operation anywhere in a formula is refused (0.4.4)', () => {
+  // inside parts that are not polynomials, where the final coefficients carry no number to check
+  for (const s of ['جا(س) + جذر(−١)', 'جا(س) + لو(٠)', 'س + ٠^٠', 'س·(١ − ١)^(−١)', 'جا(س)/(جا(س) − جا(س))', '|س| + ١/(٢ − ٢)', 'جا(س)·(−٨)^(١/٢)'])
+    assert.throws(() => checkedFn(s), e => e instanceof ExprError && e.form, s);
+  for (const s of ['جا(س) + جذر(٤)', 'س^٠', '(س − س)^٢ + ١', 'لو(١٠) + س']) assert.doesNotThrow(() => checkedFn(s), s);
+});
+
+test('expr: the expansion has limits checked before the work, so no formula freezes it (0.4.4)', () => {
+  const quick = (fn, ms = 300) => { const t0 = Date.now(); fn(); assert.ok(Date.now() - t0 < ms, `took ${Date.now() - t0} ms`); };
+  const refused = s => assert.throws(() => checkedFn(s), e => e instanceof ExprError && e.form, s.slice(0, 30));
+  quick(() => refused('(س + ١)^٨'.repeat(3000)));            // was 6 s
+  quick(() => refused('((((س + ١)^٨)^٨)^٨)^٨'));               // degree 4096 in س
+  quick(() => refused('(س + جا(س))'.repeat(3000)));
+  quick(() => refused('−'.repeat(20000) + 'س'));
+  quick(() => refused('س' + '^س'.repeat(5000)));
+  quick(() => refused('('.repeat(70) + 'س' + ')'.repeat(70)));
+  quick(() => assert.throws(() => relation('((ص + س)^٨)^٨', '١'), e => e.form));
+  // ordinary formulas are well inside the limits
+  assert.ok(near(checkedFn('(س + ١)^٨')(1), 256));
+  assert.equal(relation('(ص + ١)^٣ − ص^٣', 'س').length, 3);       // a higher power that cancels is still read
+});
+
+test('expr: where all coefficients vanish together (0.4.4)', () => {
+  const Y = (l, r) => relation(l, r);
+  assert.deepEqual(commonZeros(Y('س ص', '٠'), -5, 5), [0]);
+  assert.deepEqual(commonZeros(Y('(س − ١) ص', 'س − ١'), -5, 5), [1]);
+  assert.deepEqual(commonZeros(Y('(س − ١) ص', 'س − ١'), 2, 5), []);   // outside the drawing
+  assert.deepEqual(commonZeros(Y('س ص', '١'), -5, 5), []);             // ص = ١/س: no common zero
+  assert.deepEqual(commonZeros(Y('ص', 'جا(س)'), -5, 5), []);
+  assert.deepEqual(commonZeros(Y('س ص', 'جا(س)'), -5, 5), [0]);       // checked in a coefficient that is not a polynomial
+  assert.equal(commonZeros(Y('ص جا(س)', 'جا(س)'), -5, 5), null);      // not decided: refused by the graph reader
 });

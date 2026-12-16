@@ -159,3 +159,28 @@ test('تمثيل.بياني: values that are not numbers are notes, not misread 
   assert.deepEqual(codes('رسم{س}{١٫٢٫٣}{٥}'), [CODES.IGNORED_VALUE]);
   assert.deepEqual(codes('تمثيل.بياني{س + ١ ; −٢٫٥ ≤ س ≤ ٥}'), []);
 });
+
+// ---- 0.4.4 ----
+
+test('تمثيل.بياني: a whole vertical line in the solution is refused, not lost (0.4.4)', () => {
+  for (const s of ['س ص = ٠', '(س − ١) ص = س − ١', 'س ص^٢ + س ص = ٠', 'ص·س = جا(س)', 'ص جا(س) = جا(س)', 'س^٢ ص ≥ ٠', 'س ص^٢ = ٠', '(س^٢ − ١) ص ≥ س − ١']) {
+    const r = tryParse('تمثيل.بياني{' + s + ' ; شبكة}');
+    assert.equal(r.ok, false, s); assert.equal(r.error.code, CODES.GRAPH_EXPRESSION, s);
+  }
+  // a common zero outside the drawn range is no loss
+  assert.equal(tryParse('تمثيل.بياني{(س − ٧) ص = س − ٧ ; −٥ ≤ س ≤ ٥ ; −٥ ≤ ص ≤ ٥}').ok, true);
+  // the inequality is false on the line: nothing is lost
+  assert.equal(plotOf('س^٢ ص > ١').fns[0].ineq.up, true);
+  assert.equal(plotOf('س^٢ ص > ٠').fns[0].ineq.up, true);
+  assert.ok(plotOf('س ص = ١'));
+});
+
+test('تمثيل.بياني: undefined parts and oversized formulas are refused quickly (0.4.4)', () => {
+  for (const s of ['ص = جا(س) + جذر(−١)', 'ص = جا(س) + لو(٠)', 'ص = س + ٠^٠', 'ص > جا(س) + ١/(٢ − ٢)', 'ص = جا(س)/(جا(س) − جا(س))']) {
+    const r = tryParse('تمثيل.بياني{' + s + ' ; شبكة}'); assert.equal(r.ok, false, s); assert.equal(r.error.code, CODES.GRAPH_EXPRESSION, s);
+  }
+  const t0 = Date.now();
+  assert.equal(tryParse('تمثيل.بياني{ص = ' + '(س + ١)^٨'.repeat(3000) + ' ; شبكة}').error.code, CODES.GRAPH_EXPRESSION);
+  assert.equal(tryParse('رسم{' + '(س + ١)^٨'.repeat(3000) + '}').error.code, CODES.GRAPH_EXPRESSION);
+  assert.ok(Date.now() - t0 < 500);
+});
