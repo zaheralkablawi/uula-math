@@ -83,7 +83,7 @@ const methods = {
         if (t==='lim') return {t:'lim',c:this.group()};
         if (t==='sum'||t==='int'){ const lo=this.group(); return {t:'big',kind:t,lo,up:opt()}; }
         if (t==='binom'){ const a=this.group(), b=this.group(); return {t:'paren',o:'(',cl:')',c:[{t:'stk',a,b}]}; }
-        if (t==='comb'||t==='perm'){ const n=this.group(), r=this.group(); return {t:'npr',L:t==='comb'?'ق':'ل',n,r}; }
+        if (t==='comb'||t==='perm'){ const i0=this.i-k.length, n=this.group(); if (this.peek()!=='{') this.err(CODES.EXPECTED_GROUP, `${k}{ن}{ر} (${t==='comb'?'توافيق':'تباديل'}) يحتاج قوسين متلاصقين. وإن كان ${k} حرفًا يليه قوس فاكتب مسافة: ${k} {…}`, this.at(i0)); const r=this.group(); return {t:'npr',L:t==='comb'?'ق':'ل',n,r}; }
       }
     }
     }

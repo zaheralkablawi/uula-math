@@ -20,7 +20,6 @@ const CODES = Object.freeze({
   INPUT_TYPE: 'E_INPUT_TYPE',       // the source is not a string
   // findings of validate() (warnings and notes: the source is still drawn)
   UNKNOWN_COMMAND: 'W_UNKNOWN_COMMAND', // name{…} where name is no command: drawn as plain text
-  AMBIGUOUS_GROUP: 'W_AMBIGUOUS_GROUP', // ل{…} / ق{…} with no space: read as the command name ل / ق, which needs two groups
   LEGACY_NAME: 'I_LEGACY_NAME',     // an old name that still works; a current one exists
   AMBIGUOUS_NAME: 'I_AMBIGUOUS_NAME', // a name whose meaning changed (متجه، خط): read it with care
 });

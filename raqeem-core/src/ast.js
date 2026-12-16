@@ -7,7 +7,8 @@
 // written as a command, `cmd` (the name as written, old names included).
 
 const POSITION_KEYS = new Set(['o0', 'o1']);
-const SOURCE_KEYS = new Set(['o0', 'o1', 'cmd']);
+// role is what the written name says (segment, ray …): the drawing is the same, so sameMath ignores it.
+const SOURCE_KEYS = new Set(['o0', 'o1', 'cmd', 'role']);
 
 /** Depth-first visit of every node. visit(node, parent, key) may return false to skip children. */
 function walk(ast, visit) {
@@ -33,4 +34,10 @@ function semantic(ast, drop = SOURCE_KEYS) {
 /** Same mathematics? (compares semantic copies) */
 const sameMath = (a, b) => JSON.stringify(semantic(a)) === JSON.stringify(semantic(b));
 
-export { walk, semantic, sameMath, POSITION_KEYS, SOURCE_KEYS };
+/** Add `role` to nodes written with a name that says what the drawing means (ROLE; LEGACY_ROLE for old sources). */
+function annotateRoles(ast, role, legacyRole) {
+  walk(ast, n => { if (n.cmd) { const r = (legacyRole && legacyRole[n.cmd]) || role[n.cmd]; if (r) n.role = r; } });
+  return ast;
+}
+
+export { annotateRoles, walk, semantic, sameMath, POSITION_KEYS, SOURCE_KEYS };

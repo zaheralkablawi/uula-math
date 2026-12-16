@@ -31,8 +31,13 @@ const ROLE = Object.freeze({
   'جمع.رأسي': 'addition', 'جمع.راسي': 'addition', 'طرح.رأسي': 'subtraction', 'طرح.راسي': 'subtraction',
 });
 
+// The meaning of the ambiguous names in sources written before 2026-12-16 (parse option meaning: 'legacy'),
+// and the explicit name that says it today (modernize option meaning: 'legacy').
+const LEGACY_ROLE = Object.freeze({ 'متجه': 'ray', 'خط': 'segment' });
+const EXPLICIT = Object.freeze({ ray: 'شعاع', segment: 'قطعة.مستقيمة' });
+
 // The command that starts at s[i] (same rule as the parser: first entry of CMDS whose name is followed by { or [),
 // or null. Used to record, on every node, the name the writer used.
 const commandAt = (s, i) => { for (const [k] of CMDS) if (s.startsWith(k, i) && (s[i+k.length]==='{' || s[i+k.length]==='[')) return k; return null; };
 
-export { CMD_RENAME, renameCmds, CMDS, commandAt, LEGACY, LEGACY_TOKENS, AMBIGUOUS, ROLE };
+export { CMD_RENAME, renameCmds, CMDS, commandAt, LEGACY, LEGACY_TOKENS, AMBIGUOUS, ROLE, LEGACY_ROLE, EXPLICIT };

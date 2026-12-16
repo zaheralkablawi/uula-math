@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: UNLICENSED
 // Checks that never change what is drawn: they only report.
 import { CODES, RaqeemError, diagnostic } from './errors.js';
-import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS } from './commands.js';
+import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS, LEGACY_ROLE, EXPLICIT } from './commands.js';
 import { walk } from './ast.js';
+import { verticalName } from './convert.js';
 
 const NAMES = [...new Set(CMDS.map(c => c[0]).filter(c => !c.startsWith('\\')))]
   .concat(['أقواس', 'رسم', 'تمييز', 'تحقق', 'قبعة', 'تكرار', 'مجموعة', 'محاذاة', 'قيمة.معيارية']);
@@ -28,7 +29,7 @@ function eachRow(ast, fn) {
  * Findings for an AST already parsed from source.
  * @returns {Array} diagnostics (warnings and information; errors come from parsing)
  */
-function lint(ast, source) {
+function lint(ast, source, { meaning = 'current' } = {}) {
   const out = [];
   eachRow(ast, row => row.forEach((n, i) => {
     const nx = row[i + 1];
@@ -47,8 +48,13 @@ function lint(ast, source) {
       out.push(diagnostic('warning', CODES.UNKNOWN_COMMAND, `أمر غير معروف «\\${nx.s}» يُرسم نصًا`, source, n.o0 ?? null));
   }));
   walk(ast, n => {
-    if (n.cmd && LEGACY[n.cmd]) out.push(diagnostic('info', CODES.LEGACY_NAME, `«${n.cmd}» اسم قديم يعمل؛ الاسم الحالي «${LEGACY[n.cmd]}»`, source, n.o0 ?? null, { suggestion: LEGACY[n.cmd] }));
-    if (n.cmd && AMBIGUOUS[n.cmd]) out.push(diagnostic('info', CODES.AMBIGUOUS_NAME, AMBIGUOUS[n.cmd], source, n.o0 ?? null));
+    if (n.cmd === 'عمودي') { const to = verticalName(n.rows); // جمع.رأسي or طرح.رأسي, said by the signs of the rows
+      out.push(diagnostic('info', CODES.LEGACY_NAME, `«عمودي» اسم قديم يعمل؛ الاسم الحالي ${to ? `«${to}»` : '«جمع.رأسي» أو «طرح.رأسي»'}`, source, n.o0 ?? null, to ? { suggestion: to } : {})); }
+    else if (n.cmd && LEGACY[n.cmd]) out.push(diagnostic('info', CODES.LEGACY_NAME, `«${n.cmd}» اسم قديم يعمل؛ الاسم الحالي «${LEGACY[n.cmd]}»`, source, n.o0 ?? null, { suggestion: LEGACY[n.cmd] }));
+    if (n.cmd && AMBIGUOUS[n.cmd]) {
+      if (meaning === 'legacy') { const to = EXPLICIT[LEGACY_ROLE[n.cmd]]; out.push(diagnostic('info', CODES.LEGACY_NAME, `«${n.cmd}» في مصدر قديم يعني ما يكتب الآن «${to}»`, source, n.o0 ?? null, { suggestion: to })); }
+      else out.push(diagnostic('info', CODES.AMBIGUOUS_NAME, AMBIGUOUS[n.cmd], source, n.o0 ?? null));
+    }
     if (n.t === 'txt' && n.o0 != null && typeof source === 'string') {
       const written = source.slice(n.o0, n.o1);
       if (LEGACY_TOKENS[written]) out.push(diagnostic('info', CODES.LEGACY_NAME, `«${written}» صيغة قديمة تعمل؛ الحالية «${LEGACY_TOKENS[written]}»`, source, n.o0, { suggestion: LEGACY_TOKENS[written] }));
@@ -60,17 +66,18 @@ function lint(ast, source) {
 /**
  * Validate source.
  * @param {string} source
- * @param {(src:string)=>any} parseFn  the library's parse (passed in to keep this module free of options)
+ * @param {(src:string)=>any} parseFn  the library's parse, with the caller's options
+ * @param {{meaning?:'current'|'legacy'}} [options]
  * @returns {{valid:boolean, diagnostics:Array}}
  */
-function validate(source, parseFn) {
+function validate(source, parseFn, options) {
   let ast;
   try { ast = parseFn(source); }
   catch (e) {
     if (!(e instanceof RaqeemError)) throw e; // a bug, not a finding: never hidden
     return { valid: false, diagnostics: [diagnostic('error', e.code, e.message, source, e.offset)] };
   }
-  return { valid: true, diagnostics: lint(ast, source) };
+  return { valid: true, diagnostics: lint(ast, source, options) };
 }
 
 export { validate, lint, editDistance };
