@@ -14,12 +14,15 @@ const methods = {
       if (/[;<>≤≥⩽⩾]|[أا]رقام|علامات|نقط|تقسيم/.test(body)){ const key=w=>w.replace(/\s+/g,'').replace(/[أإآ]/g,'ا'), REL=/[≤≥<>⩽⩾]/, num=w=>{ const v=parseFloat(toLatinDigits(w||'').replace(/\s+/g,'').replace(/[−–]/g,'-').replace(/[٫،,]/g,'.')); return isNaN(v)?null:v; };
         let lo=null, hi=null, lab='', nums=false, ticks=false, div=0; const sol=[], pts=[];
         const fnum=w=>{ const m=/^\s*([−–-]?)\s*([0-9٠-٩]+)\s*\/\s*([0-9٠-٩]+)\s*$/.exec(w||''); if (m){ const v=(+toLatinDigits(m[2]))/(+toLatinDigits(m[3])); return m[1]?-v:v; } return num(w); };
+        // a bound of the shading: a number, a/b, or كسر{a}{b} with its sign (0.4.0: −كسر{١}{٢} was not drawn)
+        const frac=/^\s*([−–-]?)\s*كسر\s*\{\s*([0-9٠-٩]+(?:[٫.][0-9٠-٩]+)?)\s*\}\s*\{\s*([0-9٠-٩]+(?:[٫.][0-9٠-٩]+)?)\s*\}\s*$/;
+        const bound=w=>{ const m=frac.exec(w||''); if (m){ const d=num(m[3]); if (!d) return null; const v=num(m[2])/d; return m[1]?-v:v; } return fnum(w); };
         const bad=(it, mark, w, what)=>{ if (!hint(w)) this.note(CODES.IGNORED_VALUE, `«${w.trim()}» ${what}: لم يُرسم`, find.inside(mark, it, w.trim())); };
         for (const it of body.split(/[;؛]/).map(x=>x.trim()).filter(Boolean)){ const k=key(it), at=find(it), mark=find.mark;
           if (/^(ال?حل|تظليل)/.test(k)){ // تظليل (Zaher 2026-12-14) = الحل: −٢ < س ≤ ٣ أو س > ٥ : shaded part with open / closed dots
             for (const sg of it.replace(/^\s*(ال?حل|تظليل)\s*:?/,'').split(/\s+أو\s+|[،,](?![٠-٩0-9])/)){ const q=sg.split(/([≤≥<>⩽⩾=])/).map(x=>x.trim()); const cl=o=>/[≤≥⩽⩾=]/.test(o), up=o=>/[<≤⩽]/.test(o);
-              let S=null; if (q.length>=5){ const a=num(q[0]), c=num(q[4]); if (a!=null && c!=null){ S=up(q[1]) ? {lo:a,hi:c,lc:cl(q[1]),hc:cl(q[3])} : {lo:c,hi:a,lc:cl(q[3]),hc:cl(q[1])}; } }
-              else if (q.length===3){ const a=num(q[0]), b=num(q[2]), o=q[1];
+              let S=null; if (q.length>=5){ const a=bound(q[0]), c=bound(q[4]); if (a!=null && c!=null){ S=up(q[1]) ? {lo:a,hi:c,lc:cl(q[1]),hc:cl(q[3])} : {lo:c,hi:a,lc:cl(q[3]),hc:cl(q[1])}; } }
+              else if (q.length===3){ const a=bound(q[0]), b=bound(q[2]), o=q[1];
                 if (o==='='){ const v=a??b; if (v!=null) S={lo:v,hi:v,lc:true,hc:true}; }
                 else if (a!=null) S=up(o) ? {lo:a,hi:Infinity,lc:cl(o)} : {lo:-Infinity,hi:a,hc:cl(o)};
                 else if (b!=null) S=up(o) ? {lo:-Infinity,hi:b,hc:cl(o)} : {lo:b,hi:Infinity,lc:cl(o)}; }

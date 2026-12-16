@@ -22,7 +22,22 @@ const WITH_ARRAY_POS = (k, v) => Array.isArray(v) && v.pos !== undefined ? { pos
 // A source that differs must be explained by one of these rules, and the rule checks what changed, not only where.
 const NO_POS = (k, v) => k === 'o0' || k === 'o1' ? undefined : (v && typeof v === 'object' && Array.isArray(v.items) && 'pos' in v ? v.items : v);
 const venns = tree => tree.flat(Infinity).filter(n => n && n.t === 'venn');
+const ITEMS = (k, v) => v && typeof v === 'object' && Array.isArray(v.items) && 'pos' in v ? v.items : v;
+const nodes = (tree, t) => JSON.parse(tree, ITEMS).flat(Infinity).filter(n => n && t.includes(n.t));
+// the same nodes, except that key holds more entries now, and what was there before is still there
+const gained = (got, old, kinds, key) => {
+  if (old === null) return false;
+  const now = nodes(got, kinds), was = nodes(old, kinds), drop = (k, v) => (k === key ? undefined : v);
+  if (!now.length || now.length !== was.length) return false;
+  if (JSON.stringify(JSON.parse(got, ITEMS), drop) !== JSON.stringify(JSON.parse(old, ITEMS), drop)) return false;
+  return now.every((n, i) => n[key].length >= was[i][key].length && was[i][key].every(x => n[key].some(y => JSON.stringify(y) === JSON.stringify(x))))
+    && now.some((n, i) => n[key].length > was[i][key].length);
+};
 const INTENDED = {
+  // 0.4.0: shading of a number line with a fraction bound (س < −كسر{١}{٢}, −٣/٤ ≤ س) was not drawn; now it is
+  'nline-fraction-bound': (src, got, old) => /خط\.أعداد/.test(src) && /(كسر\{|\/)/.test(src) && gained(got, old, ['nline'], 'sol'),
+  // 0.4.0: relation pairs whose names hold brackets (نص{… (…)}) were not read, so no arrows; now they are
+  'arrow-bracket-names': (src, got, old) => /مخطط\.سهمي/.test(src) && /\{[^{}]*\(/.test(src) && gained(got, old, ['arrows', 'arrows2'], 'rel'),
   // نص{… $math$ …}: positions of the math were counted from the segment; now from the start of the source.
   'text-positions': (src, got, old) => /نص\{/.test(src) && old !== null && JSON.stringify(JSON.parse(got), NO_POS) === JSON.stringify(JSON.parse(old), NO_POS),
   // فن with مجموعة{ش}: was drawn as one more circle (and with three sets besides it, the third was dropped,

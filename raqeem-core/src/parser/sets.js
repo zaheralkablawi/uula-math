@@ -19,6 +19,25 @@ const hint = t => [...HINTW].some(h => String(t).includes(h));
 // how a set name t (after setNames) may have been written in the source: مجموعة{t}, tt (old), or t
 const spelling = t => /^[سشصحع]$/.test(t) ? new RegExp(`مجموعة\\{\\s*${t}\\s*\\}|${t}${t}|${t}`) : t;
 
+// The pairs (a ، b) of a relation line, read with their brackets balanced, so that a name may hold brackets
+// or braces (نص{أحمد (الأب)}; 0.4.0, the regex stopped at the inner bracket). A group that is not two parts
+// split by one comma at its own level stays in rest, as before.
+function pairsOf(el){
+  const pairs=[]; let rest='', i=0;
+  while (i<el.length){
+    if (el[i]!=='('){ rest+=el[i++]; continue; }
+    let j=i+1, dp=0, db=0; const cut=[];
+    for (; j<el.length; j++){ const c=el[j];
+      if (c==='{') db++; else if (c==='}') db=Math.max(0,db-1);
+      else if (db===0 && c==='(') dp++; else if (db===0 && c===')'){ if (dp===0) break; dp--; }
+      else if (db===0 && dp===0 && (c==='،'||c===',')) cut.push(j); }
+    if (j>=el.length){ rest+=el.slice(i); break; } // not closed
+    const a=cut.length===1 ? el.slice(i+1,cut[0]).trim() : '', b=cut.length===1 ? el.slice(cut[0]+1,j).trim() : '';
+    if (a && b) pairs.push([a,b]); else rest+=el.slice(i,j+1);
+    i=j+1; }
+  return {pairs, rest};
+}
+
 const methods = {
   arrows(){ const s=this.s;
     const isRect=s.startsWith('مخطط.سهمي.مستطيل', this.i); this.i+=isRect?16:9; const body=this.raw(), find=this.finder();
@@ -31,8 +50,8 @@ const methods = {
     for (const ln of body.split(/[;؛]/).map(x=>x.trim()).filter(Boolean)){ const at=find(ln), mark=find.mark; const ci=ln.search(/[:：]/); const nm=untail(ci<0?'':ln.slice(0,ci)).replace(/\s+/g,''), el=ci<0?ln:ln.slice(ci+1);
       if (/^عكس(ال)?(اسهم|أسهم)?$/.test(ln.replace(/\s+/g,''))){ rev=true; continue; } // عكس الأسهم: the arrows point the other way (Zaher 2026-12-14)
       if (/^(ال)?(نقاط|عناصر|مجموعة)$/.test(nm)){ el.split(/[،,]/).forEach(x=>one.add(x,true)); oneAt=oneAt ?? at; continue; }
-      if (/^(ال)?علاقة$/.test(nm) || !nm){ const re=/\(\s*([^()،,]+?)\s*[،,]\s*([^()،,]+?)\s*\)/g; let m; while ((m=re.exec(el))) pairs.push([m[1],m[2]]);
-        const rest=el.replace(re,'').replace(/[\s،,]+/g,' ').trim(); if (rest && !hint(rest)) this.note(CODES.IGNORED_LINE, `«${rest}» في العلاقة ليس زوجًا (أ ، ب): لم يُرسم`, find.inside(mark, ln, rest.split(' ')[0])); continue; }
+      if (/^(ال)?علاقة$/.test(nm) || !nm){ const r=pairsOf(el); pairs.push(...r.pairs);
+        const rest=r.rest.replace(/[\s،,]+/g,' ').trim(); if (rest && !hint(rest)) this.note(CODES.IGNORED_LINE, `«${rest}» في العلاقة ليس زوجًا (أ ، ب): لم يُرسم`, find.inside(mark, ln, rest.split(' ')[0])); continue; }
       const S=mk(); S.name=nm; S.at=at; el.split(/[،,]/).forEach(x=>S.add(x,true)); sets.push(S); }
     for (const S of sets.slice(2)) this.note(CODES.IGNORED_LINE, `«${S.name}» مجموعة ثالثة: المخطط يرسم مجموعتين فقط، فلم تُرسم`, S.at);
     if (sets.length===1) this.note(CODES.IGNORED_LINE, `مجموعة واحدة «${sets[0].name}» لا تُرسم وحدها: اكتب مجموعتين، أو «النقاط : …»`, sets[0].at);

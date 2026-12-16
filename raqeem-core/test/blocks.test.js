@@ -2,7 +2,7 @@
 // chart family, the gap-group blocks (ضرب.تبادلي، قائمة.مرتبة، بطاقات.جبر) and helpers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, semantic, tryParse, CODES } from '../src/index.js';
+import { parse, semantic, tryParse, validate, CODES } from '../src/index.js';
 import { niceStep } from '../src/symbols.js';
 
 const node = src => parse(src)[0][0];
@@ -63,4 +63,20 @@ test('number line: line-by-line form, shading, points, divisions; old one- and t
 
 test('niceStep: a step that keeps at most 12 ticks, never below the gap', () => {
   assert.equal(niceStep(10), 1); assert.equal(niceStep(100), 10); assert.equal(niceStep(10, 2), 2); assert.equal(niceStep(1e6), Math.ceil(1e6 / 12));
+});
+
+// ---- 0.4.0 fixes ----
+test('number line: shading bounds may be fractions (كسر{a}{b} with its sign, or a/b)', () => {
+  const sol = src => node(src).sol;
+  assert.deepEqual(sol('خط.أعداد{−٤ < س < ٣ ; الحل س < −كسر{١}{٢}}'), [{ lo: -Infinity, hi: -0.5, hc: false }]);
+  assert.deepEqual(sol('خط.أعداد{−٤ < س < ٣ ; تظليل −٣/٤ ≤ س < كسر{٥}{٢}}'), [{ lo: -0.75, hi: 2.5, lc: true, hc: false }]);
+  assert.deepEqual(sol('خط.أعداد{−٤ < س < ٣ ; تظليل س < كسر{١}{٠}}'), []); // no division by zero: not drawn, and a warning
+  assert.equal(validate('خط.أعداد{−٤ < س < ٣ ; تظليل س < كسر{١}{٠}}').diagnostics[0].code, CODES.IGNORED_VALUE);
+});
+test('arrow diagram: relation pairs whose names hold brackets or braces', () => {
+  const src = 'مخطط.سهمي{س : نص{أحمد (الأب)}، نص{سارة (الأم)} ; ص : نص{بدر}، نص{علي} ; العلاقة : (نص{أحمد (الأب)}، نص{بدر})، (نص{سارة (الأم)}، نص{علي})}';
+  assert.deepEqual(node(src).rel, [[0, 0], [1, 1]]);
+  assert.deepEqual(validate(src).diagnostics, []);
+  assert.deepEqual(node('مخطط.سهمي{س : ١، ٢ ; ص : ٣ ; العلاقة : (١ ، ٣)، (٢،٣)}').rel, [[0, 0], [1, 0]]); // as before
+  assert.equal(validate('مخطط.سهمي{س : ١ ; ص : ٣ ; العلاقة : (١، ٢، ٣)}').diagnostics[0].code, CODES.IGNORED_LINE); // three parts: not a pair
 });
