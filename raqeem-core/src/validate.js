@@ -16,6 +16,7 @@ function editDistance(a, b) {
   }
   return d[b.length];
 }
+const NAME_SET = new Set(NAMES);
 const nearest = w => NAMES.map(n => [editDistance(w, n), n]).sort((a, b) => a[0] - b[0])[0];
 
 /** Visit every array of sibling nodes (a line, a group's children …). */
@@ -41,6 +42,11 @@ function lint(ast, source, { meaning = 'current' } = {}) {
     const near = word && nearest(word);
     out.push(diagnostic('warning', CODES.UNKNOWN_COMMAND, `أمر غير معروف «${name}» يُرسم نصًا` + (near && near[0] <= 2 ? `؛ هل تقصد «${near[1]}»؟` : ''),
       source, n.o0 ?? null, near && near[0] <= 2 ? { suggestion: near[1] } : {}));
+  }));
+  eachRow(ast, row => row.forEach((n, i) => { // كسر {١}{٢}: a command name cut from its brace by spaces is a word
+    const sp = row[i + 1], br = row[i + 2];
+    if (n && n.t === 'txt' && n.k === 'word' && !n.plain && n.s.length > 1 && NAME_SET.has(n.s) && sp && sp.t === 'space' && br && br.t === 'paren' && (br.o === '{' || br.o === '['))
+      out.push(diagnostic('warning', CODES.SPACED_COMMAND, `«${n.s}» يُرسم كلمةً لأن بعده مسافة؛ للأمر اكتب «${n.s}${br.o}» بلا مسافة`, source, n.o0 ?? null, { suggestion: n.s + br.o }));
   }));
   eachRow(ast, row => row.forEach((n, i) => { // \alpha … : a backslash and a word, no brace
     const nx = row[i + 1];

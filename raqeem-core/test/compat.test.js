@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import fs from 'node:fs';
-import { parse, modernize, validate, sameMath, CODES } from '../src/index.js';
+import { parse, modernize, validate, sameMath } from '../src/index.js';
 import { toEngine } from '../src/adapters/engine.js';
 import { readGz, fixture, FONT_CODES, corpusDir } from './helpers.js';
 
@@ -49,8 +49,8 @@ function suite(label, sources, expected) {
   test(`${label}: modernize keeps the mathematics`, () => {
     for (const src of sources) { let m; try { m = modernize(src); } catch { continue; } assert.ok(sameMath(parse(src), parse(m.source)), src); }
   });
-  test(`${label}: no unknown-command warnings on real sources`, () => {
-    const w = sources.filter(s => validate(s).diagnostics.some(d => d.code === CODES.UNKNOWN_COMMAND));
+  test(`${label}: no warnings (unknown or spaced command) on real sources`, () => {
+    const w = sources.filter(s => validate(s).diagnostics.some(d => d.severity === 'warning'));
     assert.deepEqual(w, []);
   });
 }
