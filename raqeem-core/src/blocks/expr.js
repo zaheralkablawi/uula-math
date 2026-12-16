@@ -14,6 +14,9 @@ const FNNAMES=['جذر','كسر',...Object.keys(FN1)].sort((a,b)=>b.length-a.len
 // form: the formula was read, but its form cannot be drawn exactly (|ص|، ١/٠ …); else it could not be read at all
 class ExprError extends Error { constructor(m, form=false){ super(m); this.name='ExprError'; this.form=form; } }
 
+// Size of a formula: parts (numbers, letters, signs) and nesting (0.4.4)
+const MAXTOKENS=600, MAXNEST=60;
+
 // A number is digits with at most one decimal point and at least one digit (0.4.3: «١٫٢٫٣» was read 1.2 and «.»
 // as NaN, silently).
 const NUMBER=/^(\d+\.?\d*|\.\d+)$/;
@@ -41,11 +44,14 @@ function readExpr(src, { allowY = false } = {}){
     if (/[ـً-ْ]/.test(c)){ i++; continue; }
     throw new ExprError(`«${c}» غير مفهوم`);
   }
-  let p=0, abs=0; const pk=()=>T[p], eat=k=>{ if(!T[p]||T[p].k!==k) throw new ExprError(`توقعت «${k}»`); p++; };
+  // limits decided before any work on the tree (0.4.4): a formula is a line of a graph, never thousands of terms
+  if (T.length>MAXTOKENS) throw new ExprError(`الصيغة أطول من الحد (${MAXTOKENS} جزء)`, true);
+  let p=0, abs=0, dep=0; const pk=()=>T[p], eat=k=>{ if(!T[p]||T[p].k!==k) throw new ExprError(`توقعت «${k}»`); p++; };
   const startsAtom=t=>t && (t.k==='n'||t.k==='x'||t.k==='y'||t.k==='f'||t.k==='('||t.k==='{'||(t.k==='|'&&!abs));
   function expr(){ let a=term(); while(pk()&&(pk().k==='+'||pk().k==='-')){ const o=T[p++].k; a={k:o,a,b:term()}; } return a; }
   function term(){ let a=unary(); for(;;){ const t=pk(); if (t&&(t.k==='*'||t.k==='/')){ p++; a={k:t.k,a,b:unary()}; } else if (startsAtom(t)) a={k:'*',a,b:power()}; else return a; } }
-  function unary(){ const t=pk(); if (t&&t.k==='-'){ p++; return {k:'neg',a:unary()}; } if (t&&t.k==='+'){ p++; return unary(); } return power(); }
+  function unary(){ if (++dep>MAXNEST) throw new ExprError(`الصيغة متداخلة أكثر من الحد (${MAXNEST} مستوى)`, true); try { return unary0(); } finally { dep--; } }
+  function unary0(){ const t=pk(); if (t&&t.k==='-'){ p++; return {k:'neg',a:unary()}; } if (t&&t.k==='+'){ p++; return unary(); } return power(); }
   function power(){ const a=atom(); if (pk()&&pk().k==='^'){ p++; return {k:'^',a,b:unary()}; } return a; }
   function group(){ const t=pk(); if (t&&(t.k==='('||t.k==='{')){ p++; const a=expr(); eat(t.k==='('?')':'}'); return a; } throw new ExprError('توقعت «(»'); }
   function atom(){ const t=T[p++]; if(!t) throw new ExprError('الصيغة ناقصة');
@@ -91,19 +97,29 @@ function compileFn(src){ const f=compile(readExpr(src)); f(1.234); return f; }
 // A coefficient is {f, poly}: f its value at س, poly its coefficients in س (poly[k] of س^k) when it is a polynomial
 // in س with numbers only, else null (جا(س)، ١/س …). Only what the tree proves is used: nothing is sampled.
 const MAXPOW=8; // ص^n and س^n written out up to this power
+// Limits on the expansion, checked before each step so that no formula can make it slow (0.4.4: 3000 × (س + ١)^٨
+// took 6 s and grew quadratically): the degree of a polynomial in س, the degree in ص while expanding (the result is
+// drawn only up to 2, but a higher power may cancel), and the total work of all products.
+const MAXDEGX=24, MAXDEGY=8, MAXWORK=20000;
+let work=0;
+const tooBig=()=>{ throw new ExprError('الصيغة معقدة أكثر من الحد: لا تُوسَّع بأمان', true); };
+// the value of a polynomial at س (Horner): no chain of closures, however it was built
+const horner=P=>x=>{ let v=0; for (let k=P.length-1;k>=0;k--) v=v*x+P[k]; return v; };
 const cnum=v=>({f:()=>v, poly:[v]});
 const trim=a=>{ const r=a.slice(); while (r.length>1 && r[r.length-1]===0) r.pop(); return r; };
 const padd=(a,b,s=1)=>trim(Array.from({length:Math.max(a.length,b.length)},(_,k)=>(a[k]??0)+s*(b[k]??0)));
-const pmul=(a,b)=>{ const r=new Array(a.length+b.length-1).fill(0); a.forEach((u,i)=>b.forEach((v,j)=>{ r[i+j]+=u*v; })); return trim(r); };
+const pmul=(a,b)=>{ if (a.length+b.length-2>MAXDEGX) tooBig(); if ((work+=a.length*b.length)>MAXWORK) tooBig(); const r=new Array(a.length+b.length-1).fill(0); a.forEach((u,i)=>b.forEach((v,j)=>{ r[i+j]+=u*v; })); return trim(r); };
 const isZero=c=>c.poly && c.poly.length===1 && c.poly[0]===0;
 const isConst=c=>c.poly && c.poly.length===1;
-const cadd=(a,b,s=1)=>({f: s>0 ? x=>a.f(x)+b.f(x) : x=>a.f(x)-b.f(x), poly: a.poly&&b.poly ? padd(a.poly,b.poly,s) : null});
-const cmul=(a,b)=>({f:x=>a.f(x)*b.f(x), poly: a.poly&&b.poly ? pmul(a.poly,b.poly) : null});
+// a coefficient: its polynomial in س when there is one (then f is computed from it), else f alone
+const coef=(f,poly)=>poly ? {f:horner(poly), poly} : {f, poly:null};
+const cadd=(a,b,s=1)=>coef(s>0 ? x=>a.f(x)+b.f(x) : x=>a.f(x)-b.f(x), a.poly&&b.poly ? padd(a.poly,b.poly,s) : null);
+const cmul=(a,b)=>{ if (!(a.poly&&b.poly) && (work+=1)>MAXWORK) tooBig(); return coef(x=>a.f(x)*b.f(x), a.poly&&b.poly ? pmul(a.poly,b.poly) : null); };
 const ZERO=cnum(0);
 // polynomials in ص: arrays of coefficients, Y[k] of ص^k, without zero coefficients at the top
 const ytrim=Y=>{ const r=Y.slice(); while (r.length>1 && isZero(r[r.length-1])) r.pop(); return r; };
 const yadd=(A,B,s)=>ytrim(Array.from({length:Math.max(A.length,B.length)},(_,k)=>cadd(A[k]??ZERO,B[k]??ZERO,s)));
-const ymul=(A,B)=>{ const r=new Array(A.length+B.length-1).fill(ZERO); A.forEach((u,i)=>B.forEach((v,j)=>{ r[i+j]=cadd(r[i+j], cmul(u,v)); })); return ytrim(r); };
+const ymul=(A,B)=>{ if (A.length+B.length-2>MAXDEGY) tooBig(); const r=new Array(A.length+B.length-1).fill(ZERO); A.forEach((u,i)=>B.forEach((v,j)=>{ r[i+j]=cadd(r[i+j], cmul(u,v)); })); return ytrim(r); };
 const intOf=c=>isConst(c) && Number.isInteger(c.poly[0]) && c.poly[0]>=0 ? c.poly[0] : null;
 const finite=c=>!c.poly || c.poly.every(Number.isFinite);
 
@@ -112,21 +128,32 @@ const finite=c=>!c.poly || c.poly.every(Number.isFinite);
  * Refused (ExprError) when ص is inside something that is not a polynomial: a function, |…|, a root,
  * a denominator, or a power that is not a whole number (|ص|، جا(ص)، ١/ص، ص^٠٫٥).
  */
-function inY(t){
+function inY(t){ work=0; return inY0(t); }
+// Every node is checked as it is built: a part that is a number must be a defined one, wherever it is (0.4.4:
+// جا(س) + جذر(−١)، جا(س) + لو(٠)، س + ٠^٠ were accepted, because only the final coefficients were checked and a
+// coefficient that is not a polynomial carries no number to check).
+function inY0(t){ const Y=inY1(t);
+  for (const c of Y) if (c.poly && !c.poly.every(Number.isFinite)) throw new ExprError('عملية غير معرّفة (قسمة على صفر، جذر سالب، لو صفر…)', true);
+  return Y; }
+// the same subtree on both sides of − is zero exactly (جا(س) − جا(س)), so dividing by it is refused
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function inY1(t){
+  const inY=inY0;
   const need0=(Y,what)=>{ if (Y.length>1) throw new ExprError(`ص داخل ${what}`, true); return Y[0]; };
   const one=(c)=>[c];
   switch (t.k){
     case 'n': return one(cnum(t.v));
     case 'x': return one({f:x=>x, poly:[0,1]});
     case 'y': return [ZERO, cnum(1)];
-    case 'neg': return inY(t.a).map(c=>({f:x=>-c.f(x), poly:c.poly&&c.poly.map(v=>-v)}));
+    case 'neg': return inY(t.a).map(c=>coef(x=>-c.f(x), c.poly&&c.poly.map(v=>-v)));
     case '+': return yadd(inY(t.a), inY(t.b), 1);
-    case '-': return yadd(inY(t.a), inY(t.b), -1);
+    case '-': { const A=inY(t.a), B=inY(t.b); return same(t.a,t.b) ? [ZERO] : yadd(A, B, -1); }
     case '*': return ymul(inY(t.a), inY(t.b));
     case '/': { const A=inY(t.a), d=need0(inY(t.b), 'مقام');
       if (isZero(d)) throw new ExprError('قسمة على صفر', true);
-      return A.map(c=>({f:x=>c.f(x)/d.f(x), poly: c.poly && isConst(d) ? c.poly.map(v=>v/d.poly[0]) : null})); }
+      return A.map(c=>coef(x=>c.f(x)/d.f(x), c.poly && isConst(d) ? c.poly.map(v=>v/d.poly[0]) : null)); }
     case '^': { const A=inY(t.a), e=need0(inY(t.b), 'أُس'), n=intOf(e);
+      if (A.length===1 && isZero(A[0]) && isConst(e) && e.poly[0]<=0) throw new ExprError('عملية غير معرّفة (صفر مرفوع لأُس غير موجب)', true);
       if (A.length>1 || A[0].poly){ // ص^n, or a polynomial in س to a whole power: written out
         if (n==null || n>MAXPOW){ if (A.length>1) throw new ExprError('ص مرفوعة إلى أُس ليس عددًا صحيحًا صغيرًا', true); }
         else { let r=[cnum(1)]; for (let k=0;k<n;k++) r=ymul(r,A); return r; } }
@@ -155,6 +182,27 @@ function checkedFn(src){ const t=readExpr(src), Y=inY(t);
   if (!Y.every(finite)) throw new ExprError('فيها عدد غير صالح (قسمة على صفر أو جذر سالب…)', true);
   const f=compile(t); f(1.234); return f; }
 
+/** Real roots of a polynomial in س of degree 1 or 2 (double roots once); null when the degree is higher. */
+function realRoots(P){
+  if (P.length===2) return [-P[0]/P[1] + 0]; // + 0: −0 is 0
+  if (P.length===3){ const [c,b,a]=P, D=b*b-4*a*c; if (D<0) return []; if (D===0) return [-b/(2*a) + 0]; const r=Math.sqrt(D); return [(-b-r)/(2*a) + 0, (-b+r)/(2*a) + 0]; }
+  return null;
+}
+
+/**
+ * The values of س in [a, b] where the given coefficients all vanish (a vertical line there holds every ص, or none,
+ * which a curve solved for ص cannot show). From the structure: a coefficient that is a non-zero number has no zero;
+ * else the zeros of one that is a polynomial of degree ≤ 2 are the candidates, checked in the others.
+ * null when it cannot be decided (no such polynomial among them).
+ */
+function commonZeros(cs, a, b){
+  const live=cs.filter(c=>!isZero(c));
+  if (live.some(c=>isConst(c))) return [];
+  const P=live.find(c=>c.poly && c.poly.length<=3); if (!P) return live.length ? null : [a];
+  const tol=x=>1e-9*(1+Math.abs(x));
+  return realRoots(P.poly).filter(x=>x>=a-tol(a) && x<=b+tol(b) && live.every(c=>Math.abs(c.f(x))<=tol(1)));
+}
+
 /** Where a polynomial in س (degree ≤ 2, number coefficients) changes sign strictly inside (a, b): its roots of odd
  *  multiplicity there (a double root, as in س², does not change the sign). null when the degree is higher. */
 function rootsInside(poly, a, b){
@@ -165,4 +213,4 @@ function rootsInside(poly, a, b){
   return xs.filter(x=>x>a && x<b);
 }
 
-export { FN1, FNNAMES, ExprError, readExpr, compile, compileFn, checkedFn, inY, relation, rootsInside, isConst, isZero };
+export { FN1, FNNAMES, ExprError, readExpr, compile, compileFn, checkedFn, inY, relation, rootsInside, realRoots, commonZeros, isConst, isZero, MAXTOKENS, MAXNEST };
