@@ -93,3 +93,27 @@ test('expr: where all coefficients vanish together (0.4.4)', () => {
   assert.deepEqual(commonZeros(Y('س ص', 'جا(س)'), -5, 5), [0]);       // checked in a coefficient that is not a polynomial
   assert.equal(commonZeros(Y('ص جا(س)', 'جا(س)'), -5, 5), null);      // not decided: refused by the graph reader
 });
+
+// ---- 0.4.5 ----
+
+test('expr: the order of a root is a whole number from 1 (0.4.5: جذر[٠] was read as a power ∞)', () => {
+  for (const s of ['جذر[٠]{س}', 'جذر[٠](س) + ١', 'جذر[−٢]{س}', 'جذر[٢٫٥]{س}', 'جذر[س]{٨}', 'جذر[١ − ١]{س}'])
+    assert.throws(() => checkedFn(s), e => e instanceof ExprError && e.form, s);
+  assert.ok(near(checkedFn('جذر[٣]{س}')(8), 2));
+  assert.ok(near(checkedFn('جذر[٣]{س}')(-8), -2));
+  assert.ok(near(checkedFn('جذر[١]{س}')(-3), -3));
+  assert.ok(Number.isNaN(checkedFn('جذر[٤]{س}')(-16)));
+});
+
+test('expr: a − a keeps the domain of a (0.4.5: جذر(س) − جذر(س) was 0 for every س)', () => {
+  const [c] = inY(readExpr('جذر(س) − جذر(س)'));
+  assert.equal(c.poly, null);                       // not the number 0: it is undefined for س < ٠
+  assert.equal(c.f(4), 0); assert.ok(Number.isNaN(c.f(-1)));
+  assert.deepEqual(inY(readExpr('س − س'))[0].poly, [0]);   // a polynomial is defined everywhere: plain 0
+  // still exactly zero where defined: dividing by it, or raising it to a power ≤ 0, is refused
+  for (const s of ['١/(جذر(س) − جذر(س))', '١/(−(جذر(س) − جذر(س)))', '(جذر(س) − جذر(س))^٠', '١/((جا(س) − جا(س))·جذر(س))'])
+    assert.throws(() => checkedFn(s), e => e instanceof ExprError && e.form, s);
+  // the domain is not lost when the zero is added to something else
+  const f = checkedFn('٢ − (جذر(س) − جذر(س))'); assert.equal(f(1), 2); assert.ok(Number.isNaN(f(-1)));
+  assert.equal(relation('ص', 'لو(س) − لو(س)')[0].poly, null);
+});

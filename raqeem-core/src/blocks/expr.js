@@ -110,11 +110,19 @@ const trim=a=>{ const r=a.slice(); while (r.length>1 && r[r.length-1]===0) r.pop
 const padd=(a,b,s=1)=>trim(Array.from({length:Math.max(a.length,b.length)},(_,k)=>(a[k]??0)+s*(b[k]??0)));
 const pmul=(a,b)=>{ if (a.length+b.length-2>MAXDEGX) tooBig(); if ((work+=a.length*b.length)>MAXWORK) tooBig(); const r=new Array(a.length+b.length-1).fill(0); a.forEach((u,i)=>b.forEach((v,j)=>{ r[i+j]+=u*v; })); return trim(r); };
 const isZero=c=>c.poly && c.poly.length===1 && c.poly[0]===0;
+// zero wherever it is defined: exactly 0 as a polynomial, or a coefficient marked zero by the tree (a − a of the
+// same subtree) that keeps the domain of a (0.4.5: جذر(س) − جذر(س) is 0 only for س ≥ ٠)
+const isZ=c=>isZero(c) || c.zero===true;
 const isConst=c=>c.poly && c.poly.length===1;
 // a coefficient: its polynomial in س when there is one (then f is computed from it), else f alone
 const coef=(f,poly)=>poly ? {f:horner(poly), poly} : {f, poly:null};
-const cadd=(a,b,s=1)=>coef(s>0 ? x=>a.f(x)+b.f(x) : x=>a.f(x)-b.f(x), a.poly&&b.poly ? padd(a.poly,b.poly,s) : null);
-const cmul=(a,b)=>{ if (!(a.poly&&b.poly) && (work+=1)>MAXWORK) tooBig(); return coef(x=>a.f(x)*b.f(x), a.poly&&b.poly ? pmul(a.poly,b.poly) : null); };
+const cadd=(a,b,s=1)=>{ const r=coef(s>0 ? x=>a.f(x)+b.f(x) : x=>a.f(x)-b.f(x), a.poly&&b.poly ? padd(a.poly,b.poly,s) : null);
+  if (!r.poly && (a.zero||b.zero) && isZ(a) && isZ(b)) r.zero=true; return r; };
+const cmul=(a,b)=>{ if (!(a.poly&&b.poly) && (work+=1)>MAXWORK) tooBig(); const r=coef(x=>a.f(x)*b.f(x), a.poly&&b.poly ? pmul(a.poly,b.poly) : null);
+  if (!r.poly && (a.zero||b.zero)) r.zero=true; return r; };
+// a − a of the same subtree: 0 where a is defined, undefined (NaN) where it is not. A polynomial is defined everywhere,
+// so its zero is the plain number 0; anything else keeps its own domain (never simplified away).
+const zeroLike=c=>c.poly ? ZERO : {f:x=>Number.isFinite(c.f(x)) ? 0 : NaN, poly:null, zero:true};
 const ZERO=cnum(0);
 // polynomials in ص: arrays of coefficients, Y[k] of ص^k, without zero coefficients at the top
 const ytrim=Y=>{ const r=Y.slice(); while (r.length>1 && isZero(r[r.length-1])) r.pop(); return r; };
@@ -145,15 +153,15 @@ function inY1(t){
     case 'n': return one(cnum(t.v));
     case 'x': return one({f:x=>x, poly:[0,1]});
     case 'y': return [ZERO, cnum(1)];
-    case 'neg': return inY(t.a).map(c=>coef(x=>-c.f(x), c.poly&&c.poly.map(v=>-v)));
+    case 'neg': return inY(t.a).map(c=>{ const r=coef(x=>-c.f(x), c.poly&&c.poly.map(v=>-v)); if (c.zero) r.zero=true; return r; });
     case '+': return yadd(inY(t.a), inY(t.b), 1);
-    case '-': { const A=inY(t.a), B=inY(t.b); return same(t.a,t.b) ? [ZERO] : yadd(A, B, -1); }
+    case '-': { const A=inY(t.a), B=inY(t.b); return same(t.a,t.b) ? ytrim(A.map(zeroLike)) : yadd(A, B, -1); }
     case '*': return ymul(inY(t.a), inY(t.b));
     case '/': { const A=inY(t.a), d=need0(inY(t.b), 'مقام');
-      if (isZero(d)) throw new ExprError('قسمة على صفر', true);
+      if (isZ(d)) throw new ExprError('قسمة على صفر', true);
       return A.map(c=>coef(x=>c.f(x)/d.f(x), c.poly && isConst(d) ? c.poly.map(v=>v/d.poly[0]) : null)); }
     case '^': { const A=inY(t.a), e=need0(inY(t.b), 'أُس'), n=intOf(e);
-      if (A.length===1 && isZero(A[0]) && isConst(e) && e.poly[0]<=0) throw new ExprError('عملية غير معرّفة (صفر مرفوع لأُس غير موجب)', true);
+      if (A.length===1 && isZ(A[0]) && isConst(e) && e.poly[0]<=0) throw new ExprError('عملية غير معرّفة (صفر مرفوع لأُس غير موجب)', true);
       if (A.length>1 || A[0].poly){ // ص^n, or a polynomial in س to a whole power: written out
         if (n==null || n>MAXPOW){ if (A.length>1) throw new ExprError('ص مرفوعة إلى أُس ليس عددًا صحيحًا صغيرًا', true); }
         else { let r=[cnum(1)]; for (let k=0;k<n;k++) r=ymul(r,A); return r; } }
@@ -163,6 +171,9 @@ function inY1(t){
     case 'fnpow': { const a=need0(inY(t.a), 'دالة'), e=need0(inY(t.e), 'أُس'), F=FN1[t.name];
       return one({f:x=>Math.pow(F(a.f(x)),e.f(x)), poly: isConst(a)&&isConst(e) ? [Math.pow(F(a.poly[0]),e.poly[0])] : null}); }
     case 'root': { const a=need0(inY(t.a), 'جذر'), n=t.n ? need0(inY(t.n), 'جذر') : null;
+      // the order of a root is a whole number from 1 written as a number (0.4.5: جذر[٠] was read as x^(1/0) = x^∞,
+      // and an order that depends on س or is a fraction has no fixed meaning or domain)
+      if (n && !(isConst(n) && Number.isInteger(n.poly[0]) && n.poly[0]>=1)) throw new ExprError('رتبة الجذر يجب أن تكون عددًا صحيحًا موجبًا', true);
       const v=k=>n ? rootOf(n.f(k), a.f(k)) : Math.sqrt(a.f(k));
       return one({f:v, poly: isConst(a)&&(!n||isConst(n)) ? [v(0)] : null}); }
     default: throw new ExprError('صيغة غير مفهومة');
