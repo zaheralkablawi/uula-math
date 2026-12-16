@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
 
-function normalize(s){
-  return s.replace(/[\u200E\u200F]/g,' ').replace(/<=/g,'≤').replace(/>=/g,'≥').replace(/!=/g,'≠').replace(/\+-/g,'±')
-          .replace(/\*/g,'×').replace(/-/g,'−').replace(/\.\.\./g,'…')
-          .replace(/\\\{/g,'\u0002').replace(/\\\}/g,'\u0001'); // \{ \} drawn mirrored like a set group (2026-12-16: \{ was drawn the LTR way)
-}
 function normalizeMap(line){
   const MULTI=[['\\{','\u0002'],['\\}','\u0001'],['<=','≤'],['>=','≥'],['!=','≠'],['+-','±'],['...','…']];
   const ONE={'*':'×','-':'−','\u200F':' ','\u200E':' '}; // RLM (keeps the caret on the right of a lone − / = line) counts as a space
@@ -46,4 +41,4 @@ function joinRows(src){
 }
 function wrapOpener(t){ const m=/(?:(?:نص|رمز)\{|(?:لون|سماكة|بخط|حجم)\{[^{}\n]*\}\{)$/.exec(t); return m ? m[0] : ''; }
 
-export { normalize, normalizeMap, joinRows, wrapOpener };
+export { normalizeMap, joinRows, wrapOpener };
