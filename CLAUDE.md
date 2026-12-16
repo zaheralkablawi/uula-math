@@ -33,8 +33,8 @@ cd .. && git add -A && git commit -m "…" && git push
   slug: `374a3c0b-1d10-4cfc-8712-bbbc51e249a4` — https://claude.ai/artifact/7pzWvHDFjhHrCJ8i9qFD5V
 
 ## التراجع إلى النسخة المستقرة
-- الوسم `stable-pre-core` = main قبل ربط Raqeem Core (الأداة الحية بمحللها القديم، c836433).
-- `sh src/rollback_to_stable.sh` (أو `… <وسم>`) يأخذ ملفات الأداة كلها من الوسم ويضعها في commit جديد على main (لا يُمحى تاريخ ولا يدفع بنفسه)، ويتحقق أن `app.html` مطابق للوسم بايتًا ببايت؛ ثم `git push origin main` ينشره خلال دقيقة. مجلد `raqeem-core/` يبقى ولا يُستعمل.
+- الفرع `stable-pre-core` = main قبل ربط Raqeem Core (الأداة الحية بمحللها القديم، c836433). فرع لا وسم لأن جلسات Claude لا تستطيع دفع الوسوم؛ **لا يُدفع إليه شيء أبدًا**.
+- `sh src/rollback_to_stable.sh` (أو `… <وسم>`) يأخذ ملفات الأداة كلها من `origin/stable-pre-core` ويضعها في commit جديد على main (لا يُمحى تاريخ ولا يدفع بنفسه)، ويتحقق أن `app.html` مطابق له بايتًا ببايت؛ ثم `git push origin main` ينشره خلال دقيقة. مجلد `raqeem-core/` يبقى ولا يُستعمل.
 
 ## الاختبار قبل النشر
 - اختبر `build/app.html` (وليس المصدر مباشرة) في متصفح Playwright، مع إرجاع `office.js` فارغًا.
