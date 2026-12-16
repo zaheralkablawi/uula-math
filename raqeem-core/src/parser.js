@@ -3,9 +3,9 @@ import { CHRE, chartParse } from './blocks/charts.js';
 import { compileFn } from './blocks/functions.js';
 import { G6RE, g6Parse } from './blocks/geometry.js';
 import { colorOf, safeColor } from './colors.js';
-import { CMDS } from './commands.js';
+import { CMDS, commandAt } from './commands.js';
 import { joinRows, normalizeMap, wrapOpener } from './source.js';
-import { BIN, BRK, CIRCBLUE, HINTDOT, HINTW, LG, LG_KEEP, MATHLETTER, MATHWORD, NAMEDSYM, PLAINWORD, PLOTCOL, REL, TAILED, TAILX, isDigit, isLetter, mathDigits, niceStep, toAr, toLatinDigits } from './symbols.js';
+import { ALEFS, BIN, BRK, CIRCBLUE, FUNC_WORDS, HINTDOT, HINTW, MATH_LETTERS, NAMEDSYM, PLAINWORD, PLOTCOL, REL, SET_NAMES, SET_WORDS, decimalDigits, isDigit, isLetter, niceStep, toAr, toLatinDigits } from './symbols.js';
 
 class P {
   constructor(s){ this.s=s; this.i=0; }
@@ -51,7 +51,7 @@ class P {
       if (c==='/' && this.s[this.i+1]==='/'){ this.i+=2; out.push({t:'txt',s:'∥',k:'rel'}); continue; } // // = parallel
       if (c==='/'){
         this.i++; let num=out.pop(); while(num && num.t==='space') num=out.pop();
-        { const term=t=>t && t.t==='txt' && (t.k==='num'||t.k==='word') && !t.plain; // ٢س/٣ = (٢س)/٣ like the visual editor: a coefficient joined to its letters stays in the numerator
+        { const term=t=>t && t.t==='txt' && (t.k==='num'||t.k==='word'||t.k==='var'||t.k==='set'||t.k==='fn') && !t.plain; // ٢س/٣ = (٢س)/٣ like the visual editor: a coefficient joined to its letters stays in the numerator
           if (num && (term(num)||num.t==='scr') && term(out[out.length-1])){ const nn=[num]; while (term(out[out.length-1])) nn.unshift(out.pop()); num={t:'paren',o:'(',cl:')',c:nn}; } }
         while (this.peek()===' ') this.i++;
         let den = this.peek()==='{' ? {t:'row',c:this.group()} : this.atom();
@@ -70,7 +70,7 @@ class P {
     const D0=F.pos?0:-5, D1=F.pos?10:5; let [x0=D0,x1=D1,y0,y1]=nums; if (!(x1>x0)){ x0=D0; x1=D1; } if (y0==null||isNaN(y0)) y0=x0; if (y1==null||isNaN(y1)||!(y1>y0)) y1=y0===x0?x1:y0+(x1-x0);
     const fns=[]; body.split(/[;؛]/).map(x=>x.trim()).filter(Boolean).forEach((part,k)=>{ const [e,c]=part.split('&'); const ex=(e||'').replace(/^\s*(ص|y)\s*=\s*/i,'').trim();
       if (!ex || HINTW.has(ex)) return; let f; try { f=compileFn(e); } catch(er){ this.err('لم أفهم الدالة: '+e.trim(), this.at(i0)); }
-      fns.push({f, color: (c&&colorOf(c)) || PLOTCOL[k%PLOTCOL.length]}); });
+      fns.push({f, color: (c&&colorOf(c)) || PLOTCOL[k%PLOTCOL.length], expr:String(e).trim()}); });
     return {t:'plot', fns, x0, x1, y0, y1, grid:F.grid, nums:F.nums, nolab:F.nolab, xl:F.xl, yl:F.yl}; }
   graph(q1){ // تمثيل.بياني{ الدالة ⏎ شبكة ⏎ عدد ≤ س ≤ عدد ⏎ عدد ≤ ص ≤ عدد ⏎ أرقام }: delete a line to drop it (the older one-line form with & still works)
     const i0=this.i, body=this.raw(), split=(str,re)=>{ const out=[]; let d=0, a=0; for (let k=0;k<=str.length;k++){ const ch=str[k]; if (ch==='{') d++; else if (ch==='}') d--; else if ((ch===undefined || re.test(ch)) && d<=0){ out.push(str.slice(a,k).trim()); a=k+1; } } return out; };
@@ -122,13 +122,13 @@ class P {
         if (xs.some(x=>Math.abs(g2(x)-2*g1(x)+g0(x))>1e-6*(1+Math.abs(g0(x))))) this.err('المتباينة يجب أن تكون خطية في ص: '+e.trim(), this.at(i0));
         if (xs.every(x=>Math.abs(A(x))<1e-12)){ // no ص: a vertical edge س = عدد
           const c=g0(1)-g0(0); if (Math.abs(c)<1e-12) this.err('لم أفهم المتباينة: '+e.trim(), this.at(i0));
-          const xs0=-g0(0)/c; fns.push({f:()=>xs0, color: col || PLOTCOL[k%PLOTCOL.length], ineq:{up: big===(c>0), strict, vert:true}}); return; }
+          const xs0=-g0(0)/c; fns.push({f:()=>xs0, color: col || PLOTCOL[k%PLOTCOL.length], ineq:{up: big===(c>0), strict, vert:true}, expr:String(e).trim()}); return; }
         const a0=A(xs.find(x=>Math.abs(A(x))>1e-12));
-        fns.push({f:x=>-g0(x)/A(x), color: col || PLOTCOL[k%PLOTCOL.length], ineq:{up: big===(a0>0), strict, vert:false}}); return; }
+        fns.push({f:x=>-g0(x)/A(x), color: col || PLOTCOL[k%PLOTCOL.length], ineq:{up: big===(a0>0), strict, vert:false}, expr:String(e).trim()}); return; }
       const iq=/^\s*(ص|y|س|x)\s*([<>≤≥⩽⩾])\s*(.+)$/i.exec(e); // inequality: shade above / below (or right / left), dashed edge for < >
       if (iq){ let rhs=iq[3]; const ai=rhs.lastIndexOf('&'); if (ai>=0){ col=colorOf(rhs.slice(ai+1))||col; rhs=rhs.slice(0,ai); } if (HINTW.has(rhs.trim())) return;
         const big=/[>≥⩾]/.test(iq[2]), strict=/[<>]/.test(iq[2]); let f; try { f=compileFn('ص = '+rhs); } catch(er){ this.err('لم أفهم المتباينة: '+e.trim(), this.at(i0)); }
-        fns.push({f, color: col || PLOTCOL[k%PLOTCOL.length], ineq:{up:big, strict, vert:/^(س|x)$/i.test(iq[1])}}); return; }
+        fns.push({f, color: col || PLOTCOL[k%PLOTCOL.length], ineq:{up:big, strict, vert:/^(س|x)$/i.test(iq[1])}, expr:String(e).trim()}); return; }
       let style=null; { const pp=e.split('&'); if (pp.length>1){ e=pp[0]; for (const tk of pp.slice(1).map(x=>x.trim())){ if (/^متقطع/.test(tk)) style='dash'; else if (/^منقط/.test(tk)) style='dot'; else if (/^متصل/.test(tk)) style=null; else col=colorOf(tk)||col; } } }
       // an equation in any form (س + ص = ٦ ، ٢س − ص = ٤ ، س = ٣ ، س^٢ + ص^٢ = ٢٥): solved for ص (linear or quadratic in ص), or a vertical line
       const eq=/^([^=]+)=([^=]+)$/.exec(e);
@@ -138,15 +138,17 @@ class P {
         const xs=[-3,-1,0.5,2,4], co=x=>{ const [a,b,c,d]=G.map(g=>g(x)); return {c:a, b:(-3*a+4*b-c)/2, a:(a-2*b+c)/2, d3:d-3*c+3*b-a}; }; // g(ص) = aص² + bص + c
         if (xs.some(x=>{ const q=co(x); return Math.abs(q.d3)>1e-6*(1+Math.abs(q.c)); })) this.err('المعادلة يجب أن تكون من الدرجة الأولى أو الثانية في ص: '+e.trim(), this.at(i0));
         const quad=xs.some(x=>Math.abs(co(x).a)>1e-12), lin=xs.some(x=>Math.abs(co(x).b)>1e-12), color=col || PLOTCOL[k%PLOTCOL.length];
-        if (quad){ for (const sg of [1,-1]) fns.push({f:x=>{ const q=co(x), D=q.b*q.b-4*q.a*q.c; return D<0?NaN:(-q.b+sg*Math.sqrt(D))/(2*q.a); }, style, color}); return; }
-        if (lin){ fns.push({f:x=>{ const q=co(x); return -q.c/q.b; }, style, color}); return; }
+        if (quad){ for (const sg of [1,-1]) fns.push({f:x=>{ const q=co(x), D=q.b*q.b-4*q.a*q.c; return D<0?NaN:(-q.b+sg*Math.sqrt(D))/(2*q.a); }, style, color, expr:String(e).trim()}); return; }
+        if (lin){ fns.push({f:x=>{ const q=co(x); return -q.c/q.b; }, style, color, expr:String(e).trim()}); return; }
         const c1=G[0](1)-G[0](0); if (Math.abs(c1)<1e-12) bad(); // no ص: س = عدد
-        fns.push({f:()=>NaN, vline:-G[0](0)/c1, style, color}); return; }
+        fns.push({f:()=>NaN, vline:-G[0](0)/c1, style, color, expr:String(e).trim()}); return; }
       const ex=e.replace(/^\s*(ص|y)\s*=\s*/i,'').trim();
       if (!ex || HINTW.has(ex)) return; let f; try { f=compileFn(e); } catch(er){ this.err('لم أفهم الدالة: '+e.trim(), this.at(i0)); }
-      fns.push({f, style, color: col || PLOTCOL[k%PLOTCOL.length]}); });
+      fns.push({f, style, color: col || PLOTCOL[k%PLOTCOL.length], expr:String(e).trim()}); });
     return {t:'plot', fns, x0, x1, y0, y1, grid:F.grid, nums:F.nums, nolab:F.nolab, xl:F.xl, yl:F.yl, pts:F.pts||[], asy:F.asy||[], tk:F.tk||null, common:F.common||null, txts:F.txts||[]}; }
-  atom(end){ const i0=this.i; const r=this.atom0(end); if (r && typeof r==='object' && this.map){ r.o0=this.at(i0); r.o1=this.at(this.i); } return r; }
+  atom(end){ const i0=this.i; const r=this.atom0(end);
+    if (r && typeof r==='object'){ const c=commandAt(this.s, i0); if (c && r.cmd===undefined) r.cmd=c; } // the command name as written (old names kept: see commands.js)
+    if (r && typeof r==='object' && this.map){ r.o0=this.at(i0); r.o1=this.at(this.i); } return r; }
   atom0(end){
     const s=this.s; const c=this.peek(); if(c===undefined) return null;
     if (s[this.i]==='Q' && !/[a-zA-Z]/.test(s[this.i+1]||'')){ this.i++; return {t:'qmark'}; } // red Q of the booklet questions
@@ -163,7 +165,7 @@ class P {
         if (/^(ال)?(نقاط|عناصر|مجموعة)$/.test(nm)){ el.split(/[،,]/).forEach(x=>one.add(x,true)); continue; }
         if (/^(ال)?علاقة$/.test(nm) || !nm){ const re=/\(\s*([^()،,]+?)\s*[،,]\s*([^()،,]+?)\s*\)/g; let m; while ((m=re.exec(el))) pairs.push([m[1],m[2]]); continue; }
         const S=mk(); S.name=nm; el.split(/[،,]/).forEach(x=>S.add(x,true)); sets.push(S); }
-      const TAIL={'س':'','ش':'','ص':'','ح':'','ع':'\u{1EE4F}'}, nameLab=q=>TAIL[q] ? [{t:'txt',s:TAIL[q],k:'word'}] : lab(q);
+      const nameLab=q=>SET_NAMES.has(q) ? [{t:'txt',s:q,k:'set'}] : lab(q);
       if (sets.length>=2){ const [A,B]=sets, rel=[]; for (const [a,b] of pairs){ const i=A.add(a), j=B.add(b); if (i>=0 && j>=0) rel.push([i,j]); }
         return {t:'arrows2', A:{els:A.els, name:nameLab(A.name)}, B:{els:B.els, name:nameLab(B.name)}, rel, rect:isRect, rev}; }
       const rel=[]; for (const [a,b] of pairs){ const i=one.add(a), j=one.add(b); if (i>=0 && j>=0) rel.push(rev?[j,i]:[i,j]); }
@@ -208,7 +210,7 @@ class P {
         const T=()=>{ let S=atom(); while (tk[q]==='∩'){ q++; const B=atom(); S=new Set([...S].filter(k=>B.has(k))); } return S; };
         const E=()=>{ let S=T(); while (tk[q]==='∪'||tk[q]==='-'||tk[q]==='−'||tk[q]==='\\'){ const o=tk[q++], B=T(); S=o==='∪' ? new Set([...S,...B]) : new Set([...S].filter(k=>!B.has(k))); } return S; };
         if (tk.length) shade.push({keys:[...E()], color: col || ['#2072e0','#e8533f','#2fa84f','#f0a020'][si%4]}); });
-      const TAIL={'س':'','ش':'\uE074','ص':'\uE075','ح':'\uE072','ع':'\u{1EE4F}'}, nameLab=q=>TAIL[q] ? [{t:'txt',s:TAIL[q],k:'word'}] : lab(q); // set names in the tailed letters of the booklet
+      const nameLab=q=>SET_NAMES.has(q) ? [{t:'txt',s:q,k:'set'}] : lab(q); // set names in the tailed letters of the booklet
       if (uhide){ U=null; out=[]; }
       return {t:'venn', sets:sets.map(nameLab), n:sets.length, reg, U:U===null?null:(U?nameLab(U.replace(/\s+/g,'')):[]), out, shade, lay:typeof lay==='string'?lay:'', flip, mix, vsize, voval, bold:vbold}; }
     if (s.startsWith('شجرة.احتمالات{', this.i)){ this.i+=13; const body=this.raw(); let k=0; // probability tree: each branch  الحدث : الاحتمال (فرع * فرع); first branch on top
@@ -250,7 +252,7 @@ class P {
     if (s.startsWith('تحقق{', this.i)){ this.i+=4; return {t:'qover', c:this.group()}; } // a relation with ؟ over it while checking: تحقق{≥} (gap 35; ≟ still works)
     if (s.startsWith('تمييز{', this.i)){ this.i+=5; const i0=this.i, r=this.raw(); if (this.peek()==='{') return {t:'hilite', col:colorOf(r.trim())||'#FFF200', c:this.group()}; this.i=i0; return {t:'hilite', col:'#FFF200', c:this.group()}; } // a highlighter behind a part: تمييز{٫} yellow, تمييز{أخضر}{…} (gap 41)
     if (s.startsWith('مجموعة{', this.i)){ const m=/^مجموعة\{\s*([\u0621-\u064A\u066E\u06BA])\s*\}/.exec(s.slice(this.i, this.i+14)); // مجموعة{س}: the tailed (set) letter, Raqeem standard 2026-12-16; old سس صص … still work
-      if (m){ this.i+=m[0].length; const g=TAILED[m[1]]; if (!g && TAILX[m[1]]) return {t:'tailx', ch:m[1]}; return {t:'txt', s: g ? String.fromCodePoint(g) : LG(m[1]), k:'word'}; } }
+      if (m){ this.i+=m[0].length; return {t:'txt', s:m[1], k:'set'}; } }
     { const m=G6RE.exec(s.slice(this.i, this.i+14)); if (m && !/[ء-ي.]/.test(s[this.i-1]||'')){ this.i+=m[0].length; return g6Parse(m[1], this.raw(), w=>this.err(w)); } } // gaps 11, 12, 18
     { const m=CHRE.exec(s.slice(this.i, this.i+16)); if (m && !/[ء-ي.]/.test(s[this.i-1]||'')){ this.i+=m[0].length; return chartParse(m[1], this.raw()); } } // statistics charts (gap group 6)
     for (const [k,t] of CMDS){
@@ -271,7 +273,7 @@ class P {
           if (t==='strike'||t==='strikeb'){ const c=this.group(); return {t:'strike',below:t==='strikeb',c,r:opt()}; }
           if (t==='mathify'){ // رمز{أب}: every letter as a Mazeri math letter
             const txt=this.raw(); const c=[];
-            for (const ch of txt.replace(/جـ/g,'\u0001').replace(/[\u0640\u064B-\u065F\u0670]/g,'')){ if (ch===' ') c.push({t:'space'}); else if (MATHLETTER[ch]) c.push({t:'txt',s:LG(ch),k:'word'}); else c.push({t:'txt',s:ch,k:'word'}); }
+            for (const ch of txt.replace(/جـ/g,'\u0001').replace(/[\u0640\u064B-\u065F\u0670]/g,'')){ if (ch===' ') c.push({t:'space'}); else if (MATH_LETTERS.has(ch)) c.push({t:'txt',s:ch==='\u0001'?'جـ':ch,k:'var'}); else c.push({t:'txt',s:ch,k:'word'}); }
             return {t:'row',c}; }
           if (t==='plain'){ // نص{…}: written as ordinary text; $…$ inside it (and a letter with ـ like جـ) is drawn as math
             const txt=this.raw().replace(/(^|[\s(،,.:؛])((?![لبكفو])[\u0621-\u064A]ـ)(?=$|[\s)،,.:؛])/g, '$1$$$2$$').replace(/مسافة\{[^{}]*\}/g, m => '$'+m+'$'); // لـ بـ كـ فـ وـ stay words; مسافة{…} works inside the text
@@ -357,9 +359,9 @@ class P {
       let j=this.i; while(j<s.length && (isDigit(s[j]) || (/[.,،٫]/.test(s[j]) && isDigit(s[j+1]||'')))) j++;
       // a repeating decimal: ٠.خط{٣} or ٠٫١خط{٢٣} — one number, read left to right, the bar over the repeating digits
       { const m=/^([.,،٫]?)\s*خط\{\s*([0-9٠-٩]+)\s*\}/.exec(s.slice(j)); const head=s.slice(this.i,j)+(m?m[1]:'');
-        if (m && /[.,،٫]/.test(head)){ this.i=j+m[0].length; const D=x=>mathDigits(toAr(x).replace(/[.،٫]/g,','));
+        if (m && /[.,،٫]/.test(head)){ this.i=j+m[0].length; const D=x=>decimalDigits(x);
           return {t:'repdec', a:D(head), b:D(m[2])}; } }
-      let num=mathDigits(toAr(s.slice(this.i,j)).replace(/\./g,',')); this.i=j; return {t:'txt',s:num,k:'num'};
+      let num=decimalDigits(s.slice(this.i,j)); this.i=j; return {t:'txt',s:num,k:'num'};
     }
     for (const h of HINTDOT) if (s.startsWith(h, this.i) && !isLetter(s[this.i+h.length]||'')){ this.i+=h.length; return {t:'txt',s:h,k:'word'}; }
     if (isLetter(c)){
@@ -369,19 +371,17 @@ class P {
       // a lone letter (a variable or a point name) is drawn with the Mazeri math letter
       const bare=w.replace(/[\u0640\u064B-\u065F\u0670]/g,'');
       if (NAMEDSYM[bare]) return {t:'txt',s:NAMEDSYM[bare],k:'word'};
-      if (bare==='عع') return {t:'txt',s:'\u{1EE4F}',k:'word'}; // tailed ع (the Arabic math letter)
-      if (MATHWORD[bare]) return {t:'txt',s:String.fromCharCode(0xE000+MATHWORD[bare]),k:'word'}; // جا جتا ظا ... نق as one Mazeri sign
+      if (SET_WORDS[bare]) return {t:'txt',s:SET_WORDS[bare],k:'set'}; // old doubled letters سس صص … = مجموعة{س} …
+      if (FUNC_WORDS.has(bare)) return {t:'txt',s:bare,k:'fn'}; // جا جتا ظا … نق: one function sign
       { // up to three letters (a variable, a point, a segment name: س، أب، أبجـ) are drawn as separate Mazeri math letters
         const ls=[...bare];
-        if (ls.length===1 && MATHLETTER[bare]) return {t:'txt',s:(/ـ/.test(w) && !LG_KEEP.has(bare) ? bare+'ـ' : LG(bare==='ج'&&/ـ/.test(w)?'\u0001':bare)),k:'word'}; // ج isolated, جـ initial form
-        if (false && ls.length>=2 && ls.length<=3 && !PLAINWORD.has(bare) && ls.every(ch=>MATHLETTER[ch])) // replaced by the رمز{…}/نص{…} button
-          return {t:'row', c:ls.map(ch=>({t:'txt',s:LG(ch),k:'word'}))};
+        if (ls.length===1 && MATH_LETTERS.has(bare)) return /ـ/.test(w) && !ALEFS.has(bare) && bare!=='ج' ? {t:'txt',s:bare+'ـ',k:'word'} : {t:'txt',s:bare==='ج'&&/ـ/.test(w)?'جـ':bare,k:'var'}; // one letter = a variable or point; ج isolated, جـ initial form
       }
       { // a function glued to its variable (جاس، ظتاأ): split into the function sign + Mazeri letters
         const fn=['جتا','ظتا','قتا','جا','ظا','قا'].find(f=>bare.startsWith(f));
         const rest = fn ? [...bare.slice(fn.length)] : [];
-        if (fn && rest.length>=1 && rest.length<=2 && rest.every(ch=>MATHLETTER[ch]))
-          return {t:'row', c:[{t:'txt',s:String.fromCharCode(0xE000+MATHWORD[fn]),k:'word'}, ...rest.map(ch=>({t:'txt',s:LG(ch),k:'word'}))]};
+        if (fn && rest.length>=1 && rest.length<=2 && rest.every(ch=>MATH_LETTERS.has(ch)))
+          return {t:'row', c:[{t:'txt',s:fn,k:'fn'}, ...rest.map(ch=>({t:'txt',s:ch,k:'var'}))]};
       }
       return {t:'txt',s:w,k:'word'};
     }

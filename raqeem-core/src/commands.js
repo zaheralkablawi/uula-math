@@ -7,4 +7,32 @@ for (const [a,b] of CMD_RENAME){ const t=CMDS.find(x=>x[0]===a)[1]; CMDS.unshift
 CMDS.unshift(['جمع.رأسي','vert'],['جمع.راسي','vert'],['طرح.رأسي','vert'],['طرح.راسي','vert'],['جمع','sum'],['قطعة.مستقيمة','bar'],['شعاع','vec']);
 CMDS.push(['ق','comb'],['ل','perm']);
 
-export { CMD_RENAME, renameCmds, CMDS };
+// ---- names: current, legacy, ambiguous (docs/COMPATIBILITY.md) ----
+// Every legacy name keeps working forever (Zaher's rule). LEGACY maps it to the current spelling,
+// which modernize() writes and validate() suggests.
+const LEGACY = Object.freeze({
+  ...Object.fromEntries(CMD_RENAME),                 // compact names of the first versions: جدولعنوان → جدول.عنوان
+  'مجموع': 'جمع', 'عمودي': 'جمع.رأسي', 'جمع.راسي': 'جمع.رأسي', 'طرح.راسي': 'طرح.رأسي',
+  '\\sqrt': 'جذر', '\\frac': 'كسر', '\\overline': 'خط', '\\abs': 'مطلق',
+});
+// Legacy spellings that are not commands (a whole token in the source → its current form).
+const LEGACY_TOKENS = Object.freeze({
+  'سس': 'مجموعة{س}', 'شش': 'مجموعة{ش}', 'صص': 'مجموعة{ص}', 'حح': 'مجموعة{ح}', 'عع': 'مجموعة{ع}',
+  '□': '▢', 'σ': 'سيجما', 'μ': 'ميو', 'α': 'ألفا', 'ں': 'قيمة.معيارية',
+});
+// Names whose meaning changed: the drawing is the same, the meaning depends on when it was written.
+const AMBIGUOUS = Object.freeze({
+  'متجه': 'متجه = متجه (سهم فوق). في المصادر القديمة كان يعني الشعاع؛ الشعاع الآن شعاع{}',
+  'خط': 'خط = خط فوق (المتممة، الوسط). في المصادر القديمة كان يعني القطعة المستقيمة؛ القطعة الآن قطعة.مستقيمة{}',
+});
+// What a drawing means, for names that share one drawing (same node kind).
+const ROLE = Object.freeze({
+  'قطعة.مستقيمة': 'segment', 'شعاع': 'ray', 'متجه': 'vector', 'خط': 'overline', '\\overline': 'overline',
+  'جمع.رأسي': 'addition', 'جمع.راسي': 'addition', 'طرح.رأسي': 'subtraction', 'طرح.راسي': 'subtraction',
+});
+
+// The command that starts at s[i] (same rule as the parser: first entry of CMDS whose name is followed by { or [),
+// or null. Used to record, on every node, the name the writer used.
+const commandAt = (s, i) => { for (const [k] of CMDS) if (s.startsWith(k, i) && (s[i+k.length]==='{' || s[i+k.length]==='[')) return k; return null; };
+
+export { CMD_RENAME, renameCmds, CMDS, commandAt, LEGACY, LEGACY_TOKENS, AMBIGUOUS, ROLE };
