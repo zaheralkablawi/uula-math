@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: UNLICENSED
 // raqeem-core public API. Everything exported here is covered by SemVer (docs/API.md);
 // anything imported from other files is internal and may change without notice.
-import { parse as parseLines } from './parser.js';
+import { parse as parseLines } from './parser/core.js';
 import { CODES, SYNTAX_CODES, ParseError, RaqeemError } from './errors.js';
 import { validate as validateWith, lint } from './validate.js';
 import { modernize as modernizeWith } from './convert.js';
 import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS, ROLE } from './commands.js';
 import { walk, semantic, sameMath } from './ast.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const DEFAULTS = Object.freeze({ maxLength: 100000, maxDepth: 100 });
 
 /** Deepest bracket nesting ( { [ in source; escaped \{ \} are drawn braces, not groups. */

@@ -1,12 +1,32 @@
 {
   "name": "raqeem-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Raqeem (رقيم): parser, semantic AST and validator for UULA's Arabic math notation",
   "type": "module",
-  "exports": { ".": "./src/index.js", "./engine": "./src/adapters/engine.js" },
-  "files": ["src", "docs", "README.md", "CHANGELOG.md"],
-  "engines": { "node": ">=18" },
-  "scripts": { "test": "node --test test/*.test.js" },
+  "exports": {
+    ".": "./src/index.js",
+    "./engine": "./src/adapters/engine.js"
+  },
+  "files": [
+    "src",
+    "docs",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-exclude=test/** test/*.test.js",
+    "lint": "eslint .",
+    "check": "npm run lint && npm test"
+  },
   "license": "UNLICENSED",
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0"
+  }
 }

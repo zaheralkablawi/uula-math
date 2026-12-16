@@ -68,7 +68,7 @@ test('commands: ق{} and ل{} are short forms only right before {', () => {
 });
 
 test('errors: structured, with code, offset, line and column', () => {
-  const e = assert.throws(() => parse('س +\nكسر{١}{٢'), RaqeemError);
+  assert.throws(() => parse('س +\nكسر{١}{٢'), RaqeemError);
   try { parse('س +\nكسر{١}{٢'); } catch (err) { assert.equal(err.code, CODES.UNCLOSED_BRACE); assert.equal(err.syntax, true); assert.equal(err.line, 2); assert.equal(err.column, 7); }
 });
 test('errors: limits are explicit errors, not crashes', () => {
