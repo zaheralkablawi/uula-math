@@ -728,6 +728,10 @@ class P {
     if (s.startsWith('رسم', this.i)){ const m=/^رسم((?:\.(?:موجبة|محاور|فارغة|فارغ|خالية))*)(?=\{)/.exec(s.slice(this.i, this.i+60)); // رسم.موجبة.محاور.فارغ.خالية …: any mix
       if (m){ this.i+=m[0].length; const md=m[1]; return this.plot({pos:/موجبة/.test(md), grid:!/محاور/.test(md), nums:!/فارغ/.test(md), nolab:/خالية/.test(md)}); } }
     if (s.startsWith('قيمة.معيارية', this.i) && !isLetter(s[this.i+12]||'')){ this.i+=12; return {t:'txt',s:'ں',k:'word'}; } // the standard score letter (Raqeem 2026-12-16)
+    if (s.startsWith('تكرار{', this.i)){ this.i+=5; const v=parseInt(toLatinDigits(this.raw().trim()),10); return {t:'tally', n: v>0 ? Math.min(v,200) : 0}; } // tally marks: تكرار{٧} = one bundle of five + two (gap 16)
+    if (s.startsWith('قبعة{', this.i)){ this.i+=4; return {t:'hat', c:this.group()}; } // hat over an estimated value: قبعة{ص} = ص̂ (gap 29)
+    if (s.startsWith('تحقق{', this.i)){ this.i+=4; return {t:'qover', c:this.group()}; } // a relation with ؟ over it while checking: تحقق{≥} (gap 35; ≟ still works)
+    if (s.startsWith('تمييز{', this.i)){ this.i+=5; const i0=this.i, r=this.raw(); if (this.peek()==='{') return {t:'hilite', col:colorOf(r.trim())||'#FFF200', c:this.group()}; this.i=i0; return {t:'hilite', col:'#FFF200', c:this.group()}; } // a highlighter behind a part: تمييز{٫} yellow, تمييز{أخضر}{…} (gap 41)
     if (s.startsWith('مجموعة{', this.i)){ const m=/^مجموعة\{\s*([\u0621-\u064A\u066E\u06BA])\s*\}/.exec(s.slice(this.i, this.i+14)); // مجموعة{س}: the tailed (set) letter, Raqeem standard 2026-12-16; old سس صص … still work
       if (m){ this.i+=m[0].length; const g=TAILED[m[1]]; return {t:'txt', s: g ? String.fromCodePoint(g) : LG(m[1]), k:'word'}; } }
     for (const [k,t] of CMDS){
@@ -821,6 +825,7 @@ class P {
       return {t:'paren',o:'{',cl:'}',c:r}; }
     if (c==='|' && end!=='|'){ const j=s.indexOf('|',this.i+1); if(j>0){ this.i++; const r=this.seq('|'); this.i++; return {t:'paren',o:'|',cl:'|',c:r}; } }
     if (c==='\u0001'||c==='\u0002'){ this.i++; return {t:'txt',s:c==='\u0001'?'{':'}',k:'sym'}; }
+    { let k=0, j=this.i; for (let cp=s.codePointAt(j); cp===0x1D377||cp===0x1D378; cp=s.codePointAt(j)){ k+= cp===0x1D378?5:1; j+=2; } if (k){ this.i=j; return {t:'tally', n:k}; } } // 𝍸 𝍷 typed as characters
     { const cp=s.codePointAt(this.i); if (cp>=0x1EE00 && cp<=0x1EEFF){ this.i+=2; return {t:'txt',s:String.fromCodePoint(cp),k:'word'}; } }
     if (isDigit(c)){
       let j=this.i; while(j<s.length && (isDigit(s[j]) || (/[.,،٫]/.test(s[j]) && isDigit(s[j+1]||'')))) j++;
@@ -834,6 +839,7 @@ class P {
     if (isLetter(c)){
       let j=this.i; while(j<s.length && isLetter(s[j])) j++;
       const w=s.slice(this.i,j); this.i=j;
+      if (s[this.i]==='\u0302'){ this.i++; const inner=new P(w).seq(null); return {t:'hat', c:inner}; } // ص̂ (U+0302 after the letter) = قبعة{ص}
       // a lone letter (a variable or a point name) is drawn with the Mazeri math letter
       const bare=w.replace(/[\u0640\u064B-\u065F\u0670]/g,'');
       if (NAMEDSYM[bare]) return {t:'txt',s:NAMEDSYM[bare],k:'word'};
@@ -1049,9 +1055,9 @@ function rowBox(list, sz){
   const kids=[]; let prevOpLike=true, eqx=null, acc=0;
   // numbers read left to right: a number split by an over/underline (٣,خط{٥}) keeps its digit order
   // (the same for a digit that is struck out شطب{١}{٠}٢ or colored لون{أحمر}{١}٢)
-  const WRAP={bar:1,under:1,strike:1,color:1};
+  const WRAP={bar:1,under:1,strike:1,color:1,hilite:1};
   const BLK = n => n && n.t==='txt' && n.s==='\u2800'; // ⠀ an empty digit column: part of the number, in its place
-  const isNum = n => n && ((n.t==='txt' && n.k==='num') || BLK(n) || (WRAP[n.t] && n.c && n.c.length>0 && n.c.every(isNum)));
+  const isNum = n => n && ((n.t==='txt' && n.k==='num') || BLK(n) || (WRAP[n.t] && n.c && n.c.length>0 && n.c.every(isNum)) || (n.t==='hilite' && n.c && n.c.length===1 && n.c[0].t==='txt' && /^[,،٫.]$/.test(n.c[0].s))); // a highlighted decimal comma stays inside its number
   // and any tool written between two digits with no space (٣جذر{٢}٤) stays inside the number, in its place
   const dig = n => n && n.t==='txt' && n.k==='num';
   const midOf = (A,i) => i>0 && A[i] && A[i].t!=='txt' && A[i].t!=='space' && dig(A[i-1]) && dig(A[i+1]);
@@ -1783,6 +1789,27 @@ function angleBox(n, sz){ // wide hat ^ over the angle's letters
     stroke(g,t,()=>{ g.moveTo(x0, base); g.lineTo((x0+x1)/2, B?base+h:base-h); g.lineTo(x1, base); });
   }};
 }
+function hatBox(n, sz){ // small hat ^ over a letter (ص̂ estimated value)
+  const b=rowBox(n.c, sz), t=lw(sz), gap=sz*.07, h=sz*.13, hw=Math.min(Math.max(b.w*.8, sz*.3), sz*.45);
+  return { w:b.w, a:b.a+gap+h+t, d:b.d, draw(g,x,y){ b.draw(g,x,y); const cx=x+b.w/2, base=y-b.a-gap;
+    stroke(g,t,()=>{ g.moveTo(cx-hw/2, base); g.lineTo(cx, base-h); g.lineTo(cx+hw/2, base); }); } };
+}
+function qoverBox(n, sz){ // ≥ with a small ؟ over it
+  const b=rowBox(n.c, sz), q=txtBox({t:'txt',s:'؟',k:'word',plain:true}, sz*.55), gap=sz*.04;
+  return { w:Math.max(b.w,q.w), a:b.a+gap+q.a+q.d, d:b.d, draw(g,x,y){ const W=Math.max(b.w,q.w); b.draw(g,x+(W-b.w)/2,y); q.draw(g,x+(W-q.w)/2, y-b.a-gap-q.d); } };
+}
+function tallyBox(n, sz){ // tally marks: bundles of five (four strokes + one across), then single strokes
+  const t=lw(sz)*1.1, h=sz*.62, sp=sz*.13, gg=sz*.28, full=Math.floor(n.n/5), rest=n.n%5;
+  const gw=3*sp, w=Math.max(sz*.2, full*gw + Math.max(0,full-1)*gg + (rest ? (full?gg:0)+(rest-1)*sp : 0) + t*2);
+  return { w, a:h+sz*.04, d:sz*.06, draw(g,x,y){ let cx=x+w-t; // reading starts on the right
+    stroke(g,t,()=>{
+      for (let k=0;k<full;k++){ for (let i=0;i<4;i++){ g.moveTo(cx-i*sp, y); g.lineTo(cx-i*sp, y-h); } g.moveTo(cx+sp*.35, y-h*.25); g.lineTo(cx-gw-sp*.35, y-h*.8); cx-=gw+gg; }
+      for (let i=0;i<rest;i++){ g.moveTo(cx-i*sp, y); g.lineTo(cx-i*sp, y-h); } }); } };
+}
+function hiliteBox(n, sz){ // a highlighter colour behind the part
+  const b=rowBox(n.c, sz), p=sz*.04;
+  return { w:b.w, a:b.a, d:b.d, eqx:b.eqx, draw(g,x,y){ g.save(); g.fillStyle=n.col; g.fillRect(x-p, y-b.a-p, b.w+2*p, b.a+b.d+2*p); g.restore(); b.draw(g,x,y); } };
+}
 function boxBox(n, sz){ // frame around a final answer
   const b=rowBox(n.c, sz), t=lw(sz), p=sz*.16;
   return { w:b.w+2*p+t, a:b.a+p+t/2, d:b.d+p+t/2, draw(g,x,y){
@@ -1956,6 +1983,10 @@ function box0(n, sz){
     case 'circ': return circBox(n, sz);
     case 'prime': return primeBox(n, sz);
     case 'angle': return angleBox(n, sz);
+    case 'hat': return hatBox(n, sz);
+    case 'qover': return qoverBox(n, sz);
+    case 'tally': return tallyBox(n, sz);
+    case 'hilite': return hiliteBox(n, sz);
     case 'box': return boxBox(n, sz);
     case 'lim': return limBox(n, sz);
     case 'big': return bigBox(n, sz);
