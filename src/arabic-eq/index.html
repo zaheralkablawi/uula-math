@@ -504,8 +504,24 @@ function normalize(s){
           .replace(/\\\{/g,'\u0002').replace(/\\\}/g,'\u0001'); // \{ \} drawn mirrored like a set group (2026-12-16: \{ was drawn the LTR way)
 }
 
+// Nesting limit (from the Raqeem Core 0.4.1/0.4.2 reviews): an equation deeper than this is refused with a message
+// instead of throwing RangeError somewhere in layout, drawing, hits or the visual editor. Brackets are counted before
+// reading; structures that nest without brackets (س^٢^٢^٢…، س/٢/٢…) are measured on the tree after reading, also for
+// every piece read on its own (نص{$…$}, block labels), before anything walks it. No book equation comes near it.
+const MAXDEPTH=100, DEPTH_MSG='المعادلة متداخلة أكثر من الحد ('+MAXDEPTH+' مستوى)؛ قسّمها إلى أجزاء';
+class DepthError extends Error { constructor(pos){ super(DEPTH_MSG); this.pos=pos??null; } }
+function bracketDepth(src){ let d=0, max=0; for (let i=0;i<src.length;i++){ const c=src[i]; if (src[i-1]==='\\') continue;
+  if (c==='{'||c==='('||c==='['){ if (++d>max) max=d; } else if (c==='}'||c===')'||c===']') d=Math.max(0,d-1); } return max; }
+// depth of a tree without recursion: the structures a node is inside; at = o0 of the first deepest node
+function treeDepth(nodes){ let depth=0, at=null; const stack=[[nodes,-1]];
+  while (stack.length){ const [v,d]=stack.pop(); if (Array.isArray(v)){ for (const x of v) stack.push([x,d]); continue; } if (!v || typeof v!=='object') continue;
+    const nd = typeof v.t==='string' ? d+1 : d; if (nd>depth){ depth=nd; at=v.o0??at; }
+    for (const k of Object.keys(v)){ const x=v[k]; if (x && typeof x==='object') stack.push([x,nd]); } }
+  return {depth, at}; }
 class P {
   constructor(s){ this.s=s; this.i=0; }
+  // every reading of a whole piece (a line, نص{$…$}, a label) is measured before it is used
+  seq(end){ const r=this.seq0(end); if (end===null){ const d=treeDepth(r); if (d.depth>MAXDEPTH) throw new DepthError(d.at!=null && this.map ? d.at : null); } return r; }
   peek(k=0){ return this.s[this.i+k]; }
   err(m, pos){ const e=new Error(m); e.pos = pos!=null ? pos : this.at(this.i); throw e; }
   at(k){ return this.map ? this.map[Math.min(k,this.map.length-1)]+this.off : null; }
@@ -526,7 +542,7 @@ class P {
     if (this.peek()==='−' && /[0-9٠-٩\p{L}(]/u.test(this.s[this.i+1]||'')){ const m=this.atom(), a=this.atom(); if(!a) this.err('ينقصه ما بعد ^ أو _'); return [m,a]; } // س^−١ : the sign and its number go up together
     const a=this.atom(); if(!a) this.err('ينقصه ما بعد ^ أو _'); return [a];
   }
-  seq(end){
+  seq0(end){
     const out=[];
     while (this.i<this.s.length){
       const c=this.peek();
@@ -650,7 +666,7 @@ class P {
     if (s.startsWith('محاذاة{', this.i)){ this.i+=6; const v=this.raw().trim(); return {t:'align', v:NP({'يمين':'right','يسار':'left','وسط':'center','يساوي':'eq','=':'eq'})[v]||'right'}; } // alignment of this line and the next ones
     if (s.startsWith('مخطط.سهمي', this.i) && /^مخطط\.سهمي(\.مستطيل)?\{/.test(s.slice(this.i, this.i+20))){ const isRect=s.startsWith('مخطط.سهمي.مستطيل', this.i); this.i+=isRect?16:9; const body=this.raw();
       // arrow diagram: one set (النقاط : …) or two sets (س : … / ص : …), then العلاقة : (أ، ب)، …
-      const lab=t=>{ t=t.trim(); try { return new P(normalizeMap(t).s).seq(null); } catch(e){ return [{t:'txt',s:t,k:'word'}]; } };
+      const lab=t=>{ t=t.trim(); try { return new P(normalizeMap(t).s).seq(null); } catch(e){ if (e instanceof DepthError) throw e; return [{t:'txt',s:t,k:'word'}]; } };
       const key=t=>toLatinDigits(t).replace(/\s+/g,'').replace(/[−–]/g,'-');
       const untail=w=>w.replace(/[\u{1EE4E}]/gu,'س').replace(/[\u{1EE54}]/gu,'ش').replace(/[\u{1EE51}]/gu,'ص').replace(/[\u{1EE47}]/gu,'ح').replace(/\u{1EE4F}/gu,'ع');
       const mk=()=>({els:[], idx:new Map(), add(e,hintOk){ e=e.trim(); if (!e) return -1; if (HINTW.has(e)){ if (!hintOk) return -1; this.els.push(lab(e)); return this.els.length-1; } const k=key(e); if (!this.idx.has(k)){ this.idx.set(k, this.els.length); this.els.push(lab(e)); } return this.idx.get(k); }});
@@ -667,7 +683,7 @@ class P {
       if (!one.els.length) this.err('اكتب النقاط: النقاط : ١، ٢، ٣');
       return {t:'arrows', pts:one.els, rel}; }
     if (s.startsWith('فن{', this.i) || s.startsWith('فن.ثلاثي{', this.i)){ this.i+=s.startsWith('فن{', this.i)?2:8; const body=this.raw(); // Venn: one line per region  أ : ١، ٢ / أ ∩ ب : ٣ / ش : ٧
-      const lab=t=>{ t=t.trim(); try { return new P(normalizeMap(t).s).seq(null); } catch(e){ return [{t:'txt',s:t,k:'word'}]; } };
+      const lab=t=>{ t=t.trim(); try { return new P(normalizeMap(t).s).seq(null); } catch(e){ if (e instanceof DepthError) throw e; return [{t:'txt',s:t,k:'word'}]; } };
       const sets=[], reg={}, raw={}, inter=[]; let U=null, uRaw=[];
       const untail=w=>w.replace(/[\uE073\u{1EE4E}]/gu,'س').replace(/[\uE074\u{1EE54}]/gu,'ش').replace(/[\uE075\u{1EE51}]/gu,'ص').replace(/[\uE072\u{1EE47}]/gu,'ح').replace(/\u{1EE4F}/gu,'ع');
       const key=t=>HINTW.has(t) ? Symbol() : toLatinDigits(t).replace(/\s+/g,'').replace(/[−–]/g,'-');
@@ -709,7 +725,7 @@ class P {
       if (uhide){ U=null; out=[]; }
       return {t:'venn', sets:sets.map(nameLab), n:sets.length, reg, U:U===null?null:(U?nameLab(U.replace(/\s+/g,'')):[]), out, shade, lay:typeof lay==='string'?lay:'', flip, mix, vsize, voval, bold:vbold}; }
     if (s.startsWith('شجرة.احتمالات{', this.i)){ this.i+=13; const body=this.raw(); let k=0; // probability tree: each branch  الحدث : الاحتمال (فرع * فرع); first branch on top
-      const SEP=/[*×∗·;؛]/, lab=t=>{ t=t.trim(); if (!t) return null; try { return new P(normalizeMap(t).s).seq(null); } catch(e){ return [{t:'txt',s:t,k:'word'}]; } };
+      const SEP=/[*×∗·;؛]/, lab=t=>{ t=t.trim(); if (!t) return null; try { return new P(normalizeMap(t).s).seq(null); } catch(e){ if (e instanceof DepthError) throw e; return [{t:'txt',s:t,k:'word'}]; } };
       const ws=()=>{ while (k<body.length && /\s/.test(body[k])) k++; };
       const node=()=>{ ws(); let a=k, d=0; while (k<body.length){ const ch=body[k]; if (ch==='{') d++; else if (ch==='}') d--; else if (!d && (/[()]/.test(ch) || SEP.test(ch))) break; k++; }
         const L=body.slice(a,k).trim(); ws(); const kids=[];
@@ -720,7 +736,7 @@ class P {
       if (!root.kids.length) this.err('اكتب الفروع: الحدث : الاحتمال');
       return {t:'ptree', root}; }
     if (s.startsWith('تحليل.شجرة{', this.i)){ this.i+=10; const body=this.raw(); let k=0; // factor tree: root, then each branch as  عدد (عدد * عدد); the first branch is drawn on the right
-      const SEP=/[*×∗·;؛]/, lab=t=>{ t=t.trim(); try { return new P(normalizeMap(t).s).seq(null); } catch(e){ return [{t:'txt',s:t,k:'word'}]; } };
+      const SEP=/[*×∗·;؛]/, lab=t=>{ t=t.trim(); try { return new P(normalizeMap(t).s).seq(null); } catch(e){ if (e instanceof DepthError) throw e; return [{t:'txt',s:t,k:'word'}]; } };
       const ws=()=>{ while (k<body.length && /\s/.test(body[k])) k++; };
       const node=()=>{ ws(); let a=k; while (k<body.length && !/[()]/.test(body[k]) && !SEP.test(body[k])) k++; const L=body.slice(a,k).trim(); ws(); const kids=[];
         if (body[k]==='('){ k++; for(;;){ ws(); if (k>=body.length) break; if (body[k]===')'){ k++; break; } if (SEP.test(body[k])){ k++; continue; } const c=node(); if (c) kids.push(c); else k++; } }
@@ -729,7 +745,7 @@ class P {
       return {t:'ftree', root}; }
     if (s.startsWith('تحليل.رأسي{', this.i) || s.startsWith('تحليل.راسي{', this.i)){ this.i+=10; const body=this.raw(); // prime factorization: one row per line, number | factor
       const rows=body.split(/[;؛]/).map(r=>r.trim()).filter(Boolean).map(r=>{ const k=r.search(/[|│]/); const [a,b]=k<0?[r,'']:[r.slice(0,k),r.slice(k+1)];
-        const cell=t=>{ t=t.trim(); if (!t) return null; try { return new P(normalizeMap(t).s).seq(null); } catch(e){ return [{t:'txt',s:t,k:'word'}]; } }; return [cell(a), cell(b)]; });
+        const cell=t=>{ t=t.trim(); if (!t) return null; try { return new P(normalizeMap(t).s).seq(null); } catch(e){ if (e instanceof DepthError) throw e; return [{t:'txt',s:t,k:'word'}]; } }; return [cell(a), cell(b)]; });
       return {t:'factor', rows}; }
     if (s.startsWith('شبكة', this.i)){ const m=/^شبكة(\.ربع\.(?:أول|اول))?(?=\{)/.exec(s.slice(this.i, this.i+20)); // شبكة{ شبكة ⏎ عدد ≤ س ≤ عدد ⏎ عدد ≤ ص ≤ عدد ⏎ أرقام }; شبكة{٥} still works
       if (m){ const i1=this.i; this.i+=m[0].length; const j=this.i; let body; try { body=this.raw(); } catch(e){ body=''; } this.i=j;
@@ -775,7 +791,7 @@ class P {
             if (!/\$[^$]+\$/.test(txt)) return {t:'txt',s:txt,k:'word',plain:true};
             const c=[]; txt.split('$').forEach((seg,k)=>{ if (!seg) return;
               if (k%2===0) c.push({t:'txt',s:seg,k:'word',plain:true});
-              else { let ns=null; try { ns=parse(seg)[0]; } catch(e){} if (ns && ns.length) c.push(...ns); else c.push({t:'txt',s:seg,k:'word',plain:true}); } });
+              else { let ns=null; try { ns=parse(seg)[0]; } catch(e){ if (e instanceof DepthError) throw new DepthError(this.at(this.i)); } if (ns && ns.length) c.push(...ns); else c.push({t:'txt',s:seg,k:'word',plain:true}); } });
             return {t:'row',c}; }
           if (t==='color'){ const name=this.raw().trim(); return {t:'color',color:colorOf(name)||safeColor(name),c:this.group()}; }
           if (t==='size'){ const v=parseFloat(toLatinDigits(this.raw().trim())); return {t:'size',pt:v>0?v:null,c:this.group()}; }
@@ -959,6 +975,7 @@ function joinRows(src){
 // the opening of a wrapper group that ends this text: نص{  رمز{  لون{أحمر}{  سماكة{700}{  بخط{نسخ}{  حجم{…}{
 function wrapOpener(t){ const m=/(?:(?:نص|رمز)\{|(?:لون|سماكة|بخط|حجم)\{[^{}\n]*\}\{)$/.exec(t); return m ? m[0] : ''; }
 function parse(src){
+  if (bracketDepth(src)>MAXDEPTH) throw new DepthError(null);
   let off=0; src=joinRows(src);
   // a line inside a wrapper that runs over several lines: the wrapper is opened again before it and closed after it
   let open=[];
