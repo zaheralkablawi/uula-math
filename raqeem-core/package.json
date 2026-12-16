@@ -1,0 +1,12 @@
+{
+  "name": "raqeem-core",
+  "version": "0.1.0",
+  "description": "Raqeem (رقيم): parser, semantic AST and validator for UULA's Arabic math notation",
+  "type": "module",
+  "exports": { ".": "./src/index.js", "./engine": "./src/adapters/engine.js" },
+  "files": ["src", "docs", "README.md", "CHANGELOG.md"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test test/" },
+  "license": "UNLICENSED",
+  "private": true
+}
