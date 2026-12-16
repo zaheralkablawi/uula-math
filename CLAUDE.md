@@ -5,7 +5,8 @@
 
 ## الملفات
 - `app.html` — الأداة الجاهزة المنشورة (لا تُعدَّل يدويًا؛ تُبنى من `src/`).
-- `src/arabic-eq/index.html` — المصدر الأساسي: المحرر كله (المحلل P، الرسم، الخطوط المدمجة، الأدوات والرموز، الاقتراحات).
+- `src/arabic-eq/index.html` — المصدر الأساسي: المحرر كله (الرسم، الخطوط المدمجة، الأدوات والرموز، الاقتراحات).
+- **القارئ (المحلل) = مكتبة Raqeem Core** (`raqeem-core/src`، فرع تجريبي `exp/raqeem-core-live` منذ 2026-12-17 بطلب زاهر): لا محلل داخل الأداة بعد الآن (حُذف `class P` و`parse` و`normalize`… والجداول التي لا يستعملها غير المحلل). الأداة تحمل نسخة مولّدة من المكتبة في كتلة `<script>` بين `/*RAQEEM-CORE-BEGIN…*/` و`/*RAQEEM-CORE-END*/` قبل السكربت الرئيسي (`window.RaqeemEngine`: `parse`، `parseInline` للقطع التي يقرؤها الرسم نفسه مثل أرقام المحاور والتسميات وصفوف العمليات الرأسية، `joinRows`، `renameCmds`، `commandNames`)، من `raqeem-core/src/adapters/engine.js`. **لا تعدّل الكتلة يدويًا**: عدّل المكتبة ثم `cd raqeem-core && npm ci && npm run build:engine`. وCI (`tool-link`) يفشل إذا اختلفت الكتلة عن المكتبة المختبرة. جداول الرموز التي يرسم بها الرسم (LG، mathDigits …) باقية في الأداة.
 - `src/build_addin.py` — يضيف طبقة Office (الإدراج في الشريحة، زر التعديل ✎، تحويل معادلات باوربوينت ومربعات النص، الوسوم) ويبني `build/app.html`.
   - يحتوي نسخة مضمّنة من محوّل OMML؛ وأي تعديل على المحوّل يُطبَّق في **الملفين معًا**: `src/build_addin.py` و `src/omml/omml2code.js`.
 - `src/omml/omml2code.js` — نسخة مرجعية من محوّل معادلات باوربوينت (OMML) والنصوص إلى كود الأداة.
@@ -20,6 +21,7 @@
 ## البناء والنشر
 ```bash
 git pull --rebase                 # دائمًا قبل العمل وقبل الدفع (محادثات أخرى تدفع لنفس المستودعات)
+(cd raqeem-core && npm ci && npm test && npm run build:engine)   # عند تغيير المكتبة: الاختبارات ثم نسخها إلى الأداة
 cd src && python3 build_addin.py && python3 visual/build_next.py   # يبني ../build/next/app.html (يحتاج python3 + Pillow)
 cp ../build/next/app.html ../app.html
 cd .. && git add -A && git commit -m "…" && git push
@@ -29,6 +31,10 @@ cd .. && git add -A && git commit -m "…" && git push
 - بعد الدفع ينتظر المستخدم نحو دقيقة، ثم يغلق لوحة الأداة في UULA Toolkit ويفتحها.
 - نسخة claude.ai (artifact) تُحدَّث من `src/arabic-eq/index.html` نفسه عند تغيّر المحرر (ليس عند تغيّر طبقة Office فقط):
   slug: `374a3c0b-1d10-4cfc-8712-bbbc51e249a4` — https://claude.ai/artifact/7pzWvHDFjhHrCJ8i9qFD5V
+
+## التراجع إلى النسخة المستقرة
+- الوسم `stable-pre-core` = main قبل ربط Raqeem Core (الأداة الحية بمحللها القديم، c836433).
+- `sh src/rollback_to_stable.sh` (أو `… <وسم>`) يأخذ ملفات الأداة كلها من الوسم ويضعها في commit جديد على main (لا يُمحى تاريخ ولا يدفع بنفسه)، ويتحقق أن `app.html` مطابق للوسم بايتًا ببايت؛ ثم `git push origin main` ينشره خلال دقيقة. مجلد `raqeem-core/` يبقى ولا يُستعمل.
 
 ## الاختبار قبل النشر
 - اختبر `build/app.html` (وليس المصدر مباشرة) في متصفح Playwright، مع إرجاع `office.js` فارغًا.
