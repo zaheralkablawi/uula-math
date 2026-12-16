@@ -2,6 +2,6 @@
   "about": "Book-corpus sources whose warnings were reviewed (0.3.0). Keyed by srcId (first 12 hex digits of the SHA-256 of the source); no book text here. Each is a real problem that the live tool shows the same way; it is reported, not hidden, and not changed in 0.3.0 (docs/COMPATIBILITY.md).",
   "warnings": {
     "1cb7150cb0af": "W_IGNORED_VALUE: number-line shading with a fraction bound (س < −كسر{١}{٢}) is not drawn; the engine reads plain numbers only",
-    "231d50063029": "W_IGNORED_LINE: arrow-diagram relation whose names hold parentheses (نص{… (…)}) is not split into pairs, so no arrows are drawn"
+    "231d50063029": "W_IGNORED_LINE: arrow-diagram relation whose names hold parentheses (نص{… (…)}, e.g. نص{أحمد (الأب)}) is not split into pairs, so no arrows are drawn"
   }
 }
