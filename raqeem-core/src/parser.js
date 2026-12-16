@@ -7,6 +7,27 @@ import { CMDS, commandAt } from './commands.js';
 import { joinRows, normalizeMap, wrapOpener } from './source.js';
 import { ALEFS, BIN, BRK, CIRCBLUE, FUNC_WORDS, HINTDOT, HINTW, MATH_LETTERS, NAMEDSYM, PLAINWORD, PLOTCOL, REL, SET_NAMES, SET_WORDS, decimalDigits, isDigit, isLetter, niceStep, toAr, toLatinDigits } from './symbols.js';
 
+// Set names inside block bodies (Venn, arrow diagrams). Every spelling of a tailed set letter becomes the bare letter,
+// which nameLab draws tailed again: the Mazeri glyphs of old pictures (U+E072–E075), the tailed Unicode letters,
+// and مجموعة{X} (Raqeem 2026-12-16). Before 0.2.0 مجموعة{ش} was not seen as the universal set and became a
+// third circle. Letters with no short tailed name (ن ل م ك …) keep مجموعة{X}, which the parser draws tailed.
+const setNames = w => w
+  .replace(/مجموعة\{\s*([سشصحع])\s*\}/g, '$1')
+  .replace(/[\uE073\u{1EE4E}]/gu,'س').replace(/[\uE074\u{1EE54}]/gu,'ش').replace(/[\uE075\u{1EE51}]/gu,'ص').replace(/[\uE072\u{1EE47}]/gu,'ح').replace(/\u{1EE4F}/gu,'ع');
+
+// Positions of a tree parsed from a piece of the source, moved to positions in the whole source.
+function shiftPositions(nodes, to) {
+  const seen = new Set();
+  const go = v => {
+    if (!v || typeof v !== 'object' || seen.has(v)) return; seen.add(v);
+    if (Array.isArray(v)) { if (typeof v.pos === 'number') v.pos = to(v.pos); v.forEach(go); return; }
+    if (typeof v.o0 === 'number') v.o0 = to(v.o0);
+    if (typeof v.o1 === 'number') v.o1 = to(v.o1);
+    for (const k in v) if (k !== 'o0' && k !== 'o1') go(v[k]);
+  };
+  go(nodes); return nodes;
+}
+
 class P {
   constructor(s){ this.s=s; this.i=0; }
   peek(k=0){ return this.s[this.i+k]; }
@@ -157,7 +178,7 @@ class P {
       // arrow diagram: one set (النقاط : …) or two sets (س : … / ص : …), then العلاقة : (أ، ب)، …
       const lab=t=>{ t=t.trim(); try { return new P(normalizeMap(t).s).seq(null); } catch(e){ return [{t:'txt',s:t,k:'word'}]; } };
       const key=t=>toLatinDigits(t).replace(/\s+/g,'').replace(/[−–]/g,'-');
-      const untail=w=>w.replace(/[\u{1EE4E}]/gu,'س').replace(/[\u{1EE54}]/gu,'ش').replace(/[\u{1EE51}]/gu,'ص').replace(/[\u{1EE47}]/gu,'ح').replace(/\u{1EE4F}/gu,'ع');
+      const untail=setNames;
       const mk=()=>({els:[], idx:new Map(), add(e,hintOk){ e=e.trim(); if (!e) return -1; if (HINTW.has(e)){ if (!hintOk) return -1; this.els.push(lab(e)); return this.els.length-1; } const k=key(e); if (!this.idx.has(k)){ this.idx.set(k, this.els.length); this.els.push(lab(e)); } return this.idx.get(k); }});
       const one=mk(), sets=[], pairs=[]; let rev=false;
       for (const ln of body.split(/[;؛]/).map(x=>x.trim()).filter(Boolean)){ const ci=ln.search(/[:：]/); const nm=untail(ci<0?'':ln.slice(0,ci)).replace(/\s+/g,''), el=ci<0?ln:ln.slice(ci+1);
@@ -174,7 +195,7 @@ class P {
     if (s.startsWith('فن{', this.i) || s.startsWith('فن.ثلاثي{', this.i)){ this.i+=s.startsWith('فن{', this.i)?2:8; const body=this.raw(); // Venn: one line per region  أ : ١، ٢ / أ ∩ ب : ٣ / ش : ٧
       const lab=t=>{ t=t.trim(); try { return new P(normalizeMap(t).s).seq(null); } catch(e){ return [{t:'txt',s:t,k:'word'}]; } };
       const sets=[], reg={}, raw={}, inter=[]; let U=null, uRaw=[];
-      const untail=w=>w.replace(/[\uE073\u{1EE4E}]/gu,'س').replace(/[\uE074\u{1EE54}]/gu,'ش').replace(/[\uE075\u{1EE51}]/gu,'ص').replace(/[\uE072\u{1EE47}]/gu,'ح').replace(/\u{1EE4F}/gu,'ع');
+      const untail=setNames;
       const key=t=>HINTW.has(t) ? Symbol() : toLatinDigits(t).replace(/\s+/g,'').replace(/[−–]/g,'-');
       const shadeSrc=[]; let flip=false, forceLay='', subPair=null, mix=0, vsize=0, voval=0, vbold=false, uhide=false;
       for (const ln of body.split(/[;؛]/).map(x=>x.trim()).filter(Boolean)){ if (/^مقلوبة?$/.test(ln.replace(/\s+/g,''))){ flip=true; continue; } const ci=ln.search(/[:：]/); const nm=untail((ci<0?ln:ln.slice(0,ci)).trim()), el=ci<0?'':ln.slice(ci+1);
@@ -276,11 +297,15 @@ class P {
             for (const ch of txt.replace(/جـ/g,'\u0001').replace(/[\u0640\u064B-\u065F\u0670]/g,'')){ if (ch===' ') c.push({t:'space'}); else if (MATH_LETTERS.has(ch)) c.push({t:'txt',s:ch==='\u0001'?'جـ':ch,k:'var'}); else c.push({t:'txt',s:ch,k:'word'}); }
             return {t:'row',c}; }
           if (t==='plain'){ // نص{…}: written as ordinary text; $…$ inside it (and a letter with ـ like جـ) is drawn as math
-            const txt=this.raw().replace(/(^|[\s(،,.:؛])((?![لبكفو])[\u0621-\u064A]ـ)(?=$|[\s)،,.:؛])/g, '$1$$$2$$').replace(/مسافة\{[^{}]*\}/g, m => '$'+m+'$'); // لـ بـ كـ فـ وـ stay words; مسافة{…} works inside the text
+            const b0=this.i+1, txt=this.raw().replace(/(^|[\s(،,.:؛])((?![لبكفو])[\u0621-\u064A]ـ)(?=$|[\s)،,.:؛])/g, '$1$$$2$$').replace(/مسافة\{[^{}]*\}/g, m => '$'+m+'$'); // لـ بـ كـ فـ وـ stay words; مسافة{…} works inside the text
             if (!/\$[^$]+\$/.test(txt)) return {t:'txt',s:txt,k:'word',plain:true};
+            // where each segment starts in the source: txt is the body with $ added, so walk both together (0.2.0:
+            // positions of the math inside the text were counted from the segment, not from the start of the source)
+            const body=this.s.slice(b0, this.i-1); let j=0;
             const c=[]; txt.split('$').forEach((seg,k)=>{ if (!seg) return;
+              while (body[j]==='$') j++; const at=body.startsWith(seg, j) ? b0+j : null; j+=seg.length;
               if (k%2===0) c.push({t:'txt',s:seg,k:'word',plain:true});
-              else { let ns=null; try { ns=parse(seg)[0]; } catch(e){} if (ns && ns.length) c.push(...ns); else c.push({t:'txt',s:seg,k:'word',plain:true}); } });
+              else { let ns=null; try { ns=parse(seg)[0]; } catch(e){} if (ns && ns.length) c.push(...(at!=null && this.map ? shiftPositions(ns, r=>this.at(at+r)) : ns)); else c.push({t:'txt',s:seg,k:'word',plain:true}); } });
             return {t:'row',c}; }
           if (t==='color'){ const name=this.raw().trim(); return {t:'color',color:colorOf(name)||safeColor(name),c:this.group()}; }
           if (t==='size'){ const v=parseFloat(toLatinDigits(this.raw().trim())); return {t:'size',pt:v>0?v:null,c:this.group()}; }
