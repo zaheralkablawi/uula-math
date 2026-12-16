@@ -688,23 +688,24 @@
   // one graph tool (Zaher 2026-12-14): the other graph buttons open the same editor, so they are hidden here
   const MERGED = ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}', 'محدد{| & ; & }', 'ترتيب{| & & ; & & ; & & }', 'قواعد{| & ; & }', 'تسطير{|}', 'مستقيم{|}', 'متجه{|}', 'قوس{|}', 'مثلث{|}', 'زاوية{|}', 'سهم.يمين{|}', 'حاصرة.تحت{|}{}', 'حاصرة.يمين{|}{}', 'حاصرة.يسار{|}{}', 'تباديل{|}{}', 'توافيق.أقواس{|}{}'];
   // one tools list (Zaher 2026-12-14): no tool sub-tabs, all tools in one list sorted by kind (fractions, roots, powers, absolute value, geometry, …)
-  const TORDER = ['كسر{|}{}', 'جذر{|}', 'جذر[٣]{|}', 'جذر[|]{}', '^{|}', '_{|}', "'", '|‸|', 'أقواس{|}', 'مربع{|}', 'دائرة{|}', 'شطب{|}{}', '{|}↑{}', 'خط{|}', 'تسطير{|}', 'قبعة{|}', 'تمييز{|}', 'تكرار{|}', 'تحقق{|}',
+  const TORDER = ['كسر{|}{}', 'جذر{|}', 'جذر[٣]{|}', 'جذر[|]{}', '^{|}', '_{|}', "'", '|‸|', 'أقواس{|}', 'مربع{|}', 'دائرة{|}', 'شطب{|}{}', '{|}↑{}', 'خط{|}', 'تسطير{|}', 'قبعة{|}', 'تمييز{|}', 'تكرار{|}',
     'عمودي{| ; ; }', 'عمودي{| ; − ; }', 'ضرب.رأسي{| ; ; }', 'قسمة{|}{}{}{}', 'تحليل.رأسي{|}', 'تحليل.شجرة{|}',
     'نها{|}', 'مجموع{|}{}', 'تكامل{|}{}', 'توافيق{|}{}', 'تباديل{|}{}', 'توافيق.أقواس{|}{}',
     'مصفوفة{| & ; & }', 'نظام{| ; }', 'جدول{| & & ; & & }', 'سهم{|}', 'حاصرة.فوق{|}{}',
-    'فن{|}', 'مجموعة{|}', 'مخطط.سهمي{|}', 'مخطط.سهمي.مجموعتين{|}', 'شجرة.احتمالات{|}', 'تمثيل.بياني{|}', 'خط.أعداد{|}'];
+    'فن{|}', 'مخطط.سهمي{|}', 'مخطط.سهمي.مجموعتين{|}', 'شجرة.احتمالات{|}', 'تمثيل.بياني{|}', 'خط.أعداد{|}'];
   // ---------- one tool with its options (Zaher 2026-12-16: «أضغط عليها يطلع لي الخيارات كلها»; and every tool that fits, without asking) ----------
   // a family's head stays in the panel with a small corner mark; a click opens a list of all its kinds, each one inserts its own command
   // [insert, name, icon of (data-ins), css transform of that icon]
   const POP = {
     'جذر{|}': [['جذر{|}', 'جذر تربيعي'], ['جذر[٣]{|}', 'جذر تكعيبي'], ['جذر[|]{}', 'جذر نوني']],
     '^{|}': [['^{|}', 'أس (فوق)'], ['_{|}', 'دليل (تحت)']],
+    'أقواس{|}': [['أقواس{|}', 'أقواس']],
     'مربع{|}': [['مربع{|}', 'مربع حول الناتج'], ['دائرة{|}', 'دائرة حول عدد أو حرف'], ['تمييز{|}', 'تمييز بلون خلفية']],
-    'شطب{|}{}': [['شطب{|}{}', 'شطب والناتج فوق'], ['شطب.تحت{|}{}', 'شطب والناتج تحت'], ['{|}↑{}', 'عدد صغير فوق عدد'], ['{|}↓{}', 'عدد صغير تحت عدد', '{|}↑{}', 'scaleY(-1)']],
+    'شطب{|}{}': [['شطب{|}{}', 'شطب والناتج فوق'], ['شطب.تحت{|}{}', 'شطب والناتج تحت']],
+    '{|}↑{}': [['{|}↑{}', 'عدد صغير فوق عدد'], ['{|}↓{}', 'عدد صغير تحت عدد', '{|}↑{}', 'scaleY(-1)']], // its own tool (Zaher 2026-12-16)
     'خط{|}': [['خط{|}', 'خط فوق (مكمّل، وسط)'], ['قطعة.مستقيمة{|}', 'قطعة مستقيمة', 'خط{|}'], ['مستقيم{|}', 'مستقيم'], ['شعاع{|}', 'شعاع', 'متجه{|}'], ['متجه{|}', 'متجه ←'], ['متجه.يمين{|}', 'متجه →', 'متجه{|}', 'scaleX(-1)'],
       ['قوس{|}', 'قوس'], ['زاوية{|}', 'زاوية'], ['مثلث{|}', 'مثلث'], ['قبعة{|}', 'قبعة ^']],
-    'تسطير{|}': [['تسطير{|}', 'خط تحت'], ['مستقيم.تحت{|}', 'مستقيم تحت', 'مستقيم{|}', 'scaleY(-1)'], ['متجه.تحت{|}', 'سهم ← تحت', 'متجه{|}', 'scaleY(-1)'], ['متجه.يمين.تحت{|}', 'سهم → تحت', 'متجه{|}', 'scale(-1,-1)'],
-      ['قوس.تحت{|}', 'قوس تحت', 'قوس{|}', 'scaleY(-1)'], ['زاوية.تحت{|}', 'زاوية تحت', 'زاوية{|}', 'scaleY(-1)'], ['مثلث.تحت{|}', 'مثلث تحت', 'مثلث{|}', 'scaleY(-1)']],
+    'تسطير{|}': [['تسطير{|}', 'خط تحت'], ['مستقيم.تحت{|}', 'مستقيم تحت', 'مستقيم{|}', 'scaleY(-1)'], ['متجه.تحت{|}', 'سهم ← تحت', 'متجه{|}', 'scaleY(-1)'], ['متجه.يمين.تحت{|}', 'سهم → تحت', 'متجه{|}', 'scale(-1,-1)']] /* قوس/زاوية/مثلث تحت: no use (Zaher 2026-12-16), the codes still draw */,
     'عمودي{| ; ; }': [['عمودي{| ; ; }', 'جمع رأسي'], ['عمودي{| ; − ; }', 'طرح رأسي'], ['ضرب.رأسي{| ; ; }', 'ضرب رأسي'], ['قسمة{|}{}{}{}', 'قسمة مطولة']],
     'تحليل.رأسي{|}': [['تحليل.رأسي{|}', 'تحليل بالأعمدة'], ['تحليل.شجرة{|}', 'تحليل بالشجرة']],
     'توافيق{|}{}': [['توافيق{|}{}', 'توافيق ق'], ['تباديل{|}{}', 'تباديل ل'], ['توافيق.أقواس{|}{}', 'توافيق بالأقواس']],
@@ -722,9 +723,19 @@
     const icoOf = (ins, tf) => { const b = document.querySelector('button.ico[data-ins="' + (ins || '').replace(/"/g, '\\"') + '"]'); return b ? '<span class="vpi"' + (tf ? ' style="transform:' + tf + '"' : '') + '>' + b.innerHTML + '</span>' : '<span class="vpi"></span>'; };
     const close = () => { pop.hidden = true; if (head) head.classList.remove('vpop-on'); head = null; };
     function open(b){ const it = POP[b.dataset.ins]; head = b; b.classList.add('vpop-on');
+      if (b.dataset.ins === 'أقواس{|}'){ const BR = {r: 'دائرية', l: 'دائرية'}; // brackets (Zaher 2026-12-16): pick the right one and the left one, then insert
+        const row = (k, t, side) => '<div class="vpbr"><b>' + t + '</b>' + BKS.map(([n, nm, g]) => '<button type="button" data-bs="' + side + '" data-bk="' + n + '" title="' + nm + '">\u200E' + (n === 'بلا' ? g : side === 'r' ? (g.split(' ')[1] || g) : g.split(' ')[0]) + '\u200E</button>').join('') + '</div>';
+        pop.innerHTML = row('r', 'اليمين', 'r') + row('l', 'اليسار', 'l') + '<div class="vpbr vpgo"><button type="button" data-bgo="1">✓ إدراج</button></div>'; pop.classList.remove('two'); pop.classList.add('brk');
+        const sync = () => pop.querySelectorAll('[data-bk]').forEach(x => x.classList.toggle('on', BR[x.dataset.bs] === x.dataset.bk)); sync();
+        pop.onclick = e => { const x = e.target.closest('button'); if (!x) return; e.stopPropagation();
+          if (x.dataset.bk){ BR[x.dataset.bs] = x.dataset.bk; sync(); return; }
+          if (x.dataset.bgo){ const f = FAM.find(q => q.k === 'brk'), nm = f.names[BR.r + ',' + BR.l]; const h = head; close();
+            if (nm === 'أقواس'){ pass = window.__vpPass = true; try { h.click(); } finally { pass = window.__vpPass = false; } } else { const I = window.__aeqIn; if (I && I.insert) I.insert(nm + '{|}'); } } };
+        pop.hidden = false; place(b); return; }
+      pop.onclick = null; pop.classList.remove('brk');
       pop.innerHTML = it.map(([ins, nm, from, tf]) => '<button type="button" data-pi="' + ins.replace(/"/g, '&quot;') + '" title="' + nm + '">' + icoOf(from || ins, tf) + '<span>' + nm + '</span></button>').join('');
-      pop.classList.toggle('two', it.length > 5); pop.hidden = false;
-      const r = b.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+      pop.classList.toggle('two', it.length > 5); pop.hidden = false; place(b); }
+    function place(b){ const r = b.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
       let x = r.right - w; if (x < 4) x = 4; if (x + w > innerWidth - 4) x = innerWidth - 4 - w; let y = r.bottom + 3; if (y + h > innerHeight - 4) y = Math.max(4, r.top - 3 - h);
       pop.style.left = x + 'px'; pop.style.top = y + 'px'; }
     let pass = false; window.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.p2sec button.ico[data-ins]');
@@ -805,3 +816,9 @@
   const lw = nb && nb.closest('.lswrap'), aw = document.querySelector('.symhead.tbar .alwrap:not(.lswrap)');
   if (lw){ const g = document.createElement('span'); g.className = 'ibg'; g.append(lw); if (aw) g.append(aw); edge('vnum', g); } })();
 // order from the right (Zaher 2026-12-15, his picture): ترقيم، المحاذاة | اللون 12 B Aa 1↕، نسخ قص لصق مسح | السجل ⇄أب | الخلفية الإطار | ↷ ↶
+// «السابقة» (Zaher 2026-12-16: it opened off the panel's left edge after the top bar moved): keep its list inside the pane
+(function(){ const hb = document.getElementById('histBtn'), h = document.getElementById('hist'); if (!hb || !h) return;
+  const fit = () => { if (h.hidden) return; if (h.parentNode !== document.body) document.body.appendChild(h); /* out of the zoomed top bar */ const r = hb.getBoundingClientRect(); h.style.position = 'fixed'; h.style.insetInlineStart = 'auto';
+    const w = Math.min(h.offsetWidth, innerWidth - 8); h.style.width = w + 'px'; h.style.top = (r.bottom + 4) + 'px';
+    h.style.left = Math.max(4, Math.min(innerWidth - w - 4, r.left + r.width / 2 - w / 2)) + 'px'; h.style.right = 'auto'; };
+  hb.addEventListener('click', () => setTimeout(fit, 0)); window.addEventListener('resize', fit); })();

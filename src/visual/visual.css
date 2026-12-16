@@ -354,3 +354,11 @@ body.vis-lay .p2sec button.ico.vpop-on{outline:2px solid #1f71de;outline-offset:
 #visPop .vpi{display:inline-flex;width:22px;height:18px;flex:0 0 22px;align-items:center;justify-content:center}
 #visPop .vpi svg{width:22px;height:18px}
 #visRC .vrct button{white-space:nowrap;width:auto!important;min-width:24px;padding:0 5px!important}
+#visPop.brk{grid-template-columns:auto}
+#visPop .vpbr{display:flex;align-items:center;gap:2px}
+#visPop .vpbr b{width:40px;font:600 12px system-ui,sans-serif;color:#555}
+#visPop .vpbr button[data-bk]{width:26px;height:26px;padding:0;justify-content:center;font:16px 'UULA Sans',system-ui,sans-serif;border:1px solid #e1e6ee}
+#visPop .vpbr button[data-bk].on{background:#1f71de;color:#fff;border-color:#1f71de}
+#visPop .vpgo{justify-content:flex-end}
+#visPop .vpgo button{background:#1f71de;color:#fff}
+#visPop .vpgo button:hover{background:#1a60c0;color:#fff}

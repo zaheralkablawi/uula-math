@@ -364,10 +364,8 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
           <button type="button" class="ico" data-ins="تباديل{|}{}" title="تباديل" aria-label="تباديل"><svg class="ri" viewBox="0 0 22 18" width="22" height="18" aria-hidden="true"><rect x="17" y="11" width="4" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray="2 1.4"/><text x="11" y="13" font-size="12" font-family="UULA Sans" fill="currentColor" text-anchor="middle">ل</text><rect x="1" y="11" width="4" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray="2 1.4"/></svg></button>
           <button type="button" class="ico" data-ins="توافيق.أقواس{|}{}" title="توافيق بالأقواس" aria-label="توافيق بالأقواس"><svg class="ri" viewBox="0 0 22 18" width="22" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5Q2.5 9 6 15.5M16 2.5Q19.5 9 16 15.5"/><rect x="8.5" y="3" width="5" height="4.5" rx=".8" stroke-dasharray="1.6 1.2"/><rect x="8.5" y="10.5" width="5" height="4.5" rx=".8" stroke-dasharray="1.6 1.2"/></svg></button>
           <button type="button" class="ico" data-ins="قبعة{|}" title="قبعة فوق الحرف (ص̂)" aria-label="قبعة فوق الحرف (ص̂)"><svg class="ri" viewBox="0 0 22 18" width="22" height="18" aria-hidden="true"><path d="M7.5 5L11 1.8L14.5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="6" y="7" width="10" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray="2 1.4"/></svg></button>
-          <button type="button" class="ico" data-ins="تحقق{|}" title="علاقة للتحقق (≟)" aria-label="علاقة للتحقق (≟)"><svg class="ri" viewBox="0 0 22 18" width="22" height="18" aria-hidden="true"><text x="11" y="6.5" font-size="7" font-family="UULA Sans" fill="currentColor" text-anchor="middle">؟</text><path d="M5 10H17M5 14H17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button type="button" class="ico" data-ins="تكرار{|}" title="علامات التكرار" aria-label="علامات التكرار"><svg class="ri" viewBox="0 0 22 18" width="22" height="18" aria-hidden="true"><path d="M5 3V15M8.5 3V15M12 3V15M15.5 3V15M3 13L18 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button type="button" class="ico" data-ins="تمييز{|}" title="تمييز بلون خلفية" aria-label="تمييز بلون خلفية"><svg class="ri" viewBox="0 0 22 18" width="22" height="18" aria-hidden="true"><rect x="3" y="3" width="16" height="12" rx="2" fill="currentColor" opacity=".22"/><rect x="6" y="5" width="10" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray="2 1.4"/></svg></button>
-          <button type="button" class="ico" data-ins="مجموعة{|}" title="حرف مجموعة (بذيل)" aria-label="حرف مجموعة (بذيل)"><svg class="ri" viewBox="0 0 22 18" width="22" height="18" aria-hidden="true"><text x="11" y="12" font-size="12" font-family="UULA Sans" fill="currentColor" text-anchor="middle">&#x1EE4E;</text></svg></button>
           <button type="button" class="ico" data-ins="مربع{|}" title="مربع حول الناتج" aria-label="مربع حول الناتج"><svg class="ri" viewBox="0 0 22 18" width="22" height="18" aria-hidden="true"><rect x="2" y="2" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="6" y="5.5" width="10" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray="2 1.4"/></svg></button>
         </div>
       </div>
@@ -733,7 +731,7 @@ class P {
     if (s.startsWith('رسم', this.i)){ const m=/^رسم((?:\.(?:موجبة|محاور|فارغة|فارغ|خالية))*)(?=\{)/.exec(s.slice(this.i, this.i+60)); // رسم.موجبة.محاور.فارغ.خالية …: any mix
       if (m){ this.i+=m[0].length; const md=m[1]; return this.plot({pos:/موجبة/.test(md), grid:!/محاور/.test(md), nums:!/فارغ/.test(md), nolab:/خالية/.test(md)}); } }
     if (s.startsWith('قيمة.معيارية', this.i) && !isLetter(s[this.i+12]||'')){ this.i+=12; return {t:'txt',s:'ں',k:'word'}; } // the standard score letter (Raqeem 2026-12-16)
-    if (s.startsWith('تكرار{', this.i)){ this.i+=5; const v=parseInt(toLatinDigits(this.raw().trim()),10); return {t:'tally', n: v>0 ? Math.min(v,200) : 0}; } // tally marks: تكرار{٧} = one bundle of five + two (gap 16)
+    if (s.startsWith('تكرار{', this.i)){ this.i+=5; const i0=this.i, c=this.group(), v=parseInt(toLatinDigits(s.slice(i0+1,this.i-1).trim()),10); return {t:'tally', n: v>0 ? Math.min(v,200) : 0, c}; } // tally marks: تكرار{٧} = one bundle of five + two (gap 16)
     if (s.startsWith('قبعة{', this.i)){ this.i+=4; return {t:'hat', c:this.group()}; } // hat over an estimated value: قبعة{ص} = ص̂ (gap 29)
     if (s.startsWith('تحقق{', this.i)){ this.i+=4; return {t:'qover', c:this.group()}; } // a relation with ؟ over it while checking: تحقق{≥} (gap 35; ≟ still works)
     if (s.startsWith('تمييز{', this.i)){ this.i+=5; const i0=this.i, r=this.raw(); if (this.peek()==='{') return {t:'hilite', col:colorOf(r.trim())||'#FFF200', c:this.group()}; this.i=i0; return {t:'hilite', col:'#FFF200', c:this.group()}; } // a highlighter behind a part: تمييز{٫} yellow, تمييز{أخضر}{…} (gap 41)
@@ -1826,6 +1824,7 @@ function qoverBox(n, sz){ // ≥ with a small ؟ over it
   return { w:Math.max(b.w,q.w), a:b.a+gap+q.a+q.d, d:b.d, draw(g,x,y){ const W=Math.max(b.w,q.w); b.draw(g,x+(W-b.w)/2,y); q.draw(g,x+(W-q.w)/2, y-b.a-gap-q.d); } };
 }
 function tallyBox(n, sz){ // tally marks: bundles of five (four strokes + one across), then single strokes
+  if (!n.n && n.c) return rowBox(n.c, sz); // no count yet: the grey word عدد shows where to type (Zaher 2026-12-16)
   const t=lw(sz)*1.1, h=sz*.62, sp=sz*.13, gg=sz*.28, full=Math.floor(n.n/5), rest=n.n%5;
   const gw=3*sp, w=Math.max(sz*.2, full*gw + Math.max(0,full-1)*gg + (rest ? (full?gg:0)+(rest-1)*sp : 0) + t*2);
   return { w, a:h+sz*.04, d:sz*.06, draw(g,x,y){ let cx=x+w-t; // reading starts on the right
@@ -2717,14 +2716,17 @@ const AR='٠١٢٣٤٥٦٧٨٩', arNum=v=>String(v).replace(/\d/g,d=>AR[d]);
 const CIRCLET=['أ','ب','ج','د','ه','و','ز','ط'], CIRCNUM=Array.from({length:31},(_,i)=>arNum(i));
 const CIRC = (list, fill) => list.map(ch=>({t:'circ',ch,fill}));
 const S = (str) => [...str].map(ch=>({t:'sym',ch}));
+// Raqeem codes as symbols (Zaher 2026-12-16: «خليها مع الرموز تحت»): a set letter مجموعة{س} and a relation to check تحقق{≥}
+const SETLET = [['س',0x1EE4E],['ص',0x1EE51],['ع',0x1EE4F],['ح',0x1EE47],['ش',0x1EE54],['ن',0x1EE4D],['ل',0x1EE4B]].map(([l,cp])=>({t:'tpl', ch:'مجموعة{'+l+'}', ins:'مجموعة{'+l+'}', label:String.fromCodePoint(cp), name:'حرف المجموعة '+l+' (مجموعة{'+l+'})'}));
+const QOVER = ['=','≥','≤','>','<','≠'].map(r=>({t:'tpl', ch:'تحقق{'+r+'}', ins:'تحقق{'+r+'}', html:'<span style="display:inline-flex;flex-direction:column;align-items:center;line-height:.8"><small style="font-size:.6em">؟</small>'+r+'</span>', name:'للتحقق: '+r+' وفوقها ؟ (تحقق{'+r+'})'}));
 const FUNCS = FUNCWORDS.map(w=>({t:'sym',ch:w,name:'الدالة '+w}));
 const MLETS = MLET.map(([cp,n])=>({t:'sym',ch:String.fromCodePoint(cp),name:n}));
 const MFN_PUA = new Set([0xE065,0xE066,0xE067,0xE068,0xE069,0xE06A,0xE06B,0xE06C,0xE06D,0xE06E,0xE06F,0xE0AC,0xE0C3,0xE2AE,0xE2DD,0xE2DE]); // Mazeri math words (جا جتا ظا ظتا قا قتا نق نها لو) and limit arrows
 const TABS = [
   {id:'fav', icon:'html:<svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="5.5" height="5.5" rx="1.3"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1.3"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1.3"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1.3"/></svg>', name:'كل الأدوات والرموز'},
   {id:'tpl', icon:'tool:كسر{|}{}', name:'كسور وجذور وقوالب', groups:[T('كسر{|}{}','جذر{|}','جذر[٣]{|}','جذر[|]{}'), T('^{|}','_{|}',"'"), T('|‸|','مربع{|}','تسطير{|}','قبعة{|}','تمييز{|}','تكرار{|}','شطب{|}{}','شطب.تحت{|}{}','{|}↑{}'), T('قسمة{|}{}{}{}','تحليل.رأسي{|}','تحليل.شجرة{|}','شجرة.احتمالات{|}','عمودي{| ; ; }','عمودي{| ; − ; }','ضرب.رأسي{| ; ; }')]},
-  {id:'ops', icon:'±', name:'عمليات وعلاقات', groups:[T('تحقق{|}'), catSyms('عمليات وعلاقات')]},
-  {id:'sets', icon:'∈', name:'مجموعات ومنطق', groups:[T('فن{|}','فن.ثلاثي{|}','مخطط.سهمي{|}','مخطط.سهمي.مجموعتين{|}','شبكة.علاقة{|}','مجموعة{|}'), catSyms('مجموعات'), S('∴')]},
+  {id:'ops', icon:'±', name:'عمليات وعلاقات', groups:[catSyms('عمليات وعلاقات'), QOVER]},
+  {id:'sets', icon:'∈', name:'مجموعات ومنطق', groups:[T('فن{|}','فن.ثلاثي{|}','مخطط.سهمي{|}','مخطط.سهمي.مجموعتين{|}','شبكة.علاقة{|}'), catSyms('مجموعات'), SETLET, S('∴')]},
   {id:'geo', icon:'∠', name:'هندسة', groups:[T('خط{|}','مستقيم{|}','متجه{|}','قوس{|}','مثلث{|}','زاوية{|}',"'"), catSyms('هندسة')]},
   {id:'arr', icon:'←', name:'أسهم', groups:[T('سهم{|}','سهم.يمين{|}','حاصرة.فوق{|}{}','حاصرة.تحت{|}{}','حاصرة.يمين{|}{}','حاصرة.يسار{|}{}'), catSyms('أسهم')]},
   {id:'let', icon:'ب', name:'الحروف العربية', groups:[T('دائرة{|}'), catSyms('حروف').filter(x=>!MFN_PUA.has(x.ch.codePointAt(0))), MLETS]}, // split in three (Zaher 2026-12-14): Arabic letters, math words, Latin and Greek
@@ -2758,6 +2760,7 @@ function itemButton(it){
   else if (it.t==='circ'){ b.className='sym circbtn'; const sp=document.createElement('span'); sp.className='circ'+(it.fill?' fill':'');
     sp.textContent = MATHLETTER[it.ch] ? LG(it.ch) : it.ch; b.appendChild(sp);
     b.title=(it.fill?'في دائرة ملونة ':'في دائرة ')+(it.ch==='ه'?'هـ':it.ch); b.addEventListener('click',()=>insert((it.fill?'دائرة.ملونة{':'دائرة{')+it.ch+'}')); }
+  else if (it.t==='tpl'){ b.className='sym'; if (it.html) b.innerHTML=it.html; else b.textContent=it.label; b.title=it.name||''; b.addEventListener('click',()=>insert(it.ins)); }
   else if (it.t==='text'){ b.className='fn'; b.textContent=it.s; b.title='الدالة '+it.s; b.addEventListener('click',()=>insert(it.s+' ')); }
   else { b.className='sym'+(it.ch.length>1?' fn':''); b.textContent=it.ch==="'" ? '\u0635\u064E' : it.ch; if (it.ch==='Q'){ b.innerHTML='<span style="font:950 16px \'UULA Sans\',sans-serif;color:#ff0000">Q</span>'; } if (it.name) b.title=it.name; b.addEventListener('click',()=>{ if(!favEdit) noteUse(it.ch); }); b.addEventListener('click',()=>insert(it.ch===','?'، ':it.ch.length>1?it.ch+' ':it.ch)); }
   b.dataset.fav = isFav(it) ? '1' : '0';
