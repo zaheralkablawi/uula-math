@@ -2,7 +2,7 @@
 // Source-to-source conversion. modernize() rewrites legacy spellings to the current ones and keeps
 // everything else byte for byte. It never guesses: names whose meaning changed (AMBIGUOUS) are left unless the
 // caller says the source is old (meaning: 'legacy'), and a rewrite that needs a guess is left with a note.
-import { LEGACY, LEGACY_TOKENS, EXPLICIT, legacyRoleOf } from './commands.js';
+import { LEGACY, LEGACY_TOKENS, EXPLICIT, legacyRoleOf, verticalName } from './commands.js';
 import { walk } from './ast.js';
 
 /**
@@ -42,13 +42,6 @@ function modernize(source, ast, { meaning = 'current' } = {}) {
   }
   parts.push(source.slice(at));
   return { source: parts.join(''), changes: edits, notes };
-}
-
-// عمودي{…} (old name of both vertical operations): جمع.رأسي when every signed row has +, طرح.رأسي when every one
-// has − (or -), otherwise null (mixed or no sign: the name stays and a note says why).
-function verticalName(rows) {
-  const signs = new Set(String(rows || '').split(/[;؛\n]/).map(r => r.trim()).filter(r => /^[+−-]/.test(r)).map(r => r[0] === '+' ? '+' : '−'));
-  return signs.size !== 1 ? null : signs.has('+') ? 'جمع.رأسي' : 'طرح.رأسي';
 }
 
 export { modernize, verticalName };

@@ -5,6 +5,7 @@
 import { chartParse, CHRE } from '../blocks/charts.js';
 import { g6Parse, G6RE } from '../blocks/geometry.js';
 import { colorOf } from '../colors.js';
+import { ParseError } from '../errors.js';
 import { BRK, isLetter, toLatinDigits } from '../symbols.js';
 import { splitRows } from './rows.js';
 import { table } from '../table.js';
@@ -21,7 +22,7 @@ const methods = {
     if (s.startsWith('تحليل.شجرة{', this.i)) return this.ftree();
     if (s.startsWith('تحليل.رأسي{', this.i) || s.startsWith('تحليل.راسي{', this.i)) return this.factor();
     if (s.startsWith('شبكة', this.i)){ const m=/^شبكة(\.ربع\.(?:أول|اول))?(?=\{)/.exec(s.slice(this.i, this.i+20)); // شبكة{ شبكة ⏎ عدد ≤ س ≤ عدد ⏎ عدد ≤ ص ≤ عدد ⏎ أرقام }; شبكة{٥} still works
-      if (m){ const i1=this.i; this.i+=m[0].length; const j=this.i; let body; try { body=this.raw(); } catch(e){ body=''; } this.i=j;
+      if (m){ const i1=this.i; this.i+=m[0].length; const j=this.i; let body; try { body=this.raw(); } catch(e){ if (!(e instanceof ParseError)) throw e; body=''; } this.i=j; // unclosed: read below, with its error
         if (m[1] || /[;≤≥<>⩽⩾]|شبكة|[أا]رقام/.test(body)) return this.graph(!!m[1]); this.i=i1; } }
     if (s.startsWith('جدول.', this.i)){ const m=/^جدول((?:\.(?:عنوان|قيم|داخلي)){2,3})(?=\{)/.exec(s.slice(this.i, this.i+30)); // one table, any mix: جدول.عنوان.قيم.داخلي (header row, header column, inner lines only)
       if (m){ this.i+=m[0].length; return {t:'table', kind:'tblx', h:/عنوان/.test(m[1]), v:/قيم/.test(m[1]), inner:/داخلي/.test(m[1]), rows:splitRows(this.group())}; } }
