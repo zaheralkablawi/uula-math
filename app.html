@@ -947,7 +947,7 @@ class P {
       if (parts.length===5) labs=[parts[2],parts[3]].map(w=>isG(w)||isN(w)?'':w); else labs=opt.filter(w=>w && !isG(w) && !isN(w));
       const xl=lab(labs[0]), yl=lab(labs[1]); return this.plotFrom(parts[0]||'', {pos:q1, grid, nums, nolab:!xl&&!yl, xl, yl}, i0); }
     const items=split(body,/;/).filter(Boolean); let grid=false, nums=false; const fns=[], axes=[];
-    const pts=[], asy=[], tk={};
+    const pts=[], asy=[], tk={}, txts=[]; let common=null;
     for (const it of items){ if (isG(it)) grid=true; else if (isN(it)) nums=true;
       else if (/^تدريج/.test(it)){ const m=/^تدريج\s*(\.?\s*(س|ص))?\s*[:：]?\s*(.*)$/.exec(it); // تدريج س : ١/٤ (step) or تدريج س : ١، ٢، ٥ (the ticks themselves); fractions stay fractions
         const vals=[]; for (let w of m[3].split(/[،,]/).map(x=>x.trim()).filter(Boolean)){ const km=/^كسر\s*\{([^{}]*)\}\s*\{([^{}]*)\}$/.exec(w); if (km) w=km[1]+'/'+km[2];
@@ -956,6 +956,8 @@ class P {
         if (vals.length) for (const a of (m[2] ? [m[2]==='س'?'x':'y'] : ['x','y'])) tk[a]=vals; }
       else if (/^(ال)?علاقة\s*[:：]/.test(it)){ const re=/\(\s*([^()،,]+?)\s*[،,]\s*([^()]+?)\s*\)/g; let m; while ((m=re.exec(it))){ const x=num(m[1]), y=num(m[2]); if (x!=null && y!=null) pts.push({x,y,lab:'',rel:true}); } } // graph of a relation: a dot for each pair, no labels
       else if (/^نقط[ةه]/.test(it)){ const re=/([^\s()]*)\s*\(\s*([^()،,]+?)\s*[،,]\s*([^()]+?)\s*\)/g; let m; while ((m=re.exec(it.replace(/^نقط[ةه]\s*/,'')))){ const x=num(m[2]), y=num(m[3]); if (x!=null && y!=null) pts.push({x,y,lab:m[0].trim()}); } }
+      else if (/^(ال)?حل\s*(ال)?مشترك|^منطقة\s*(ال)?حل/.test(it)){ const c=it.split('&')[1]; common=(c && (colorOf(c.trim())||(/^#[0-9a-f]{3,6}$/i.test(c.trim())?c.trim():null))) || '#d6609b'; } // حل مشترك & لون: only the common region of the inequalities is shaded (gap 33)
+      else if (/^كتابة\s*[:：]/.test(it)){ const m=/^كتابة\s*[:：]\s*(.*?)\s*\(\s*([^()،,]+?)\s*[،,]\s*([^()]+?)\s*\)\s*$/.exec(it); if (m && num(m[2])!=null && num(m[3])!=null) txts.push({x:num(m[2]), y:num(m[3]), s:m[1]}); } // كتابة : منطقة الحل (٢ ، ٣): words at a point
       else if (/^(خط\.?)?تقارب/.test(it)){ const m=/(س|ص)\s*=\s*(.+)$/.exec(it); if (m && num(m[2])!=null) asy.push({ax:m[1]==='س'?'x':'y', v:num(m[2])}); }
       else if (/[سص]/.test(it) && (it.match(/[<>≤≥⩽⩾]/g)||[]).length===1) fns.push(it); // an inequality (any linear form) // an inequality to shade
       else if (REL.test(it)){ const ps=it.split(REL).map(x=>x.trim()); let lo=null, hi=null, nm='';
@@ -970,7 +972,7 @@ class P {
       const xs=rp.map(q=>q.x), ys=rp.map(q=>q.y);
       if (X.lo==null) x0=Math.min(q1?0:-1, Math.floor(Math.min(...xs))-1); if (X.hi==null) x1=Math.max(1, Math.ceil(Math.max(...xs))+1);
       if (Y.lo==null) y0=Math.min(q1?0:-1, Math.floor(Math.min(...ys))-1); if (Y.hi==null) y1=Math.max(1, Math.ceil(Math.max(...ys))+1); }
-    return this.plotFrom(fns.join(';'), {pos:q1, grid, nums, nolab:!X.nm&&!Y.nm, xl:X.nm, yl:Y.nm, range:[x0,x1,y0,y1], pts, asy, tk:(tk.x||tk.y)?tk:null}, i0); }
+    return this.plotFrom(fns.join(';'), {pos:q1, grid, nums, nolab:!X.nm&&!Y.nm, xl:X.nm, yl:Y.nm, range:[x0,x1,y0,y1], pts, asy, tk:(tk.x||tk.y)?tk:null, common, txts}, i0); }
   plotFrom(body, F, i0){ const nums=[];
     while (this.peek()==='{' && nums.length<4){ const v=parseFloat(toLatinDigits(this.raw()).replace(/[−–]/g,'-').replace(/[٫،,]/g,'.')); nums.push(v); }
     const D0=F.pos?0:-5, D1=F.pos?10:5; let [x0=D0,x1=D1,y0,y1]=nums; if (!(x1>x0)){ x0=D0; x1=D1; } if (y0==null||isNaN(y0)) y0=x0; if (y1==null||isNaN(y1)||!(y1>y0)) y1=y0===x0?x1:y0+(x1-x0);
@@ -1008,7 +1010,7 @@ class P {
       const ex=e.replace(/^\s*(ص|y)\s*=\s*/i,'').trim();
       if (!ex || HINTW.has(ex)) return; let f; try { f=compileFn(e); } catch(er){ this.err('لم أفهم الدالة: '+e.trim(), this.at(i0)); }
       fns.push({f, style, color: col || PLOTCOL[k%PLOTCOL.length]}); });
-    return {t:'plot', fns, x0, x1, y0, y1, grid:F.grid, nums:F.nums, nolab:F.nolab, xl:F.xl, yl:F.yl, pts:F.pts||[], asy:F.asy||[], tk:F.tk||null}; }
+    return {t:'plot', fns, x0, x1, y0, y1, grid:F.grid, nums:F.nums, nolab:F.nolab, xl:F.xl, yl:F.yl, pts:F.pts||[], asy:F.asy||[], tk:F.tk||null, common:F.common||null, txts:F.txts||[]}; }
   atom(end){ const i0=this.i; const r=this.atom0(end); if (r && typeof r==='object' && this.map){ r.o0=this.at(i0); r.o1=this.at(this.i); } return r; }
   atom0(end){
     const s=this.s; const c=this.peek(); if(c===undefined) return null;
@@ -1114,6 +1116,7 @@ class P {
     if (s.startsWith('تمييز{', this.i)){ this.i+=5; const i0=this.i, r=this.raw(); if (this.peek()==='{') return {t:'hilite', col:colorOf(r.trim())||'#FFF200', c:this.group()}; this.i=i0; return {t:'hilite', col:'#FFF200', c:this.group()}; } // a highlighter behind a part: تمييز{٫} yellow, تمييز{أخضر}{…} (gap 41)
     if (s.startsWith('مجموعة{', this.i)){ const m=/^مجموعة\{\s*([\u0621-\u064A\u066E\u06BA])\s*\}/.exec(s.slice(this.i, this.i+14)); // مجموعة{س}: the tailed (set) letter, Raqeem standard 2026-12-16; old سس صص … still work
       if (m){ this.i+=m[0].length; const g=TAILED[m[1]]; if (!g && TAILX[m[1]]) return {t:'tailx', ch:m[1]}; return {t:'txt', s: g ? String.fromCodePoint(g) : LG(m[1]), k:'word'}; } }
+    { const m=G6RE.exec(s.slice(this.i, this.i+14)); if (m && !/[ء-ي.]/.test(s[this.i-1]||'')){ this.i+=m[0].length; return g6Parse(m[1], this.raw(), w=>this.err(w)); } } // gaps 11, 12, 18
     { const m=CHRE.exec(s.slice(this.i, this.i+16)); if (m && !/[ء-ي.]/.test(s[this.i-1]||'')){ this.i+=m[0].length; return chartParse(m[1], this.raw()); } } // statistics charts (gap group 6)
     for (const [k,t] of CMDS){
       if (s.startsWith(k,this.i)){
@@ -2065,13 +2068,20 @@ function plotBox(n, sz){
       if (x0<=0&&0<=x1&&y0<=0&&0<=y1){ const b=numB(0); b.draw(g, ox-b.w-sz*.1, oy+b.a+sz*.12); } }
     // curves, clipped to the grid
     const clip=(ax_,ay,bx,by)=>{ let t0=0,t1=1; const dx=bx-ax_, dy=by-ay; for (const [pp,q] of [[-dx,ax_-gx],[dx,gx+gw-ax_],[-dy,ay-gy],[dy,gy+gh-ay]]){ if (pp===0){ if (q<0) return null; } else { const r=q/pp; if (pp<0){ if (r>t1) return null; if (r>t0) t0=r; } else { if (r<t0) return null; if (r<t1) t1=r; } } } return [ax_+t0*dx, ay+t0*dy, ax_+t1*dx, ay+t1*dy]; };
-    for (const pass of [0,1]) for (const fn of n.fns.filter(f=>f.ineq)){ const q=fn.ineq, N=600; g.save(); // all shaded half-planes first, then every edge (arrows at both ends) on top
+    if (n.common){ const IQ=n.fns.filter(f=>f.ineq); if (IQ.length){ g.save(); // حل مشترك: clip to every half-plane, then one fill = the common region only (gap 33)
+      for (const fn of IQ){ const q=fn.ineq; g.beginPath();
+        if (q.vert){ let c; try { c=fn.f(0); } catch(e){ c=NaN; } const cx=isFinite(c) ? X(Math.max(x0,Math.min(x1,c))) : gx; if (q.up) g.rect(cx,gy,gx+gw-cx,gh); else g.rect(gx,gy,cx-gx,gh); }
+        else { const P_=[]; for (let k=0;k<=600;k++){ const xv=x0+sx*k/600; let yv; try{ yv=fn.f(xv); }catch(e){ yv=NaN; } if (isFinite(yv)) P_.push([X(xv), Y(Math.max(y0,Math.min(y1,yv)))]); }
+          if (P_.length>1){ g.moveTo(P_[0][0], q.up?gy:gy+gh); for (const p of P_) g.lineTo(p[0],p[1]); g.lineTo(P_[P_.length-1][0], q.up?gy:gy+gh); g.closePath(); } }
+        g.clip(); }
+      g.fillStyle=n.common; g.globalAlpha=.45; g.fillRect(gx,gy,gw,gh); g.restore(); } }
+    for (const pass of [0,1]) for (const fn of n.fns.filter(f=>f.ineq)){ const q=fn.ineq, N=600; g.save(); const fa=n.common?0:.4; // all shaded half-planes first, then every edge (arrows at both ends) on top
       let edge=[];
       if (q.vert){ let c; try { c=fn.f(0); } catch(e){ c=NaN; } if (!isFinite(c)){ g.restore(); continue; } const cx=X(Math.max(x0,Math.min(x1,c)));
-        g.globalAlpha=pass?0:.4; g.fillStyle=fn.color; g.beginPath(); if (q.up){ g.rect(cx,gy,gx+gw-cx,gh); } else g.rect(gx,gy,cx-gx,gh); g.fill(); g.globalAlpha=1;
+        g.globalAlpha=pass?0:fa; g.fillStyle=fn.color; g.beginPath(); if (q.up){ g.rect(cx,gy,gx+gw-cx,gh); } else g.rect(gx,gy,cx-gx,gh); g.fill(); g.globalAlpha=1;
         if (c>=x0 && c<=x1) edge=[[cx,gy+gh],[cx,gy]]; }
       else { const P_=[]; for (let k=0;k<=N;k++){ const xv=x0+sx*k/N; let yv; try{ yv=fn.f(xv); }catch(e){ yv=NaN; } if (!isFinite(yv)) continue; P_.push([X(xv), Y(Math.max(y0,Math.min(y1,yv))), yv>=y0 && yv<=y1]); }
-        if (P_.length>1){ g.globalAlpha=pass?0:.4; g.fillStyle=fn.color; g.beginPath(); g.moveTo(P_[0][0], q.up?gy:gy+gh); for (const p of P_) g.lineTo(p[0],p[1]); g.lineTo(P_[P_.length-1][0], q.up?gy:gy+gh); g.closePath(); g.fill(); g.globalAlpha=1;
+        if (P_.length>1){ g.globalAlpha=pass?0:fa; g.fillStyle=fn.color; g.beginPath(); g.moveTo(P_[0][0], q.up?gy:gy+gh); for (const p of P_) g.lineTo(p[0],p[1]); g.lineTo(P_[P_.length-1][0], q.up?gy:gy+gh); g.closePath(); g.fill(); g.globalAlpha=1;
           edge=P_.filter(p=>p[2]).map(p=>[p[0],p[1]]); } }
       if (pass && edge.length>1){ g.fillStyle=fn.color;
         if (q.strict){ const dl=sz*.16; let acc=0, on=true; stroke(g,t*1.5,()=>{ g.moveTo(edge[0][0],edge[0][1]); for (let k=1;k<edge.length;k++){ const [ax_,ay]=edge[k-1], [bx,by]=edge[k]; let L=Math.hypot(bx-ax_,by-ay), s0=0;
@@ -2097,6 +2107,7 @@ function plotBox(n, sz){
       else stroke(g,lw_,()=>{ for (const P_ of segs){ g.moveTo(P_[0][0],P_[0][1]); for (const p of P_) g.lineTo(p[0],p[1]); } });
       g.restore(); }
     for (const a of n.asy||[]){ if (a.ax==='x' && a.v>=x0 && a.v<=x1) dashLine(g,t*1.1,X(a.v),gy,X(a.v),gy+gh,sz*.14); else if (a.ax==='y' && a.v>=y0 && a.v<=y1) dashLine(g,t*1.1,gx,Y(a.v),gx+gw,Y(a.v),sz*.14); }
+    for (const q of n.txts||[]){ if (q.x<x0||q.x>x1||q.y<y0||q.y>y1) continue; let lb; try { lb=rowBox(new P(normalizeMap(q.s.length===1?q.s:'نص{'+q.s+'}').s).seq(null), sz*.7); } catch(e){ continue; } lb.draw(g, X(q.x)-lb.w/2, Y(q.y)+(lb.a-lb.d)/2); } // كتابة : … (x ، y)
     for (const q of n.pts||[]){ if (q.x<x0||q.x>x1||q.y<y0||q.y>y1) continue; const px=X(q.x), py=Y(q.y); dotAt(g,px,py,q.rel?sz*.15:sz*.11,true,t); if (!q.lab) continue;
       let lb; try { lb=rowBox(new P(normalizeMap(q.lab).s).seq(null), sz*.7); } catch(e){ continue; }
       let lx=px+sz*.12; if (lx+lb.w>x+W) lx=px-sz*.12-lb.w; let by=py-sz*.14-lb.d; if (by-lb.a<T0) by=py+sz*.14+lb.a; lb.draw(g, Math.max(x,lx), by); }
@@ -2294,7 +2305,7 @@ function pieChartBox(n, sz){
   const t=lw(sz), spin=n.k==='spin', items=n.items.length ? n.items : [{lab:'',v:1}], tot=items.reduce((a,b)=>a+(b.v>0?b.v:0),0)||1, r=sz*(spin?2.2:2.8);
   const deg=Math.abs(tot-360)<1, pct=Math.abs(tot-100)<1;
   const S=[]; let a=-Math.PI/2; items.forEach((it,i)=>{ const f=(spin?1:Math.max(0,it.v))/(spin?items.length:tot), b=a+f*Math.PI*2, col=colorOf(it.lab);
-    let lab = spin && col ? null : chartTxt(it.lab, sz*.8); if (lab && lab.w>r*.8) lab=chartTxt(it.lab, sz*.8*Math.max(.55, r*.8/lab.w)), vb = !spin && n.opt['ارقام'] ? chartTxt(chartFmt(it.v)+(deg?'°':pct?'٪':''), sz*.7) : null;
+    let lab = spin && col ? null : chartTxt(it.lab, sz*.8); if (lab && lab.w>r*.8) lab=chartTxt(it.lab, sz*.8*Math.max(.55, r*.8/lab.w)); const vb = !spin && n.opt['ارقام'] ? chartTxt(chartFmt(it.v)+(deg?'°':pct?'٪':''), sz*.7) : null;
     S.push({a0:a, a1:b, f, fill: col ? col : n.opt['بلاالوان'] ? '#ffffff' : CHPAL[i%CHPAL.length], lab, vb}); a=b; });
   let out=sz*.2; for (const s of S){ const w=Math.max(s.lab?s.lab.w:0, s.vb?s.vb.w:0); if (s.f<.07 && w) out=Math.max(out, w+sz*.3); }
   const R=r+out, W=2*R+t*2, H=2*R+t*2, ax=AXIS(sz);
@@ -2353,6 +2364,85 @@ function normalBox(n, sz){
     for (const [b,k] of pc) if (b) b.draw(g, X(k)-b.w/2, Math.abs(k)>3 ? ly-sz*.15-b.d : Math.min(ly-sz*.15, Yz(k)+(Yz(k)<ly-HH*.3 ? (ly-Yz(k))*.55 : -sz*.15))-b.d);
     if (xl) xl.draw(g, xe+sz*.15, ly+(xl.a-xl.d)/2);
   }};
+}
+// ---- Raqeem gaps 11, 12, 18 (2026-12-16): بطاقات.جبر ، ضرب.تبادلي ، قائمة.مرتبة ----
+const G6RE=/^(ضرب\.تبادلي|قائمة\.مرتبة|بطاقات\.جبر)(?=\{)/;
+function g6Seq(t, sz){ t=String(t??'').trim(); if (!t) return null; try { return rowBox(new P(normalizeMap(t).s).seq(null), sz); } catch(e){ return rowBox([{t:'txt',s:t,k:'word',plain:true}], sz); } }
+function g6Poly(str){ // ٢س^٢ − ٣س + ١ → {v:'س', x2, x, c}
+  let s=toLatinDigits(String(str||'')).replace(/[−–]/g,'-').replace(/\s+/g,'').replace(/\^\{?2\}?|²/g,'²').replace(/[()]/g,'');
+  const v=(/[ء-يa-z]/i.exec(s)||['س'])[0], o={v, x2:0, x:0, c:0};
+  for (const m of s.match(/[+-]?[^+-]+/g)||[]){ const sg=m[0]==='-'?-1:1, b=m.replace(/^[+-]/,''), k=parseFloat(b), co=isNaN(k)?1:k;
+    if (b.includes('²')) o.x2+=sg*co; else if (b.includes(v)) o.x+=sg*co; else if (!isNaN(k)) o.c+=sg*k; }
+  return o; }
+function g6Parse(name, body, err){
+  if (name==='ضرب.تبادلي'){ // ضرب.تبادلي{(٢س + ٣)(س + ١) ; ٣س ; ٢س}: arrows over the inner terms and under the outer ones, with their products
+    const L=body.split(/[;؛\n]/).map(x=>x.trim()).filter(Boolean), m=/\(([^()]*)\)\s*\(([^()]*)\)/.exec(L[0]||'');
+    if (!m) err('اكتب القوسين: (٢س + ٣)(س + ١)');
+    const cut=t=>{ const k=t.slice(1).search(/[+−\-–]/); if (k<0) return [t.trim(),'','']; return [t.slice(0,k+1).trim(), t[k+1], t.slice(k+2).trim()]; };
+    return {t:'xmul', g1:cut(m[1]), g2:cut(m[2]), mid:L[1]||'', out:L[2]||''}; }
+  if (name==='قائمة.مرتبة'){ // first line the values, then «position : name» lines: circled with the name under (٣٫٥ = between two values)
+    const L=body.split(/[;؛\n]/).map(x=>x.trim()).filter(Boolean); const vals=(L[0]||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean), marks=[];
+    for (const ln of L.slice(1)){ const ci=ln.search(/[:：]/); if (ci<0) continue; const p=parseFloat(toLatinDigits(ln.slice(0,ci)).replace(/٫/g,'.').trim()); if (p>0) marks.push({p, nm:ln.slice(ci+1).trim()}); }
+    return {t:'olist', vals, marks}; }
+  // بطاقات.جبر{س^٢ + ٤س + ٣} = loose tiles; بطاقات.جبر{س + ٣ ; س + ١} = the product board (top factor ; side factor)
+  const L=body.split(/[;؛\n]/).map(x=>x.trim()).filter(Boolean);
+  if (L.length>=2) return {t:'tiles', top:g6Poly(L[0]), side:g6Poly(L[1]), tl:L[0], sl:L[1]};
+  return {t:'tiles', loose:g6Poly(L[0]||'')};
+}
+function g6Arrow(g,t,x,y,dir,h){ g.beginPath(); g.moveTo(x,y); g.lineTo(x-h*.55,y-dir*h); g.lineTo(x+h*.55,y-dir*h); g.closePath(); g.fill(); }
+function xmulBox(n, sz){
+  const t=lw(sz), sp=sz*.22, G=sz*.7, ah=sz*.22, rise=sz*.75;
+  const P_=[], add=(s,k)=>{ const b=g6Seq(s, sz); if (b) P_.push({b,k}); };
+  add('(',''); add(n.g1[0],'a'); if (n.g1[1]){ add(n.g1[1],''); add(n.g1[2],'b'); } add(')',''); P_.push({gap:true}); add('(',''); add(n.g2[0],'c'); if (n.g2[1]){ add(n.g2[1],''); add(n.g2[2],'d'); } add(')','');
+  let W=0; for (const p of P_){ p.x=W; W+=p.gap?G:p.b.w+sp; } W-=sp; // x measured from the right edge
+  const A=Math.max(...P_.filter(p=>p.b).map(p=>p.b.a)), D=Math.max(...P_.filter(p=>p.b).map(p=>p.b.d));
+  const ml=g6Seq(n.mid, sz*.85), ol=g6Seq(n.out, sz*.85), up=rise+(ml?ml.a+ml.d+sz*.1:0), dn=rise+(ol?ol.a+ol.d+sz*.1:0);
+  const cx=k=>{ const p=P_.find(q=>q.k===k); return p ? W-(p.x+p.b.w/2) : null; };
+  return { w:W, a:A+up, d:D+dn, draw(g,x,y){
+    for (const p of P_) if (p.b) p.b.draw(g, x+W-p.x-p.b.w, y);
+    const pair=(k1,k2,top,lab)=>{ const a=cx(k1), b=cx(k2); if (a==null||b==null) return; const y0=top ? y-A-sz*.08 : y+D+sz*.08, y1=top ? y0-rise : y0+rise;
+      stroke(g,t*1.2,()=>{ g.moveTo(x+a,y0+(top?-ah:ah)); g.lineTo(x+a,y1); g.lineTo(x+b,y1); g.lineTo(x+b,y0+(top?-ah:ah)); });
+      g6Arrow(g,t,x+a,y0,top?1:-1,ah); g6Arrow(g,t,x+b,y0,top?1:-1,ah);
+      if (lab) lab.draw(g, x+(a+b)/2-lab.w/2, top ? y1-sz*.1-lab.d : y1+sz*.1+lab.a); };
+    pair('b','c',true,ml); pair('a','d',false,ol); } };
+}
+function olistBox(n, sz){
+  const t=lw(sz), V=n.vals.map(v=>g6Seq(v, sz)), cm=g6Seq('،', sz), ns=sz*.6, gap=sz*.35;
+  const M=n.marks.map(m=>({p:m.p, nm:g6Seq(m.nm, ns)})); const r=sz*.42;
+  const slot=V.map((b,i)=>{ const nm=M.find(m=>m.p===i+1); return Math.max(b?b.w+sz*.3:0, r*2, nm&&nm.nm?nm.nm.w:0); });
+  let W=0; const X=slot.map((w,i)=>{ const c=W+w/2; W+=w+(i<slot.length-1?gap+(cm?cm.w:0):0); return c; });
+  const A=Math.max(sz*.7,...V.map(b=>b?b.a:0)), D=Math.max(sz*.3,...V.map(b=>b?b.d:0)), NH=Math.max(0,...M.map(m=>m.nm?m.nm.a+m.nm.d:0));
+  const below=Math.max(D, r)+sz*.15+(M.length?sz*.35+NH:0);
+  return { w:W, a:Math.max(A, r+sz*.05), d:below, draw(g,x,y){ const R=x+W, cy=y-(A-D)/2;
+    V.forEach((b,i)=>{ if (b) b.draw(g, R-X[i]-b.w/2, y); if (cm && i<V.length-1) cm.draw(g, R-X[i]-(b?b.w/2:0)-sz*.08-cm.w, y); });
+    for (const m of M){ const i=Math.floor(m.p)-1, frac=m.p-Math.floor(m.p); let cx;
+      if (frac<1e-6 && i>=0 && i<V.length){ cx=R-X[i]; g.beginPath(); g.ellipse(cx,cy,Math.max(r,(V[i]?V[i].w:0)/2+sz*.15),r,0,0,Math.PI*2); g.save(); g.lineWidth=t*1.2; g.strokeStyle=g.fillStyle; g.stroke(); g.restore(); }
+      else if (i>=0 && i<V.length-1){ cx=R-(X[i]+(X[i+1]-X[i])*frac); g6Arrow(g,t,cx,y+D+sz*.05,-1,sz*.2); stroke(g,t,()=>{ g.moveTo(cx,y+D+sz*.2); g.lineTo(cx,y+D+sz*.4); }); }
+      else continue;
+      if (m.nm) m.nm.draw(g, cx-m.nm.w/2, y+Math.max(D,r)+sz*.5+m.nm.a); } } };
+}
+const TILEC={x2:'#86cde8', x:'#7cc57a', c:'#f7ee7a', neg:'#f29b9b'};
+function tilesBox(n, sz){
+  const t=lw(sz), X=sz*2.3, U=sz*1.0, lb=s=>g6Seq(s, sz*.8);
+  const name={x2:n.loose?n.loose.v:(n.top.v), x:'', c:'١'}; const v=n.loose?n.loose.v:n.top.v;
+  const tl=(k,neg)=>{ const s=k==='x2'?v+'^{٢}':k==='x'?v:'١'; return lb((neg?'−':'')+s); };
+  const cells=[]; let W, H, top=null, side=null, pad=0;
+  if (n.loose){ const P_=n.loose, it=[]; for (const [k,c] of [['x2',P_.x2],['x',P_.x],['c',P_.c]]) for (let i=0;i<Math.min(12,Math.abs(Math.round(c)));i++) it.push({k,neg:c<0});
+    let xx=0; for (const q of it){ const w=q.k==='c'?U:q.k==='x'?U:X, h=q.k==='c'?U:X; cells.push({...q, x:xx, y:X-h, w, h}); xx+=w+sz*.25; } W=Math.max(U,xx-sz*.25); H=X; }
+  else { const T_=n.top, S_=n.side, cols=[], rows=[];
+    for (let i=0;i<Math.min(8,Math.abs(Math.round(T_.x)));i++) cols.push({k:'x', s:Math.sign(T_.x), w:X}); for (let i=0;i<Math.min(12,Math.abs(Math.round(T_.c)));i++) cols.push({k:'c', s:Math.sign(T_.c), w:U});
+    for (let i=0;i<Math.min(8,Math.abs(Math.round(S_.x)));i++) rows.push({k:'x', s:Math.sign(S_.x), h:X}); for (let i=0;i<Math.min(12,Math.abs(Math.round(S_.c)));i++) rows.push({k:'c', s:Math.sign(S_.c), h:U});
+    let yy=0; for (const r of rows){ let xx=0; for (const c of cols){ const k=r.k==='x'&&c.k==='x'?'x2':r.k==='c'&&c.k==='c'?'c':'x'; cells.push({k, neg:r.s*c.s<0, x:xx, y:yy, w:c.w, h:r.h}); xx+=c.w; } yy+=r.h; }
+    W=cols.reduce((a,c)=>a+c.w,0)||U; H=rows.reduce((a,r)=>a+r.h,0)||U; top=g6Seq(n.tl, sz*.85); side=g6Seq(n.sl, sz*.85); pad=sz*.25; }
+  const TB=cells.map(c=>tl(c.k,c.neg)), topH=top?top.a+top.d+sz*.45:0, sideW=side?side.w+sz*.45:0, ax=AXIS(sz);
+  const TW=W+sideW+t*2, TH=H+topH+t*2;
+  return { w:TW, a:ax+TH/2, d:TH/2-ax, draw(g,x,y){ const T0=y-ax-TH/2+t+topH, R=x+t+W; // tiles from the right, as the book
+    cells.forEach((c,i)=>{ const x1=R-c.x-c.w, y1=T0+c.y; g.save(); g.fillStyle=c.neg?TILEC.neg:TILEC[c.k]; g.fillRect(x1,y1,c.w,c.h); g.restore();
+      stroke(g,t*1.3,()=>{ g.moveTo(x1,y1); g.lineTo(x1+c.w,y1); g.lineTo(x1+c.w,y1+c.h); g.lineTo(x1,y1+c.h); g.closePath(); });
+      let b=TB[i]; if (b && b.w>c.w-sz*.15){ const s0=c.k==='x2'?v+'^{٢}':c.k==='x'?v:'١'; b=g6Seq((c.neg?'−':'')+s0, sz*.8*Math.max(.5,(c.w-sz*.15)/b.w)); } if (b) b.draw(g, x1+c.w/2-b.w/2, y1+c.h/2+(b.a-b.d)/2); });
+    if (top){ const yb=T0-sz*.15; stroke(g,t,()=>{ g.moveTo(R-W,yb); g.lineTo(R-W,yb-sz*.12); g.lineTo(R,yb-sz*.12); g.lineTo(R,yb); }); top.draw(g, R-W/2-top.w/2, yb-sz*.22-top.d); }
+    if (side){ const xb=R+sz*.15; stroke(g,t,()=>{ g.moveTo(xb,T0); g.lineTo(xb+sz*.12,T0); g.lineTo(xb+sz*.12,T0+H); g.lineTo(xb,T0+H); }); side.draw(g, xb+sz*.3, T0+H/2+(side.a-side.d)/2); }
+  } };
 }
 function primeBox(n, sz){ // mirrored primes at the top-left of the letter
   const b=rowBox(n.base, sz), t=lw(sz), step=sz*.13, pw=n.n*step+sz*.04;
@@ -2568,6 +2658,9 @@ function box0(n, sz){
     case 'arrows2': return arrows2Box(n, sz);
     case 'nline': return nlineBox(n, sz);
     case 'chart': return chartBox(n, sz);
+    case 'xmul': return xmulBox(n, sz);
+    case 'olist': return olistBox(n, sz);
+    case 'tiles': return tilesBox(n, sz);
     case 'xarr': return xarrBox(n, sz);
     case 'brace': return braceBox(n, sz);
     case 'space': return { w: n.n*CM_PX, a: 0, d: 0, draw(){} }; // cm, whatever the size
