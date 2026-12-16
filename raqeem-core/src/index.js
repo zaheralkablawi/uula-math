@@ -5,10 +5,10 @@ import { parse as parseLines } from './parser/core.js';
 import { CODES, SYNTAX_CODES, ParseError, RaqeemError } from './errors.js';
 import { validate as validateWith, lint } from './validate.js';
 import { modernize as modernizeWith } from './convert.js';
-import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS, ROLE, LEGACY_ROLE } from './commands.js';
+import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS, ROLE, LEGACY_ROLE, legacyRoleOf } from './commands.js';
 import { annotateRoles, walk, semantic, sameMath } from './ast.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const DEFAULTS = Object.freeze({ maxLength: 100000, maxDepth: 100, meaning: 'current' });
 const MEANINGS = ['current', 'legacy'];
 
@@ -31,20 +31,26 @@ function nesting(source) {
  *   gives them today's meaning; 'legacy' the meaning of sources written before 2026-12-16. Only `role` differs.
  * @throws {RaqeemError} E_INPUT_TYPE, E_LIMIT_LENGTH, E_LIMIT_DEPTH, or a syntax code (SYNTAX_CODES; error.syntax is true)
  */
-function parse(source, options = {}) {
+const parse = (source, options) => read(source, options).ast;
+
+// parse, plus the notes of the blocks (lines and values they did not use), which validate() reports
+function read(source, options = {}) {
+  if (options === null || typeof options !== 'object') throw new RaqeemError(CODES.INPUT_TYPE, 'الخيارات تكون كائنًا');
   const { maxLength, maxDepth, meaning } = { ...DEFAULTS, ...options };
   if (typeof source !== 'string') throw new RaqeemError(CODES.INPUT_TYPE, 'المدخل يجب أن يكون نصًا');
   if (!MEANINGS.includes(meaning)) throw new RaqeemError(CODES.INPUT_TYPE, `الخيار meaning يكون ${MEANINGS.join(' أو ')}`);
+  for (const [k, v] of [['maxLength', maxLength], ['maxDepth', maxDepth]])
+    if (typeof v !== 'number' || !(v >= 0)) throw new RaqeemError(CODES.INPUT_TYPE, `الخيار ${k} يكون عددًا موجبًا أو Infinity`);
   if (source.length > maxLength) throw new RaqeemError(CODES.LIMIT_LENGTH, `النص أطول من الحد (${maxLength} حرف)`, { offset: maxLength, source });
   if (nesting(source) > maxDepth) throw new RaqeemError(CODES.LIMIT_DEPTH, `المعادلة متداخلة أكثر من الحد (${maxDepth} مستوى)؛ قسّمها إلى أجزاء`, { source });
-  let ast;
-  try { ast = parseLines(source); }
+  let ast; const ctx = { notes: [] };
+  try { ast = parseLines(source, ctx); }
   catch (e) {
     // the parser reports a reading problem as a ParseError (with its code); anything else is a bug and is rethrown
     if (e instanceof ParseError) throw new RaqeemError(e.code, e.message, { offset: e.pos, source });
     throw e;
   }
-  return annotateRoles(ast, ROLE, meaning === 'legacy' ? LEGACY_ROLE : null);
+  return { ast: annotateRoles(ast, ROLE, meaning === 'legacy' ? legacyRoleOf : null), notes: ctx.notes };
 }
 
 /** Like parse, but never throws a RaqeemError: {ok:true, ast} or {ok:false, error}. */
@@ -54,11 +60,12 @@ function tryParse(source, options) {
 }
 
 /** Errors, warnings and notes for source, without drawing. {valid, diagnostics} */
-const validate = (source, options = {}) => validateWith(source, s => parse(s, options), options);
+const validate = (source, options = {}) => validateWith(source, s => read(s, options), options);
 
 /** Rewrite legacy spellings to current ones (same mathematics). {source, changes, notes}
- *  With {meaning:'legacy'} the ambiguous names are also rewritten to the explicit ones (خط → قطعة.مستقيمة,
- *  متجه → شعاع): only do this for sources written before 2026-12-16. */
+ *  With {meaning:'legacy'} the ambiguous names on two points are also rewritten to the explicit ones
+ *  (خط{أ ب} → قطعة.مستقيمة{أ ب}, متجه{أ ب} → شعاع{أ ب}); خط{س} (the mean) stays. Only for sources written
+ *  before 2026-12-16. */
 const modernize = (source, options = {}) => modernizeWith(source, parse(source, options), options);
 
 /** The command table, for editors and tooling: [{name, kind, current, replacedBy?, role?, legacyRole?, ambiguous?}] */

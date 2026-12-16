@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: UNLICENSED
 import { toLatinDigits } from '../symbols.js';
+import { table } from '../table.js';
 
-const FN1={'جتا':Math.cos,'ظتا':x=>1/Math.tan(x),'قتا':x=>1/Math.sin(x),'جا':Math.sin,'ظا':Math.tan,'قا':x=>1/Math.cos(x),'لو':Math.log10,'لط':Math.log,'لن':Math.log,'مطلق':Math.abs,
-  'sin':Math.sin,'cos':Math.cos,'tan':Math.tan,'sec':x=>1/Math.cos(x),'csc':x=>1/Math.sin(x),'cot':x=>1/Math.tan(x),'log':Math.log10,'ln':Math.log,'abs':Math.abs,'exp':Math.exp,'sqrt':Math.sqrt};
+const FN1=table({'جتا':Math.cos,'ظتا':x=>1/Math.tan(x),'قتا':x=>1/Math.sin(x),'جا':Math.sin,'ظا':Math.tan,'قا':x=>1/Math.cos(x),'لو':Math.log10,'لط':Math.log,'لن':Math.log,'مطلق':Math.abs,
+  'sin':Math.sin,'cos':Math.cos,'tan':Math.tan,'sec':x=>1/Math.cos(x),'csc':x=>1/Math.sin(x),'cot':x=>1/Math.tan(x),'log':Math.log10,'ln':Math.log,'abs':Math.abs,'exp':Math.exp,'sqrt':Math.sqrt});
 const FNNAMES=['جذر','كسر',...Object.keys(FN1)].sort((a,b)=>b.length-a.length);
 function compileFn(src){
   let s=toLatinDigits(src).replace(/[٫،,]/g,'.').replace(/[−–]/g,'-').replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/²/g,'^2').replace(/³/g,'^3').replace(/\s+/g,' ').trim();
   s=s.replace(/^(ص|y|د\s*\(\s*(س|x)\s*\)|f\s*\(\s*x\s*\))\s*=\s*/i,'');
-  const T=[]; let i=0;
+  const T=[], low=s.toLowerCase(); let i=0; // low once: lowering s at every character was quadratic
   while(i<s.length){ const c=s[i];
     if (c===' '){ i++; continue; }
     if (/[0-9.]/.test(c)){ let j=i; while(j<s.length && /[0-9.]/.test(s[j])) j++; T.push({k:'n',v:parseFloat(s.slice(i,j))}); i=j; continue; }
     if ('+-*/^(){}[]|'.includes(c)){ T.push({k:c}); i++; continue; }
     if (c==='π'){ T.push({k:'n',v:Math.PI}); i++; continue; }
-    const f=FNNAMES.find(n=>s.toLowerCase().startsWith(n,i)); if (f){ T.push({k:'f',v:f}); i+=f.length; continue; }
+    const f=FNNAMES.find(n=>low.startsWith(n,i)); if (f){ T.push({k:'f',v:f}); i+=f.length; continue; }
     if (s.startsWith('pi',i)||s.startsWith('باي',i)){ T.push({k:'n',v:Math.PI}); i+= s.startsWith('pi',i)?2:3; continue; }
     if (c==='س'||c==='x'||c==='X'){ T.push({k:'x'}); i++; continue; }
     if (c==='e'){ T.push({k:'n',v:Math.E}); i++; continue; }

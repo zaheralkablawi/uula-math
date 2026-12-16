@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
+import fs, { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { parse, tryParse, validate, modernize, commands, semantic, sameMath, RaqeemError, CODES, VERSION } from '../src/index.js';
 import { toEngine } from '../src/adapters/engine.js';
@@ -111,4 +111,9 @@ test('engine adapter: maps meaning to the renderer glyphs and drops core-only ke
 test('graphs keep their formula as written (expr)', () => {
   const g = parse('تمثيل.بياني{\nص = س^٢\nص < س + ١\n}')[0][0];
   assert.deepEqual(g.fns.map(f => f.expr), ['ص = س^٢', 'ص < س + ١']);
+});
+
+test('repository: only the reference fixtures are committed; the book corpus stays private', () => {
+  const dir = new URL('./fixtures/', import.meta.url);
+  assert.deepEqual(fs.readdirSync(dir).filter(f => !/^reference-/.test(f)), []);
 });

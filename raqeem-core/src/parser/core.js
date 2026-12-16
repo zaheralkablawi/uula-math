@@ -15,10 +15,30 @@ import { joinRows, normalizeMap, wrapOpener } from '../source.js';
 import { splitRows } from './rows.js';
 
 class P {
-  constructor(s){ this.s=s; this.i=0; }
+  // ctx is shared by every reader of one parse() call: notes = what a block did not use (W_ codes, docs/API.md)
+  constructor(s, ctx){ this.s=s; this.i=0; this.ctx=ctx || {notes:[]}; }
   peek(k=0){ return this.s[this.i+k]; }
   err(code, m, pos){ throw new ParseError(code, m, pos!=null ? pos : this.at(this.i)); }
   at(k){ return this.map ? this.map[Math.min(k,this.map.length-1)]+this.off : null; }
+  // a block line or value that was not drawn as written: reported by validate(), the drawing is unchanged
+  note(code, m, pos){ this.ctx.notes.push({code, message:m, pos: pos ?? null}); }
+  // For block readers outside the parser (blocks/*.js): err(message) at the block's {, note(code, message, piece)
+  // at the piece of the last raw() body.
+  reporter(){ const find=this.finder(); return { err: m=>this.err(CODES.BLOCK_CONTENT, m, find.open), note: (code, m, piece)=>this.note(code, m, find(piece)) }; }
+  // Where the pieces of the last raw() body are in the source. Pieces are found left to right, so two equal
+  // lines get their own places; a piece before the last one found is looked for from the start.
+  // find(piece) → source offset of the piece (the block's { when not found), and
+  // find.mark is where that piece starts in this.s; find.inside(mark, piece, part) → offset of part (a string or a
+  // RegExp) inside that piece, or of the piece itself when part is not there.
+  finder(){ const b0=this.rawAt, end=this.rawEnd, open=this.at(b0-1); let cur=b0;
+    const find=piece=>{ const p=String(piece ?? '').trim(); let k=p ? this.s.indexOf(p, cur) : -1;
+      if (p && (k<0 || k+p.length>end)) k=this.s.indexOf(p, b0); // a note about an earlier piece
+      if (k<0 || k+p.length>end){ find.mark=-1; return open; } find.mark=k; cur=Math.max(cur, k+p.length); return this.at(k); };
+    find.mark=-1; find.open=open;
+    find.inside=(mark, piece, part)=>{ if (mark<0) return open; const text=this.s.slice(mark, mark+String(piece ?? '').trim().length);
+      let j=-1; if (part instanceof RegExp){ const m=part.exec(text); if (m) j=m.index; } else if (part) j=text.indexOf(part);
+      return this.at(mark+Math.max(0,j)); };
+    return find; }
   group(){ // expects '{'
     if (this.peek()!=='{') this.err(CODES.EXPECTED_GROUP, 'توقعت { بعد الأمر');
     this.i++; const gi=this.i; const r=this.seq('}'); r.pos=this.at(gi); if (this.peek()!=='}') this.err(CODES.UNCLOSED_BRACE, 'قوس { مفتوح ولم يُغلق', this.at(gi-1)); this.i++; return r;
@@ -28,7 +48,7 @@ class P {
     let dep=0, j=this.i;
     for (; j<this.s.length; j++){ const ch=this.s[j]; if(ch==='{') dep++; else if(ch==='}'){ dep--; if(dep===0) break; } }
     if (j>=this.s.length) this.err(CODES.UNCLOSED_BRACE, 'قوس } غير مغلق');
-    const r=this.s.slice(this.i+1,j); this.i=j+1; return r;
+    const r=this.s.slice(this.i+1,j); this.rawAt=this.i+1; this.rawEnd=j; this.i=j+1; return r;
   }
   arg(){ // group or single atom
     while (this.peek()===' ') this.i++;
@@ -81,15 +101,17 @@ class P {
     return this.named() ?? this.command() ?? this.token(end);
   }
   // a piece of source read on its own (a label in a block body), with no positions
-  child(src){ return new P(src); }
+  child(src){ return new P(src, this.ctx); }
   // a label inside a block body: read as math, or kept as a word when it cannot be read
-  label(t){ try { return new P(normalizeMap(t).s).seq(null); } catch(e){ if (!(e instanceof ParseError)) throw e; return [{t:'txt',s:t,k:'word'}]; } }
+  label(t){ try { return new P(normalizeMap(t).s, this.ctx).seq(null); } catch(e){ if (!(e instanceof ParseError)) throw e; return [{t:'txt',s:t,k:'word'}]; } }
   // the first line of a piece of source parsed as a whole (math inside نص{$…$}); null when it cannot be read
-  segment(src){ try { return parse(src)[0]; } catch(e){ if (!(e instanceof ParseError)) throw e; return null; } }
+  // to maps an offset in src to one in the whole source (notes of the piece are moved with it)
+  segment(src, to){ const ctx={notes:[]}; let r=null; try { r=parse(src, ctx)[0]; } catch(e){ if (!(e instanceof ParseError)) throw e; }
+    for (const n of ctx.notes) this.ctx.notes.push({...n, pos: n.pos!=null && to ? to(n.pos) : null}); return r; }
 }
 Object.assign(P.prototype, named, commands, tokens, sets, trees, numberLine, graph);
 
-function parse(src){
+function parse(src, ctx={notes:[]}){
   let off=0; src=joinRows(src);
   // a line inside a wrapper that runs over several lines: the wrapper is opened again before it and closed after it
   let open=[];
@@ -98,7 +120,7 @@ function parse(src){
     open = gs.length && gs.every(Boolean) ? gs : [];
     const full=full0+'}'.repeat(open.length);
     const {s:ns, map:m0}=normalizeMap(full), map=head||open.length ? m0.map(x=>Math.min(line.length, Math.max(0, x-head.length))) : m0;
-    const p=new P(ns); p.map=map; p.off=off; off+=line.length+1; return p.seq(null); });
+    const p=new P(ns, ctx); p.map=map; p.off=off; off+=line.length+1; return p.seq(null); });
 }
 
 export { P, splitRows, parse };

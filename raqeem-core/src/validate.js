@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 // Checks that never change what is drawn: they only report.
 import { CODES, RaqeemError, diagnostic } from './errors.js';
-import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS, LEGACY_ROLE, EXPLICIT } from './commands.js';
+import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS, EXPLICIT, legacyRoleOf } from './commands.js';
 import { walk } from './ast.js';
 import { verticalName } from './convert.js';
 
@@ -56,14 +56,18 @@ function lint(ast, source, { meaning = 'current' } = {}) {
   walk(ast, n => {
     if (n.cmd === 'عمودي') { const to = verticalName(n.rows); // جمع.رأسي or طرح.رأسي, said by the signs of the rows
       out.push(diagnostic('info', CODES.LEGACY_NAME, `«عمودي» اسم قديم يعمل؛ الاسم الحالي ${to ? `«${to}»` : '«جمع.رأسي» أو «طرح.رأسي»'}`, source, n.o0 ?? null, to ? { suggestion: to } : {})); }
-    else if (n.cmd && LEGACY[n.cmd]) out.push(diagnostic('info', CODES.LEGACY_NAME, `«${n.cmd}» اسم قديم يعمل؛ الاسم الحالي «${LEGACY[n.cmd]}»`, source, n.o0 ?? null, { suggestion: LEGACY[n.cmd] }));
-    if (n.cmd && AMBIGUOUS[n.cmd]) {
-      if (meaning === 'legacy') { const to = EXPLICIT[LEGACY_ROLE[n.cmd]]; out.push(diagnostic('info', CODES.LEGACY_NAME, `«${n.cmd}» في مصدر قديم يعني ما يكتب الآن «${to}»`, source, n.o0 ?? null, { suggestion: to })); }
-      else out.push(diagnostic('info', CODES.AMBIGUOUS_NAME, AMBIGUOUS[n.cmd], source, n.o0 ?? null));
+    else if (n.cmd && Object.hasOwn(LEGACY, n.cmd)) out.push(diagnostic('info', CODES.LEGACY_NAME, `«${n.cmd}» اسم قديم يعمل؛ الاسم الحالي «${LEGACY[n.cmd]}»`, source, n.o0 ?? null, { suggestion: LEGACY[n.cmd] }));
+    if (n.cmd && Object.hasOwn(AMBIGUOUS, n.cmd)) {
+      if (meaning !== 'legacy') out.push(diagnostic('info', CODES.AMBIGUOUS_NAME, AMBIGUOUS[n.cmd], source, n.o0 ?? null));
+      else if (legacyRoleOf(n)) { // on two points in an old source: the segment or the ray (else it means what it means now)
+        const to = Object.hasOwn(EXPLICIT, n.cmd) ? EXPLICIT[n.cmd] : null;
+        out.push(diagnostic('info', CODES.LEGACY_NAME, to ? `«${n.cmd}» على نقطتين في مصدر قديم يعني ما يكتب الآن «${to}»`
+          : `«${n.cmd}» على نقطتين في مصدر قديم يعني شعاعًا، ولا اسم صريح له بهذا الشكل`, source, n.o0 ?? null, to ? { suggestion: to } : {}));
+      }
     }
     if (n.t === 'txt' && n.o0 != null && typeof source === 'string') {
       const written = source.slice(n.o0, n.o1);
-      if (LEGACY_TOKENS[written]) out.push(diagnostic('info', CODES.LEGACY_NAME, `«${written}» صيغة قديمة تعمل؛ الحالية «${LEGACY_TOKENS[written]}»`, source, n.o0, { suggestion: LEGACY_TOKENS[written] }));
+      if (Object.hasOwn(LEGACY_TOKENS, written)) out.push(diagnostic('info', CODES.LEGACY_NAME, `«${written}» صيغة قديمة تعمل؛ الحالية «${LEGACY_TOKENS[written]}»`, source, n.o0, { suggestion: LEGACY_TOKENS[written] }));
     }
   });
   return out.sort((a, b) => (a.offset ?? 0) - (b.offset ?? 0));
@@ -72,18 +76,19 @@ function lint(ast, source, { meaning = 'current' } = {}) {
 /**
  * Validate source.
  * @param {string} source
- * @param {(src:string)=>any} parseFn  the library's parse, with the caller's options
+ * @param {(src:string)=>{ast:any, notes:Array}} readFn  the library's reader, with the caller's options
  * @param {{meaning?:'current'|'legacy'}} [options]
  * @returns {{valid:boolean, diagnostics:Array}}
  */
-function validate(source, parseFn, options) {
-  let ast;
-  try { ast = parseFn(source); }
+function validate(source, readFn, options) {
+  let ast, notes;
+  try { ({ ast, notes } = readFn(source)); }
   catch (e) {
     if (!(e instanceof RaqeemError)) throw e; // a bug, not a finding: never hidden
     return { valid: false, diagnostics: [diagnostic('error', e.code, e.message, source, e.offset)] };
   }
-  return { valid: true, diagnostics: lint(ast, source, options) };
+  const blockNotes = notes.map(n => diagnostic('warning', n.code, n.message, source, n.pos));
+  return { valid: true, diagnostics: lint(ast, source, options).concat(blockNotes).sort((a, b) => (a.offset ?? 0) - (b.offset ?? 0)) };
 }
 
 export { validate, lint, editDistance };

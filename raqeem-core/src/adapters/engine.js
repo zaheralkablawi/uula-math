@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
+import { table } from '../table.js';
 // Adapter for the UULA Arabic Math renderer (src/arabic-eq/index.html).
 // The core AST is font-free; that renderer draws some signs with private-use glyphs of the
 // UULA Sans / Mazeri fonts. toEngine() turns a core AST into the exact tree the renderer expects.
@@ -7,16 +8,16 @@
 const LG_KEEP = new Set(['أ','ا','إ','آ']);
 function LG(ch){ const c=MATHLETTER[ch]; if (c==null) return ch; if (LG_KEEP.has(ch)) return String.fromCharCode(0xE000+c); /* the booklet's hooked math alef (Mazeri glyph), Zaher's choice */ return ch==='\u0001' ? 'جـ' : ch==='ه' ? 'هـ' : ch; }
 const mathDigits = t => t.replace(/[٠-٩]/g, d=>String.fromCharCode(0xE030+'٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,،٫]/g, String.fromCharCode(0xE02C));
-const TAILED={'س':0xE073,'ش':0xE074,'ص':0xE075,'ح':0xE072,'ع':0x1EE4F,'ن':0x1EE4D,'ل':0x1EE4B,'ں':0x1EE5D,'ٯ':0x1EE5F};
-const MATHWORD={'سس':0x73,'شش':0x74,'صص':0x75,'حح':0x72,'جا':0x65,'جتا':0x66,'ظا':0x67,'ظتا':0x68,'قا':0x69,'قتا':0x6A,'نق':0x6B,'المجاور':0xF3,'المقابل':0xF4,'الوتر':0xF9};
-const MATHLETTER={'ا':0x41,'أ':0x41,'إ':0x41,'آ':0x41,'ب':0x42,'ت':0x43,'ث':0x44,'ج':0x46,'\u0001':0x45,'ح':0x48,'خ':0x47,'د':0x49,'ذ':0x4E,'ر':0x4C,'ز':0x4D,'س':0x4F,'ش':0x50,'ص':0x51,'ض':0x52,'ط':0x53,'ظ':0x54,'ع':0x55,'غ':0x56,'ف':0x57,'ق':0x58,'ك':0x59,'ل':0x5A,'م':0x2CF,'ن':0x5D,'ه':0x60,'و':0x61,'ي':0x62,'ى':0x62,'ء':0x4A};
-const TAILX={'م':'\uFEE3','ك':'\uFEDB'};
+const TAILED=table({'س':0xE073,'ش':0xE074,'ص':0xE075,'ح':0xE072,'ع':0x1EE4F,'ن':0x1EE4D,'ل':0x1EE4B,'ں':0x1EE5D,'ٯ':0x1EE5F});
+const MATHWORD=table({'سس':0x73,'شش':0x74,'صص':0x75,'حح':0x72,'جا':0x65,'جتا':0x66,'ظا':0x67,'ظتا':0x68,'قا':0x69,'قتا':0x6A,'نق':0x6B,'المجاور':0xF3,'المقابل':0xF4,'الوتر':0xF9});
+const MATHLETTER=table({'ا':0x41,'أ':0x41,'إ':0x41,'آ':0x41,'ب':0x42,'ت':0x43,'ث':0x44,'ج':0x46,'\u0001':0x45,'ح':0x48,'خ':0x47,'د':0x49,'ذ':0x4E,'ر':0x4C,'ز':0x4D,'س':0x4F,'ش':0x50,'ص':0x51,'ض':0x52,'ط':0x53,'ظ':0x54,'ع':0x55,'غ':0x56,'ف':0x57,'ق':0x58,'ك':0x59,'ل':0x5A,'م':0x2CF,'ن':0x5D,'ه':0x60,'و':0x61,'ي':0x62,'ى':0x62,'ء':0x4A});
+const TAILX=table({'م':'\uFEE3','ك':'\uFEDB'});
 
-const ENGINE = {
+const ENGINE = table({
   num: s => mathDigits(s),
   var: s => LG(s === 'جـ' ? '\u0001' : s),
   fn:  s => String.fromCharCode(0xE000 + MATHWORD[s]),
-};
+});
 
 // keys the renderer does not know: cmd (the command name as written), role (what that name means) and expr
 // (a plotted formula as written)
