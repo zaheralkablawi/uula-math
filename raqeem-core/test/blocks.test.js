@@ -80,3 +80,50 @@ test('arrow diagram: relation pairs whose names hold brackets or braces', () => 
   assert.deepEqual(node('مخطط.سهمي{س : ١، ٢ ; ص : ٣ ; العلاقة : (١ ، ٣)، (٢،٣)}').rel, [[0, 0], [1, 0]]); // as before
   assert.equal(validate('مخطط.سهمي{س : ١ ; ص : ٣ ; العلاقة : (١، ٢، ٣)}').diagnostics[0].code, CODES.IGNORED_LINE); // three parts: not a pair
 });
+
+// ---- 0.4.2: graphs are drawn only for the forms the reader solves correctly ----
+
+const plotOf = src => parse('تمثيل.بياني{' + src + ' ; شبكة}')[0][0];
+
+test('تمثيل.بياني: forms that would be drawn wrongly are refused with E_GRAPH_EXPRESSION (0.4.2)', () => {
+  for (const s of [
+    'س^٢ = ٤',      // was drawn as س = ٤
+    'س^٢ > ٤',      // was shaded right of س = ٤
+    'س^٣ − س = ٠',  // no ص, not first degree in س
+    'س ص > ١',      // the side to shade changes with the sign of س
+    'ص/س < ١',      // the same, through a fraction
+    '|ص| < ٢',      // not first degree in ص (passed as ص < ٢ when only ص = 0, 1, 2 were tried)
+    '|ص| = ٢',      // was drawn as ص = ٢ only
+    'ص^٤ = ١',      // fourth degree in ص
+    'س > س^٢',      // «س > …» is a vertical edge: the other side must be a number
+  ]) {
+    const r = tryParse('تمثيل.بياني{' + s + ' ; شبكة}');
+    assert.equal(r.ok, false, s);
+    assert.equal(r.error.code, CODES.GRAPH_EXPRESSION, s);
+    assert.ok(r.error.message.includes(s), 'the message names the line: ' + s);
+  }
+});
+
+test('تمثيل.بياني: the supported forms stay drawn, and correctly (0.4.2)', () => {
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  // س ص = ١: ص = ١/س, no value at س = ٠
+  let p = plotOf('س ص = ١'); assert.ok(near(p.fns[0].f(2), 0.5)); assert.ok(near(p.fns[0].f(-4), -0.25));
+  // ص^٢ = س: two branches ±√س
+  p = plotOf('ص^٢ = س'); assert.deepEqual(p.fns.map(f => f.f(4)).sort(), [-2, 2]);
+  // س^٢ + ص^٢ = ٢٥
+  p = plotOf('س^٢ + ص^٢ = ٢٥'); assert.deepEqual(p.fns.map(f => f.f(3)).sort(), [-4, 4]);
+  // س ص^٢ + ص = ١: second degree, but first degree at س = ٠ (one root, ص = ١)
+  p = plotOf('س ص^٢ + ص = ١'); assert.ok(near(p.fns[0].f(0), 1)); assert.ok(Number.isNaN(p.fns[1].f(0)));
+  assert.ok(near(p.fns[0].f(2), (-1 + Math.sqrt(9)) / 4));
+  // shading: ص > ١/س (above the curve on both sides), س^٢ ص > ١ (coefficient never negative), ٢س + ٣ص < ٦
+  p = plotOf('ص > ١/س'); assert.equal(p.fns[0].ineq.up, true);
+  p = plotOf('س^٢ ص > ١'); assert.equal(p.fns[0].ineq.up, true); assert.ok(near(p.fns[0].f(2), 0.25));
+  p = plotOf('٢س + ٣ص < ٦'); assert.equal(p.fns[0].ineq.up, false); assert.ok(near(p.fns[0].f(0), 2));
+  p = plotOf('−ص < س'); assert.equal(p.fns[0].ineq.up, true); assert.ok(near(p.fns[0].f(3), -3));
+  // vertical: س > ٢ and the first-degree form ٢س − ٦ ≥ ٠ (edge س = ٣, shaded to the right)
+  p = plotOf('س > ٢'); assert.equal(p.fns[0].ineq.vert, true);
+  p = plotOf('٢س − ٦ ≥ ٠'); assert.equal(p.fns[0].ineq.vert, true); assert.equal(p.fns[0].ineq.up, true); assert.ok(near(p.fns[0].f(0), 3));
+  p = plotOf('س = ٣'); assert.equal(p.fns[0].vline, 3);
+  // س ص > ١ is one shading when the drawing has only positive س
+  p = parse('تمثيل.بياني{س ص > ١ ; ٠ ≤ س ≤ ٥ ; −٥ ≤ ص ≤ ٥}')[0][0]; assert.equal(p.fns[0].ineq.up, true); assert.ok(near(p.fns[0].f(4), 0.25));
+});

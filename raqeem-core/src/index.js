@@ -2,13 +2,13 @@
 // raqeem-core public API. Everything exported here is covered by SemVer (docs/API.md);
 // anything imported from other files is internal and may change without notice.
 import { parse as parseLines } from './parser/core.js';
-import { CODES, SYNTAX_CODES, ParseError, RaqeemError } from './errors.js';
+import { CODES, SYNTAX_CODES, ParseError, LimitError, RaqeemError } from './errors.js';
 import { validate as validateWith, lint } from './validate.js';
 import { modernize as modernizeWith } from './convert.js';
 import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS, ROLE, LEGACY_ROLE, legacyRoleOf, roleOf } from './commands.js';
 import { annotateRoles, walk, semantic, sameMath, depthOf } from './ast.js';
 
-const VERSION = '0.4.1';
+const VERSION = '0.4.2';
 const DEFAULTS = Object.freeze({ maxLength: 100000, maxDepth: 100, meaning: 'current' });
 const MEANINGS = ['current', 'legacy'];
 
@@ -43,11 +43,11 @@ function read(source, options = {}) {
     if (typeof v !== 'number' || !(v >= 0)) throw new RaqeemError(CODES.INPUT_TYPE, `الخيار ${k} يكون عددًا موجبًا أو Infinity`);
   if (source.length > maxLength) throw new RaqeemError(CODES.LIMIT_LENGTH, `النص أطول من الحد (${maxLength} حرف)`, { offset: maxLength, source });
   if (nesting(source) > maxDepth) throw new RaqeemError(CODES.LIMIT_DEPTH, `المعادلة متداخلة أكثر من الحد (${maxDepth} مستوى)؛ قسّمها إلى أجزاء`, { source });
-  let ast; const ctx = { notes: [] };
+  let ast; const ctx = { notes: [], maxDepth };
   try { ast = parseLines(source, ctx); }
   catch (e) {
     // the parser reports a reading problem as a ParseError (with its code); anything else is a bug and is rethrown
-    if (e instanceof ParseError) throw new RaqeemError(e.code, e.message, { offset: e.pos, source });
+    if (e instanceof ParseError || e instanceof LimitError) throw new RaqeemError(e.code, e.message, { offset: e.pos, source });
     throw e;
   }
   // the brackets are not the only nesting: س^٢^٢^٢… or س/٢/٢… nest one structure per sign. The tree itself is
