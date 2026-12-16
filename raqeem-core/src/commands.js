@@ -50,4 +50,16 @@ const legacyRoleOf = n => (Object.hasOwn(LEGACY_ROLE, n.cmd ?? '') && onTwoPoint
 // or null. Used to record, on every node, the name the writer used.
 const commandAt = (s, i) => { for (const [k] of CMDS) if (s.startsWith(k, i) && (s[i+k.length]==='{' || s[i+k.length]==='[')) return k; return null; };
 
-export { CMD_RENAME, CMDS, commandAt, LEGACY, LEGACY_TOKENS, AMBIGUOUS, ROLE, LEGACY_ROLE, EXPLICIT, legacyRoleOf };
+// عمودي{…} (old name of both vertical operations): جمع.رأسي when every signed row has +, طرح.رأسي when every one
+// has − (or -), otherwise null (mixed or no sign: the name stays and a note says why).
+function verticalName(rows) {
+  const signs = new Set(String(rows || '').split(/[;؛\n]/).map(r => r.trim()).filter(r => /^[+−-]/.test(r)).map(r => r[0] === '+' ? '+' : '−'));
+  return signs.size !== 1 ? null : signs.has('+') ? 'جمع.رأسي' : 'طرح.رأسي';
+}
+
+/** The meaning of node n by the name it was written with (ROLE), or null. عمودي (old name of both vertical
+ *  operations) means addition or subtraction by the signs of its rows, like its modern names (0.4.1: it had no
+ *  role, so modernize, which writes جمع.رأسي, seemed to add meaning). */
+const roleOf = n => { if (n.cmd === 'عمودي') { const to = verticalName(n.rows); return to ? ROLE[to] : null; } return Object.hasOwn(ROLE, n.cmd ?? '') ? ROLE[n.cmd] : null; };
+
+export { verticalName, roleOf, CMD_RENAME, CMDS, commandAt, LEGACY, LEGACY_TOKENS, AMBIGUOUS, ROLE, LEGACY_ROLE, EXPLICIT, legacyRoleOf };

@@ -3,7 +3,8 @@
 // another exception; words from the source never reach Object.prototype; the time stays bounded.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, validate, modernize, walk, RaqeemError, commands } from '../src/index.js';
+import { parse, tryParse, validate, modernize, walk, semantic, sameMath, RaqeemError, CODES, commands } from '../src/index.js';
+import { depthOf } from '../src/ast.js';
 import { toEngine } from '../src/adapters/engine.js';
 import { readGz, fixture } from './helpers.js';
 
@@ -83,4 +84,51 @@ test('robustness: no quadratic work on long sources (0.3.0: graph formulas, mode
     try { parse(src); validate(src); modernize(src, { meaning: 'legacy' }); } catch (e) { assert.ok(e instanceof RaqeemError, e.stack); }
     assert.ok(Date.now() - t < 5000, `${src.slice(0, 12)}… took ${Date.now() - t} ms`);
   }
+});
+
+// ---- 0.4.1: found by the independent review of 0.4.0 ----
+test('limits: structures that nest without brackets (س^٢^٢…, س/٢/٢…) count against maxDepth, never a RangeError', () => {
+  for (const u of ['^٢', '/٢', '_٢', '^{٢}', '^']) {
+    const src = 'س' + u.repeat(5000);
+    const r = tryParse(src); assert.equal(r.ok, false, u); assert.equal(r.error.code, CODES.LIMIT_DEPTH, u);
+    const v = validate(src); assert.equal(v.valid, false); assert.equal(v.diagnostics[0].code, CODES.LIMIT_DEPTH);
+    assert.throws(() => modernize(src), RaqeemError);
+  }
+  // the same limit as the brackets: 100 levels pass, 101 do not, whichever way they nest
+  assert.ok(tryParse('س' + '^٢'.repeat(100)).ok); assert.equal(tryParse('س' + '^٢'.repeat(101)).error.code, CODES.LIMIT_DEPTH);
+  let f = 'س'; for (let i = 0; i < 100; i++) f = `كسر{${f}}{١}`;
+  assert.ok(tryParse(f).ok); assert.equal(tryParse(`كسر{${f}}{١}`).error.code, CODES.LIMIT_DEPTH);
+  assert.ok(tryParse('س' + '^٢'.repeat(150), { maxDepth: 200 }).ok);
+});
+
+test('limits: every tree that parse returns is within maxDepth (random sources and long chains)', () => {
+  const r = rng(41);
+  for (let k = 0; k < 3000; k++) {
+    let src = source(r); if (k % 10 === 0) src += ['^٢', '/٢', '_{٢}'][k % 3].repeat(Math.floor(r() * 300));
+    const p = tryParse(src, { maxDepth: 40 });
+    if (p.ok) assert.ok(depthOf(p.ast).depth <= 40, JSON.stringify(src.slice(0, 40)));
+    else assert.ok(p.error instanceof RaqeemError);
+  }
+});
+
+test('meaning: sameMath compares role — the same drawing with another meaning is not the same mathematics', () => {
+  const L = { meaning: 'legacy' };
+  for (const [a, b] of [['خط{أ ب}', 'قطعة.مستقيمة{أ ب}'], ['متجه{أ ب}', 'شعاع{أ ب}'], ['متجه.تحت{أ ب}', 'متجه.تحت{أ ب}']]) {
+    assert.equal(sameMath(parse(a), parse(a, L)), false, a); // today and as an old source
+    if (a !== b) { assert.equal(sameMath(parse(a), parse(b)), false, a); assert.equal(sameMath(parse(a, L), parse(b)), true, a); }
+  }
+  assert.ok(sameMath(parse('خط{س}'), parse('خط{س}', L))); // the mean: no change of meaning
+  assert.ok(sameMath(parse('عمودي{١٢ ; −٣}'), parse('طرح.رأسي{١٢ ; −٣}'))); // the old name has the meaning of its rows
+  assert.ok(!sameMath(parse('جمع.رأسي{١٢ ; ٣}'), parse('طرح.رأسي{١٢ ; ٣}')));
+  assert.equal(semantic(parse('شعاع{أ ب}'))[0][0].role, 'ray'); // semantic keeps the meaning
+});
+
+test('validate: math that cannot be read and is drawn as text is a warning at its place (W_MATH_AS_TEXT)', () => {
+  for (const [src, at] of [['نص{$كسر{١}$}', 10], ['نص{انظر $كسر{١}$ هنا}', 15], ['فن{كسر{١} : ١ ; ص : ٢}', 3], ['س + نص{$جذر{$}', null]]) {
+    const v = validate(src), d = v.diagnostics.find(x => x.code === CODES.MATH_AS_TEXT);
+    if (at === null) { assert.ok(!v.valid || d, src); continue; }
+    assert.ok(d, src); assert.equal(d.severity, 'warning'); assert.equal(d.offset, at, src); assert.equal(v.valid, true);
+  }
+  assert.deepEqual(validate('نص{$كسر{١}{٢}$}').diagnostics, []);
+  assert.deepEqual(parse('نص{$كسر{١}$}')[0][0].c.map(n => n.t), ['txt']); // the drawing is unchanged: text
 });

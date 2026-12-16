@@ -5,10 +5,10 @@ import { parse as parseLines } from './parser/core.js';
 import { CODES, SYNTAX_CODES, ParseError, RaqeemError } from './errors.js';
 import { validate as validateWith, lint } from './validate.js';
 import { modernize as modernizeWith } from './convert.js';
-import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS, ROLE, LEGACY_ROLE, legacyRoleOf } from './commands.js';
-import { annotateRoles, walk, semantic, sameMath } from './ast.js';
+import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS, ROLE, LEGACY_ROLE, legacyRoleOf, roleOf } from './commands.js';
+import { annotateRoles, walk, semantic, sameMath, depthOf } from './ast.js';
 
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 const DEFAULTS = Object.freeze({ maxLength: 100000, maxDepth: 100, meaning: 'current' });
 const MEANINGS = ['current', 'legacy'];
 
@@ -50,7 +50,12 @@ function read(source, options = {}) {
     if (e instanceof ParseError) throw new RaqeemError(e.code, e.message, { offset: e.pos, source });
     throw e;
   }
-  return { ast: annotateRoles(ast, ROLE, meaning === 'legacy' ? legacyRoleOf : null), notes: ctx.notes };
+  // the brackets are not the only nesting: س^٢^٢^٢… or س/٢/٢… nest one structure per sign. The tree itself is
+  // measured (without recursion), so that walk, semantic, JSON and the renderer never meet a tree deeper than
+  // maxDepth (0.4.1: 5000 × ^٢ passed the bracket check and threw RangeError).
+  const d = depthOf(ast);
+  if (d.depth > maxDepth) throw new RaqeemError(CODES.LIMIT_DEPTH, `المعادلة متداخلة أكثر من الحد (${maxDepth} مستوى)؛ قسّمها إلى أجزاء`, { offset: d.at, source });
+  return { ast: annotateRoles(ast, roleOf, meaning === 'legacy' ? legacyRoleOf : null), notes: ctx.notes };
 }
 
 /** Like parse, but never throws a RaqeemError: {ok:true, ast} or {ok:false, error}. */

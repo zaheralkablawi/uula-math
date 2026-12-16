@@ -63,8 +63,12 @@ test('commands: every name parses to its own kind; a prefix never captures a lon
 });
 test('commands: old and new names give the same mathematics', () => {
   const pairs = [['مجموع{ر=١}{ن}', 'جمع{ر=١}{ن}'], ['\\sqrt{٢}', 'جذر{٢}'], ['\\frac{١}{٢}', 'كسر{١}{٢}'], ['سس', 'مجموعة{س}'],
-    ['عمودي{١٢\n+٣٤}', 'جمع.رأسي{١٢\n+٣٤}'], ['جدولعنوان{أ & ب}', 'جدول.عنوان{أ & ب}'], ['خط{أ ب}', 'قطعة.مستقيمة{أ ب}'], ['متجه{أ ب}', 'شعاع{أ ب}']];
+    ['عمودي{١٢\n+٣٤}', 'جمع.رأسي{١٢\n+٣٤}'], ['جدولعنوان{أ & ب}', 'جدول.عنوان{أ & ب}']];
   for (const [a, b] of pairs) assert.ok(sameMath(parse(a), parse(b)), a);
+  // the ambiguous names are the same mathematics as the explicit ones only when read as old sources (0.4.1)
+  for (const [a, b] of [['خط{أ ب}', 'قطعة.مستقيمة{أ ب}'], ['متجه{أ ب}', 'شعاع{أ ب}']]) {
+    assert.ok(sameMath(parse(a, { meaning: 'legacy' }), parse(b)), a); assert.ok(!sameMath(parse(a), parse(b)), a);
+  }
 });
 test('commands: ق{} and ل{} are short forms only right before {', () => {
   assert.equal(one('ق{٥}{٢}')[0].t, 'npr');

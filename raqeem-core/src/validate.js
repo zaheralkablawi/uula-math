@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: UNLICENSED
 // Checks that never change what is drawn: they only report.
 import { CODES, RaqeemError, diagnostic } from './errors.js';
-import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS, EXPLICIT, legacyRoleOf } from './commands.js';
+import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS, EXPLICIT, legacyRoleOf, verticalName } from './commands.js';
 import { walk } from './ast.js';
-import { verticalName } from './convert.js';
 
 const NAMES = [...new Set(CMDS.map(c => c[0]).filter(c => !c.startsWith('\\')))]
   .concat(['أقواس', 'رسم', 'تمييز', 'تحقق', 'قبعة', 'تكرار', 'مجموعة', 'محاذاة', 'قيمة.معيارية']);

@@ -21,6 +21,7 @@ const CODES = Object.freeze({
   // findings of validate() (warnings and notes: the source is still drawn)
   UNKNOWN_COMMAND: 'W_UNKNOWN_COMMAND', // name{…} where name is no command: drawn as plain text
   IGNORED_LINE: 'W_IGNORED_LINE',       // a line of a block body that was not understood (or is over a limit) and is not drawn
+  MATH_AS_TEXT: 'W_MATH_AS_TEXT',       // math that could not be read (نص{$…$}, a block label) and is drawn as plain text
   IGNORED_VALUE: 'W_IGNORED_VALUE',     // a value in a block that is not a number (or is out of range): dropped or replaced
   SPACED_COMMAND: 'W_SPACED_COMMAND',   // a command name, a space, then { or [: drawn as a word and brackets (كسر {١}{٢})
   LEGACY_NAME: 'I_LEGACY_NAME',     // an old name that still works; a current one exists

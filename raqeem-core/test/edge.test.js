@@ -96,7 +96,11 @@ test('roles: the written name says what the drawing means; meaning:"legacy" read
   assert.equal(role('خط{أ ب}'), 'overline'); assert.equal(role('خط{أ ب}', { meaning: 'legacy' }), 'segment');
   assert.equal(role('متجه{أ ب}'), 'vector'); assert.equal(role('متجه{أ ب}', { meaning: 'legacy' }), 'ray');
   assert.equal(role('قطعة.مستقيمة{أ ب}', { meaning: 'legacy' }), 'segment'); assert.equal(role('شعاع{أ ب}'), 'ray');
-  assert.ok(sameMath(parse('خط{أ ب}'), parse('قطعة.مستقيمة{أ ب}'))); // same drawing: sameMath ignores role
+  // same drawing, different meaning: sameMath compares role (0.4.1; it ignored it)
+  assert.ok(!sameMath(parse('خط{أ ب}'), parse('قطعة.مستقيمة{أ ب}')));
+  assert.ok(!sameMath(parse('خط{أ ب}'), parse('خط{أ ب}', { meaning: 'legacy' })));
+  assert.ok(sameMath(parse('خط{أ ب}', { meaning: 'legacy' }), parse('قطعة.مستقيمة{أ ب}')));
+  assert.equal(parse('عمودي{١٢ ; −٣}')[0][0].role, 'subtraction'); assert.equal(parse('عمودي{١ ; ٢}')[0][0].role, undefined);
   assert.equal(toEngine(parse('شعاع{أ ب}'))[0][0].role, undefined); // the renderer never sees it
 });
 test('meaning 0.3.0: in old sources خط and متجه were the segment and the ray only on two points', () => {

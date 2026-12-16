@@ -102,11 +102,18 @@ class P {
   }
   // a piece of source read on its own (a label in a block body), with no positions
   child(src){ return new P(src, this.ctx); }
-  // a label inside a block body: read as math, or kept as a word when it cannot be read
-  label(t){ try { return new P(normalizeMap(t).s, this.ctx).seq(null); } catch(e){ if (!(e instanceof ParseError)) throw e; return [{t:'txt',s:t,k:'word'}]; } }
+  // a label inside a block body: read as math, or kept as a word when it cannot be read. The word is drawn as
+  // before, and the reason is a note at the label (0.4.1: it was silent), or at the block's { when not found.
+  label(t){ try { return new P(normalizeMap(t).s, this.ctx).seq(null); } catch(e){ if (!(e instanceof ParseError)) throw e;
+    const k=this.rawAt!=null ? this.s.indexOf(String(t).trim(), this.rawAt) : -1, pos=k>=0 && k<this.rawEnd ? this.at(k) : (this.rawAt!=null ? this.at(this.rawAt-1) : null);
+    this.note(CODES.MATH_AS_TEXT, `«${String(t).trim()}» لم يُقرأ رياضيات فرُسم كلمة: ${e.message}`, pos);
+    return [{t:'txt',s:t,k:'word'}]; } }
   // the first line of a piece of source parsed as a whole (math inside نص{$…$}); null when it cannot be read
   // to maps an offset in src to one in the whole source (notes of the piece are moved with it)
-  segment(src, to){ const ctx={notes:[]}; let r=null; try { r=parse(src, ctx)[0]; } catch(e){ if (!(e instanceof ParseError)) throw e; }
+  // When it cannot be read it is drawn as text, as before, and the reading error becomes a note at its place
+  // (0.4.1: validate('نص{$كسر{١}$}') said nothing).
+  segment(src, to){ const ctx={notes:[]}; let r=null; try { r=parse(src, ctx)[0]; } catch(e){ if (!(e instanceof ParseError)) throw e;
+      ctx.notes.push({code:CODES.MATH_AS_TEXT, message:`ما بين $…$ لم يُقرأ رياضيات فرُسم نصًا: ${e.message}`, pos:e.pos ?? 0}); }
     for (const n of ctx.notes) this.ctx.notes.push({...n, pos: n.pos!=null && to ? to(n.pos) : null}); return r; }
 }
 Object.assign(P.prototype, named, commands, tokens, sets, trees, numberLine, graph);
