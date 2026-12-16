@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: UNLICENSED
+// Checks that never change what is drawn: they only report.
+import { CODES, RaqeemError, diagnostic } from './errors.js';
+import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS } from './commands.js';
+import { walk } from './ast.js';
+
+const NAMES = [...new Set(CMDS.map(c => c[0]).filter(c => !c.startsWith('\\')))]
+  .concat(['أقواس', 'رسم', 'تمييز', 'تحقق', 'قبعة', 'تكرار', 'مجموعة', 'محاذاة', 'قيمة.معيارية']);
+
+function editDistance(a, b) {
+  const d = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0]; d[0] = i;
+    for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+  }
+  return d[b.length];
+}
+const nearest = w => NAMES.map(n => [editDistance(w, n), n]).sort((a, b) => a[0] - b[0])[0];
+
+/** Visit every array of sibling nodes (a line, a group's children …). */
+function eachRow(ast, fn) {
+  const go = v => { if (Array.isArray(v)) { if (v.some(x => x && typeof x.t === 'string')) fn(v); v.forEach(go); }
+    else if (v && typeof v === 'object') Object.values(v).forEach(go); };
+  go(ast);
+}
+
+/**
+ * Findings for an AST already parsed from source.
+ * @returns {Array} diagnostics (warnings and information; errors come from parsing)
+ */
+function lint(ast, source) {
+  const out = [];
+  eachRow(ast, row => row.forEach((n, i) => {
+    const nx = row[i + 1];
+    if (!n || n.t !== 'txt' || n.plain || !nx || nx.t !== 'paren' || nx.o !== '{') return;
+    const word = n.k === 'word' && /^[\p{L}.]{2,}$/u.test(n.s) ? n.s : null;
+    const latex = n.k === 'sym' && n.s === '\\';
+    if (!word && !latex) return;
+    const name = latex ? '\\' + ((row[i + 1] && row[i + 1].s) || '') : word;
+    const near = word && nearest(word);
+    out.push(diagnostic('warning', CODES.UNKNOWN_COMMAND, `أمر غير معروف «${name}» يُرسم نصًا` + (near && near[0] <= 2 ? `؛ هل تقصد «${near[1]}»؟` : ''),
+      source, n.o0 ?? null, near && near[0] <= 2 ? { suggestion: near[1] } : {}));
+  }));
+  eachRow(ast, row => row.forEach((n, i) => { // \alpha … : a backslash and a word, no brace
+    const nx = row[i + 1];
+    if (n && n.t === 'txt' && n.k === 'sym' && n.s === '\\' && nx && nx.t === 'txt' && nx.k === 'word')
+      out.push(diagnostic('warning', CODES.UNKNOWN_COMMAND, `أمر غير معروف «\\${nx.s}» يُرسم نصًا`, source, n.o0 ?? null));
+  }));
+  walk(ast, n => {
+    if (n.cmd && LEGACY[n.cmd]) out.push(diagnostic('info', CODES.LEGACY_NAME, `«${n.cmd}» اسم قديم يعمل؛ الاسم الحالي «${LEGACY[n.cmd]}»`, source, n.o0 ?? null, { suggestion: LEGACY[n.cmd] }));
+    if (n.cmd && AMBIGUOUS[n.cmd]) out.push(diagnostic('info', CODES.AMBIGUOUS_NAME, AMBIGUOUS[n.cmd], source, n.o0 ?? null));
+    if (n.t === 'txt' && n.o0 != null && typeof source === 'string') {
+      const written = source.slice(n.o0, n.o1);
+      if (LEGACY_TOKENS[written]) out.push(diagnostic('info', CODES.LEGACY_NAME, `«${written}» صيغة قديمة تعمل؛ الحالية «${LEGACY_TOKENS[written]}»`, source, n.o0, { suggestion: LEGACY_TOKENS[written] }));
+    }
+  });
+  return out.sort((a, b) => (a.offset ?? 0) - (b.offset ?? 0));
+}
+
+/**
+ * Validate source.
+ * @param {string} source
+ * @param {(src:string)=>any} parseFn  the library's parse (passed in to keep this module free of options)
+ * @returns {{valid:boolean, diagnostics:Array}}
+ */
+function validate(source, parseFn) {
+  let ast;
+  try { ast = parseFn(source); }
+  catch (e) {
+    if (!(e instanceof RaqeemError)) throw e; // a bug, not a finding: never hidden
+    return { valid: false, diagnostics: [diagnostic('error', e.code, e.message, source, e.offset)] };
+  }
+  return { valid: true, diagnostics: lint(ast, source) };
+}
+
+export { validate, lint, editDistance };

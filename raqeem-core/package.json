@@ -6,7 +6,7 @@
   "exports": { ".": "./src/index.js", "./engine": "./src/adapters/engine.js" },
   "files": ["src", "docs", "README.md", "CHANGELOG.md"],
   "engines": { "node": ">=18" },
-  "scripts": { "test": "node --test test/" },
+  "scripts": { "test": "node --test test/*.test.js" },
   "license": "UNLICENSED",
   "private": true
 }
