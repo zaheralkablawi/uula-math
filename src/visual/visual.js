@@ -626,6 +626,8 @@
     + 'body.vis-lay .p2sec.vis-tools .grp.toolbar{grid-template-columns:repeat(11,minmax(0,1fr))}'
     + 'body.vis-lay .p2sec .grp.toolbar>*{width:100%!important;min-width:0!important;max-width:30px;flex:none}'
     + 'body.vis-lay .p2sec.vis-tools .grp.toolbar>*{max-width:36px}'
+    + 'body.vis-lay .p2sec.vis-tools .grp.toolbar{row-gap:3px}body.vis-lay .p2sec.vis-tools .grp.toolbar>*{max-width:32px;height:25px!important;min-height:0!important;padding:0!important}' // smaller tools so four whole rows show (Zaher 2026-12-16)
+    + 'body.vis-lay .p2sec.vis-tools .grp.toolbar>* svg,body.vis-lay .p2sec.vis-tools .grp.toolbar>* canvas,body.vis-lay .p2sec.vis-tools .grp.toolbar>* img{max-height:15px!important;max-width:100%}'
     + 'body.vis-lay .p2chips{flex-wrap:nowrap!important;overflow:hidden}body.vis-lay .p2chips>*{flex-shrink:1;min-width:0}';
     document.head.appendChild(st); }
   { const bar = document.createElement('div'); bar.className = 'visact'; bar.dir = 'rtl';
