@@ -3400,7 +3400,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
       const max = this.ctx.maxDepth;
       if (max == null || max === Infinity) return nodes;
       const d = depthOf(nodes);
-      if (d.depth > max) throw new LimitError(CODES.LIMIT_DEPTH, `المعادلة متداخلة أكثر من الحد (${max} مستوى)؛ قسّمها إلى أجزاء`, where(d.at));
+      if (d.depth > max) throw new LimitError(CODES.LIMIT_DEPTH, `المعادلة متداخلة أكثر من حد (${max} مستوى)؛ قسّمها إلى أجزاء`, where(d.at));
       return nodes;
     }
     // a piece of source read on its own (a label in a block body), with no positions
