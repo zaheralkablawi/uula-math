@@ -3536,7 +3536,7 @@ const TBL = (() => {
   const NUMF = 'Calibri, Carlito, "UULA Sans", sans-serif'; // bold red number (طلب زاهر 2026-12-14)
   const LET = { ar: ['أ','ب','ج','د','هـ','و'], en: ['a','b','c','d','e','f'] };
   const MAXTF = 20, blank = k => Array.from({ length: k }, () => '');
-  const def = () => ({ kind:'mcq', lay:'col', n:4, ar:true, rtl:true, num:'1', q:'', ch:blank(6), tn:1, tf:blank(MAXTF), wf:1, mark:'num', img:{}, ans:null, tfa:[] }); // a new true/false table starts with one row (طلب زاهر)
+  const def = () => ({ kind:'mcq', lay:'col', n:4, ar:true, rtl:true, num:'1', q:'', ch:blank(6), tn:1, tf:blank(MAXTF), wf:1, mark:'num', img:{} }); // a new true/false table starts with one row (طلب زاهر)
   const fix = d => { const t = Object.assign(def(), d || {}); t.ar = true; t.rtl = true; /* Arabic Math: always right to left, always أ ب ج د (طلب زاهر) */ t.ch = (t.ch || []).concat(blank(6)).slice(0, 6); t.tf = (t.tf || []).concat(blank(MAXTF)).slice(0, MAXTF); t.img = t.img && typeof t.img === 'object' ? t.img : {}; return t; };
   let T = fix(load('aeq-tbl', {})), on = false, cur = 'q', stash = '', S = null;
   const keep = () => save('aeq-tbl', T);
@@ -3575,8 +3575,6 @@ const TBL = (() => {
     const o = { fills: [], edges: new Map(), texts: [], circles: [], boxes: [], hits: [], images: [], rows: [] }, al = T.rtl ? 'right' : 'left';
     const TW = TFULL * (+T.wf > .2 && +T.wf <= 1 ? +T.wf : 1); // a narrower table (room for a picture beside it): the cells get narrower, the writing keeps its size
     const edge = (x1,y1,x2,y2) => o.edges.set([x1,y1,x2,y2].map(v => v.toFixed(2)).join(), [x1,y1,x2,y2]);
-    // the correct answer (Zaher 2026-12-15): its whole cell in the booklet blue, 25% over the row's own colour
-    const shade = f => '#' + [1,3,5].map(i => Math.round(parseInt(f.slice(i, i+2), 16)*.75 + parseInt('1F71DE'.slice(i-1, i+1), 16)*.25).toString(16).padStart(2, '0')).join('').toUpperCase();
     const cellBox = (x,y,w,h,fill) => { o.fills.push({ x, y, w, h, c: fill }); edge(x,y,x+w,y); edge(x,y+h,x+w,y+h); edge(x,y,x,y+h); edge(x+w,y,x+w,y+h); };
     const VP = k => Math.max(-12, Math.min(60, (+T.vp || 0) + (+(T.rv || {})[k] || 0))); // ＋/− beside each row: room above and below its writing (Zaher 2026-12-14), never cutting the writing
     const RH = k => +T.rh > 0 ? +T.rh + 2 * (+(T.rv || {})[k] || 0) : 0; // ↕ every row this tall (cm presets, Zaher 2026-12-14), never cutting the writing
@@ -3600,7 +3598,7 @@ const TBL = (() => {
       for (let i = 0; i < T.tn; i++){ const n0 = numOf(T.num), IND = indOf(n0 == null ? '' : (n0 + i) + '.'), inner = TW - 2*TFL - 2*TFM - IND, p = pic('t' + i, inner, !!String(T.tf[i]||'').trim());
         const b = cell(withQ(T.tf[i]), al, inner - pw(p)), h = Math.max(hgt(b, 't' + i), ph(p)), fill = i % 2 ? '#FFFFFF' : '#F1F1F1';
         const sx = T.rtl ? 2*TFL : 0, ax = T.rtl ? TFL : sw, bx = T.rtl ? 0 : sw + TFL; // the statement, أ next to it, ب at the far end
-        cellBox(sx, y, sw, h, fill); cellBox(ax, y, TFL, h, (T.tfa||[])[i] === 'a' ? shade(fill) : fill); cellBox(bx, y, TFL, h, (T.tfa||[])[i] === 'b' ? shade(fill) : fill); o.tfx = { ax, bx };
+        cellBox(sx, y, sw, h, fill); cellBox(ax, y, TFL, h, fill); cellBox(bx, y, TFL, h, fill);
         const n = numOf(T.num), th = p && String(T.tf[i]||'').trim() ? b.H : h; if (!isQ) num(n == null ? '' : (n + i) + '.', sx, sw, y, th, TFM, b);
         place(b, sx, sw, y, th, TFM + IND); putPic(p, sx, sw, y, h, TFM, String(T.tf[i]||'').trim() ? null : TFM + IND);
         o.texts.push({ t: L[0], x: ax + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' }, { t: L[1], x: bx + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' });
@@ -3614,7 +3612,7 @@ const TBL = (() => {
       for (let r = 0; r < nr; r++){
         const row = [], pics = []; for (let c = 0; c < nc; c++){ const i = r*nc + c, p = i < T.n ? pic('c' + i, cw - 2*CM - CIND, !!String(T.ch[i]||'').trim()) : null; pics.push(p); row.push(i < T.n ? cell(T.ch[i], al, cw - 2*CM - CIND - pw(p)) : null); }
         const h = Math.max(...row.map((b, c) => b ? Math.max(hgt(b, 'r' + r), ph(pics[c])) : ROWH)); o.rows.push({ key: 'r' + r, y, h }); const fill = r % 2 ? '#F1F1F1' : '#FFFFFF';
-        row.forEach((b, c) => { const x = T.rtl ? TW - (c+1)*cw : c*cw; cellBox(x, y, cw, h, b && T.ans === r*nc + c ? shade(fill) : fill); if (!b) return; const i = r*nc + c, th = pics[c] && String(T.ch[i]||'').trim() ? b.H : h; // beside a picture: the writing and its letter at the top
+        row.forEach((b, c) => { const x = T.rtl ? TW - (c+1)*cw : c*cw; cellBox(x, y, cw, h, fill); if (!b) return; const i = r*nc + c, th = pics[c] && String(T.ch[i]||'').trim() ? b.H : h; // beside a picture: the writing and its letter at the top
           o.circles.push({ cx: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + th/2 });
           o.texts.push({ t: (T.ar ? LET.ar : LET.en)[i], x: T.rtl ? x + cw - CIRR - CIRD/2 : x + CIRR + CIRD/2, cy: y + th/2, f: 'let8', anchor: 'middle' });
           place(b, x, cw, y, th, CM + CIND); putPic(pics[c], x, cw, y, h, CM, String(T.ch[i]||'').trim() ? null : CM + CIND); o.hits.push({ key: i, x, y, w: cw, h, over: b.W - 2*b.pad > cw - 2*CM - CIND - pw(pics[c]) }); });
@@ -3703,7 +3701,7 @@ const TBL = (() => {
     src.setRangeText(stash, 0, src.value.length, 'end'); snap(true); schedule(); if (window.__tblClosed) window.__tblClosed(); }
   // after inserting: a new empty table, numbered on
   function next(){ const n = numOf(T.num);
-    T.img = {}; T.ans = null; T.tfa = [];
+    T.img = {};
     if (T.kind === 'tf'){ T.tf = blank(MAXTF); if (n != null) T.num = String(n + T.tn); T.tn = 1; }
     else { T.q = ''; T.ch = blank(6); if (n != null) T.num = String(n + 1); }
     keep(); bar(); pick(keys()[0]); }
@@ -3711,21 +3709,12 @@ const TBL = (() => {
   cv.addEventListener('click', e => { if (!S) return; const r = cv.getBoundingClientRect(), k = (S.W + BW) / r.width;
     const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, h = S.hits.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
     if (h) pick(h.key); });
-  // double click: this choice (or أ / ب of this statement) is the correct answer, double click again: none (Zaher 2026-12-15)
-  cv.title = '✓ نقرتان على الخيار (أو أ / ب) = الإجابة الصحيحة بالأزرق';
-  cv.addEventListener('dblclick', e => { if (!S) return; const r = cv.getBoundingClientRect(), k = (S.W + BW) / r.width;
-    const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, h = S.hits.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
-    if (!h || h.key === 'q') return;
-    if (T.kind === 'tf'){ const X = S.tfx; if (!X) return; const w = x >= X.ax && x <= X.ax + TFL ? 'a' : x >= X.bx && x <= X.bx + TFL ? 'b' : null; if (!w) return;
-      T.tfa = (T.tfa || []).slice(); T.tfa[h.key] = T.tfa[h.key] === w ? '' : w; }
-    else T.ans = T.ans === h.key ? null : h.key;
-    e.preventDefault(); keep(); draw(); });
   box.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { if (T.kind === b.dataset.kind) return; T.kind = b.dataset.kind; if (T.kind === 'tf' && !T.tf.some(c => String(c||'').trim()) && !Object.keys(T.img||{}).some(k => k[0] === 't')) T.tn = 1; /* creating: one row */ keep(); bar(); pick(keys()[0]); }));
   box.querySelectorAll('[data-lay]').forEach(b => b.addEventListener('click', () => { const was = T.kind; T.lay = b.dataset.lay; T.kind = 'mcq'; keep(); bar(); if (was !== 'mcq') pick(keys()[0]); else draw(); })); // the layouts are the choice-table buttons
   // ＋ / − under a true/false table: add a row after the others, or take away the selected row (طلب زاهر)
   $('tblAdd').addEventListener('click', () => { if (T.kind !== 'tf' || T.tn >= MAXTF) return; T.tn++; keep(); bar(); pick(T.tn - 1); });
   $('tblDel').addEventListener('click', () => { if (T.kind !== 'tf' || T.tn <= 1) return; const i = typeof cur === 'number' && cur < T.tn ? cur : T.tn - 1;
-    T.tf.splice(i, 1); T.tf.push(''); if (T.tfa) T.tfa.splice(i, 1); const im = {}; for (const [k, v] of Object.entries(T.img)){ const m = /^t(\d+)$/.exec(k); if (!m) im[k] = v; else if (+m[1] < i) im[k] = v; else if (+m[1] > i) im['t' + (m[1] - 1)] = v; }
+    T.tf.splice(i, 1); T.tf.push(''); const im = {}; for (const [k, v] of Object.entries(T.img)){ const m = /^t(\d+)$/.exec(k); if (!m) im[k] = v; else if (+m[1] < i) im[k] = v; else if (+m[1] > i) im['t' + (m[1] - 1)] = v; }
     T.img = im; T.tn--; keep(); bar(); pick(Math.min(i, T.tn - 1)); });
   $('tblN').addEventListener('change', () => { if (T.kind === 'tf') T.tn = +$('tblN').value; else T.n = +$('tblN').value; keep(); if (!keys().includes(cur)) pick(keys()[0]); else draw(); });
   $('tblW').addEventListener('change', () => { T.wf = +$('tblW').value; keep(); draw(); });
