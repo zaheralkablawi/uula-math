@@ -847,7 +847,7 @@ CMDS.push(['ق','comb'],['ل','perm']); // short forms: ق{ن}{ر} = توافي�
 function normalize(s){
   return s.replace(/[\u200E\u200F]/g,' ').replace(/<=/g,'≤').replace(/>=/g,'≥').replace(/!=/g,'≠').replace(/\+-/g,'±')
           .replace(/\*/g,'×').replace(/-/g,'−').replace(/\.\.\./g,'…')
-          .replace(/\\\{/g,'\u0001').replace(/\\\}/g,'\u0002');
+          .replace(/\\\{/g,'\u0002').replace(/\\\}/g,'\u0001'); // \{ \} drawn mirrored like a set group (2026-12-16: \{ was drawn the LTR way)
 }
 
 class P {
@@ -1237,7 +1237,7 @@ const MATHWORD={'سس':0x73,'شش':0x74,'صص':0x75,'حح':0x72,'جا':0x65,'ج�
 const MATHLETTER={'ا':0x41,'أ':0x41,'إ':0x41,'آ':0x41,'ب':0x42,'ت':0x43,'ث':0x44,'ج':0x46,'\u0001':0x45,'ح':0x48,'خ':0x47,'د':0x49,'ذ':0x4E,'ر':0x4C,'ز':0x4D,'س':0x4F,'ش':0x50,'ص':0x51,'ض':0x52,'ط':0x53,'ظ':0x54,'ع':0x55,'غ':0x56,'ف':0x57,'ق':0x58,'ك':0x59,'ل':0x5A,'م':0x2CF,'ن':0x5D,'ه':0x60,'و':0x61,'ي':0x62,'ى':0x62,'ء':0x4A};
 // normalise one line and remember, for every character, where it came from in what was typed
 function normalizeMap(line){
-  const MULTI=[['\\{','\u0001'],['\\}','\u0002'],['<=','≤'],['>=','≥'],['!=','≠'],['+-','±'],['...','…']];
+  const MULTI=[['\\{','\u0002'],['\\}','\u0001'],['<=','≤'],['>=','≥'],['!=','≠'],['+-','±'],['...','…']];
   const ONE={'*':'×','-':'−','\u200F':' ','\u200E':' '}; // RLM (keeps the caret on the right of a lone − / = line) counts as a space
   let out='', map=[];
   for (let i=0;i<line.length;){
@@ -3229,8 +3229,28 @@ $('cutSrc').addEventListener('click', () => {
   const done=()=>{ src.focus(); src.setRangeText('', a, b, 'end'); snap(true); schedule(); flash('قُصّ النص.'); };
   navigator.clipboard.writeText(part).then(done).catch(()=>{ src.focus(); src.setSelectionRange(a,b); flash('استخدم ⌘X.', false); });
 });
+// Raqeem Markdown → code (gap 22, Zaher 2026-12-16): ```aeq blocks stay as they are; a line that is one $…$ is that equation;
+// any other line becomes نص{…} with its $…$ parts drawn as math; ** # > marks are dropped. Not Markdown → null (normal paste).
+function mdToCode(t){
+  t=String(t||'').replace(/\r/g,'');
+  if (!/\$[^$\n]+\$|```/.test(t)) return null;
+  const out=[]; let blk=false;
+  for (let ln of t.split('\n')){
+    if (/^\s*```/.test(ln)){ blk=!blk; continue; }
+    if (blk){ out.push(ln); continue; }
+    ln=ln.replace(/\$\$/g,'$').replace(/\*\*/g,'').replace(/^\s*(#{1,6}|>)\s*/,'').trim();
+    if (!ln){ if (out.length && out[out.length-1]!=='') out.push(''); continue; }
+    const m=/^\$([^$]+)\$$/.exec(ln);
+    out.push(m ? m[1].trim() : 'نص{'+ln+'}');
+  }
+  while (out.length && out[out.length-1]==='') out.pop();
+  return out.join('\n');
+}
+src.addEventListener('paste', e => { const cd=e.clipboardData; if (!cd) return; if ([...(cd.files||[])].some(f=>/^image\//.test(f.type))) return;
+  const c=mdToCode(cd.getData('text/plain')); if (c==null) return;
+  e.preventDefault(); const a=src.selectionStart, b=src.selectionEnd; src.setRangeText(c, a, b, 'end'); snap(true); schedule(); });
 $('pasteSrc').addEventListener('click', () => {
-  const ins = t => { if(!t) return; src.focus(); const a=src.selectionStart, b=src.selectionEnd; src.setRangeText(t, a, b, 'end'); snap(true); schedule(); };
+  const ins = t => { if(!t) return; { const c=mdToCode(t); if (c!=null) t=c; } src.focus(); const a=src.selectionStart, b=src.selectionEnd; src.setRangeText(t, a, b, 'end'); snap(true); schedule(); };
   if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(ins).catch(()=>{ src.focus(); flash('استخدم ⌘V.', false); });
   else { src.focus(); flash('استخدم ⌘V للصق.', false); }
 });
