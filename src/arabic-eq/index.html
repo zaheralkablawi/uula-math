@@ -3491,7 +3491,7 @@ A) ORDINARY LINES (equations, expressions, numbers, words, or a mix): start the 
      the picture shows  ٧ = ١٤/٢ = ميل هـ  →  V: ٧ = كسر{١٤}{٢} = هـ نص{ميل}
      a minus sign printed to the RIGHT of its number (as in Arabic, ٥−) is written after it: V: ٣ + ٥−
    - A TABLE, matrix, determinant, system or piecewise brace is ONE V: line too, also seen from left to right: rows from top to bottom (separated by ;), and in each row the cells from the LEFTMOST to the RIGHTMOST (separated by &), each cell's contents left to right as seen. Example: a table row showing  ٤ = ١̅٦/ | بالتالي | ١٦ = ٤² = ٤ × ٤  →  V: جدول{٤ = جذر{١٦} & نص{بالتالي} & ١٦ = ٤^{٢} = ٤ × ٤ ; …}
-B) BLOCKS (Venn diagram, vertical add/subtract/multiply, long division, factorization, function graph, grid, number line, probability tree, arrow diagram): do NOT use V:. Write the block directly in the editor syntax below, in normal reading order (cells and rows as described there: the first cell of a row is its RIGHTMOST cell).
+B) BLOCKS (Venn diagram, vertical add/subtract/multiply, long division, factorization, function graph, grid, number line, probability tree, arrow diagram, statistics charts, ordered data list): do NOT use V:. Write the block directly in the editor syntax below, in normal reading order (cells and rows as described there: the first cell of a row is its RIGHTMOST cell).
 NOTES:
 - The square root in these booklets is MIRRORED: a long slanted stroke ⁄ (or a check mark opening to the left) with a bar over the number, e.g. ١̅٦/ means جذر{١٦}. The slanted stroke is part of the root, NOT a minus or a division. Only write − where a short horizontal dash is printed.
 - Copy exactly what is printed, once: never repeat a part, never add steps, results or cancellations (شطب) that are not visibly drawn; small or low-placed fractions are still ordinary fractions كسر{…}{…}.
@@ -3528,6 +3528,17 @@ Syntax (commands; inside V: lines everything follows the left-to-right rule abov
 - limit: نها{س ← ٣}; sum Σ with limits: جمع{lower}{upper}; integral: تكامل{lower}{upper}; combinations ن ق ر: توافيق{ن}{ر} (or in parentheses, ن over ر: توافيق.أقواس{ن}{ر}); permutations: تباديل{ن}{ر}
 - ordinary Arabic words/phrases (not variables): wrap each run of words in نص{...}, e.g. نص{حجم المجسم} = نص{حجم نصف الكرة} + نص{حجم المخروط}; single letters used as variables (س ص ع م ل ...) and نق stay bare. Units after a number: ٤٢ π نص{سم}^٣
 - keep every line of the image as its own line, in the same order, including lines that start with =; stacked fractions are كسر{…}{…} even when small
+- statistics charts (blocks, one item per line; numbers in reading order, separated by ،):
+  histogram: مدرج.تكراري{⏎فئات : ١٠ ، ٢٠ ، ٣٠ ، ٤٠⏎تكرار : ٣ ، ٧ ، ٥⏎محور س : name⏎محور ص : name⏎} (add a line مضلع for a frequency polygon drawn on it, منحنى for a curve); frequency polygon alone: مضلع.تكراري{…}; cumulative curve (ogive): منحنى.متجمع{⏎فئات : …⏎تكرار : …⏎صاعد⏎} (or نازل, add وسيط when the median is marked)
+  bar chart: أعمدة{⏎أسماء : أ ، ب ، جـ⏎قيم : ٥ ، ٨ ، ٣⏎}; line graph: خط.منكسر{⏎أسماء : …⏎قيم : …⏎}; scatter plot: انتشار{⏎نقاط : (١ ، ٢) ، (٣ ، ٤)⏎} (add a line خط when a regression line is drawn); box plot: صندوق{⏎min ، Q1 ، median ، Q3 ، max⏎} (several boxes: one line name : five values each)
+  pie chart: قطاعات{⏎name : value⏎name : value⏎} (values in degrees if they add to ٣٦٠, percentages if ١٠٠); spinner: دوارة{⏎أحمر ، أزرق ، أخضر⏎مؤشر : ٢⏎} (sector names or colours); normal curve: منحنى.طبيعي{⏎ميو : ٥٠⏎سيجما : ١٠⏎تظليل : ٤٠ ، ٦٠⏎} (also تظليل : < a or > b; add نسب when 34% 13.5% 2.35% are printed)
+  optional lines in charts: شبكة (grid), أرقام (values printed on the bars/sectors), تدريج س : n / تدريج ص : n (scale step), لون : أحمر
+- ordered data with circled values: قائمة.مرتبة{⏎٣ ، ٥ ، ٧ ، ٨ ، ٩⏎١ : الحد الأدنى⏎٣ : الوسيط⏎} (position : name under the circled value; a position like ٢٫٥ = an arrow between two values)
+- hat over a letter: قبعة{ص}; a relation with a small ? above it (checking): تحقق{=} (also تحقق{≤} …); tally marks: تكرار{٧}; highlighted part: تمييز{…}; an underlined or boxed digit inside a number: ٣تسطير{٥}٢ / ٣مربع{٥}٢; an empty answer box: ▢
+- in a table: a cell merged with the cell on its right is written دمج; a split corner cell with a diagonal line: صفوف \\ أعمدة (row title \\ column title)
+- number line extras (lines inside خط.أعداد{…}): نقطة : ٣/٤ ، −٥/٤ (dots with their values), نقطة س : ١٫٥ (a dot with a letter above it), تقسيم : ٤ (small ticks between the numbers)
+- long division with arrows bringing digits down: add a line إنزال inside قسمة{…}
+- graphs of several inequalities where only the common region is shaded: add a line حل مشترك in تمثيل.بياني{…}; text written on a graph: كتابة : text (x ، y)
 - colours: ignore the overall text colour; only a part coloured differently from the rest gets لون{أحمر}{...} (أحمر أزرق أخضر أسود برتقالي بنفسجي أرجواني وردي رمادي)
 - ignore watermarks, logos and background drawings
 If the image holds no math and no text, reply exactly: NONE`;
