@@ -79,4 +79,5 @@ jobs:
       - run: pip install Pillow
       - run: python3 build_addin.py && python3 visual/build_next.py
       - name: app.html (what Pages publishes) is the build of src/, byte for byte
-        run: cmp ../build/next/app.html ../app.html || { echo 'app.html is not the build of src/: run the build and copy build/next/app.html'; exit 1; }
+        run: |
+          cmp ../build/next/app.html ../app.html || { echo 'app.html is not the build of src/ (run the build and copy build/next/app.html)'; exit 1; }
