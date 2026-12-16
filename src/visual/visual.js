@@ -119,7 +119,7 @@
     g.drawImage(pv, 0, 0, st.lastW, st.lastH);
     if (S && focused && a === b && text === src.value && (Date.now() - blinkT) % 1060 < 600){
       const c = caretAt(a);
-      if (c){ g.fillStyle = '#1f71de'; const t = 1.6 / zoom; g.fillRect(c.x - t/2, c.y - 1/zoom, t, c.h + 2/zoom); keepInView(c); }
+      if (c){ g.fillStyle = '#1f71de'; const t = 1.6 / zoom; g.fillRect(c.x - t/2, c.y - 1/zoom, t, c.h + 2/zoom); const kv = a + ':' + zoom + ':' + src.value; if (kv !== kvKey){ kvKey = kv; keepInView(c); } } // only when the caret moves or the text changes: the mouse wheel scrolls freely (Zaher 2026-12-16)
     }
     if (S && B){ const h = S.H.find(h => h.o0 === B.s && !h.ph && h.o1 > h.o0 + 3); if (h){ g.save(); g.strokeStyle = '#1f71de'; g.lineWidth = 1.4 / zoom; g.setLineDash([4 / zoom, 3 / zoom]); g.strokeRect(h.x - 2/zoom, h.y - 2/zoom, h.w + 4/zoom, h.h + 4/zoom); g.restore(); } }
     // the structure the caret is in: a light frame, so it is clear where typing goes
@@ -128,6 +128,7 @@
       if (inner){ g.save(); g.strokeStyle = 'rgba(31,113,222,.35)'; g.lineWidth = 1 / zoom; g.setLineDash([3 / zoom, 2 / zoom]); g.strokeRect(inner.x, inner.y, inner.w, inner.h); g.restore(); }
     }
   }
+  let kvKey = '';
   function keepInView(c){ const x = c.x * zoom, y = c.y * zoom;
     if (x < box.scrollLeft + 8) box.scrollLeft = x - 24; else if (x > box.scrollLeft + box.clientWidth - 8) box.scrollLeft = x - box.clientWidth + 24;
     if (y < box.scrollTop) box.scrollTop = y - 8; else if (y + c.h * zoom > box.scrollTop + box.clientHeight) box.scrollTop = y + c.h * zoom - box.clientHeight + 8; }
@@ -258,7 +259,7 @@
     return out; }
   function blockAtStart(v, s){ BLK.lastIndex = s; const m = BLK.exec(v); if (!m || m.index !== s) return null; return findBlock(v, m.index + m[0].length); }
   const bp = document.createElement('div'); bp.id = 'visBlk'; bp.dir = 'rtl'; bp.hidden = true;
-  bp.innerHTML = '<div class="vbh"><b></b><span class="vbtip">⏎ سطر جديد · ↑↓ بين الأسطر · Tab الكلمة الرمادية التالية</span><button type="button" class="vbx" title="تم ✓ (Esc)">✓</button></div><div class="vbopts" hidden></div><div class="vbrows"></div><div class="vbsets" hidden><button type="button" data-vs="+" title="＋ مجموعة (حتى ثلاث)">＋ مجموعة</button><button type="button" data-vs="-" title="− آخر مجموعة">− مجموعة</button><button type="button" data-vs="sol" title="＋ تظليل على الخط">＋ تظليل</button></div>';
+  bp.innerHTML = '<div class="vbh"><b></b><span class="vbtip">⏎ سطر جديد · ↑↓ بين الأسطر · Tab الكلمة الرمادية التالية</span><button type="button" class="vbx" title="تم ✓ (Esc)">✓</button></div><div class="vbopts" hidden></div><div class="vbrows"></div><div class="vbsets" hidden><button type="button" data-vs="+" title="＋ مجموعة (حتى ثلاث)">＋ مجموعة</button><button type="button" data-vs="-" title="− آخر مجموعة">− مجموعة</button><button type="button" data-vs="sol" title="＋ تظليل على الخط">＋ تظليل</button><button type="button" data-vs="pt" title="＋ نقطة على الخط والقيمة فوقها (٣/٤ كسر، أو س : ١٫٥ حرف فوقها)">＋ نقطة</button><button type="button" data-vs="dv" title="＋ تقسيم: علامات صغيرة بين الأعداد">＋ تقسيم</button></div>';
   const rowsEl = bp.querySelector('.vbrows'), optEl = bp.querySelector('.vbopts'); let B = null; // the open block
   // on/off lines of the drawings are check boxes, not typed lines (Zaher 2026-12-14)
   const OPTS = [[/^مخطط\.سهمي/, ['عكس الأسهم']], [/^خط\.أعداد/, ['أرقام', 'علامات']], [/^(شبكة|تمثيل\.بياني)/, ['شبكة', 'أرقام']]];
@@ -286,7 +287,7 @@
     for (const w of opts){ const lb = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'vbo'; c.value = w; c.checked = on0.has(w);
       lb.append(c, ' ' + w); optEl.append(lb); }
     venn = /^فن/.test(blk.cmd); vsBox.hidden = true; const nl = /^خط\.أعداد/.test(blk.cmd), vs = bp.querySelector('.vbsets'); vs.hidden = !venn && !nl;
-    vs.querySelectorAll('[data-vs="+"],[data-vs="-"]').forEach(x => x.hidden = !venn); vs.querySelector('[data-vs="sol"]').hidden = !nl; /* one number-line tool: ＋ حل adds a solution line */ rowsEl.innerHTML = ''; const rest2 = venn ? vennOpen(rest) : rest; rest2.forEach(l => addRow(l)); if (!rest2.length) addRow(''); if (venn) vennUI();
+    vs.querySelectorAll('[data-vs="+"],[data-vs="-"]').forEach(x => x.hidden = !venn); vs.querySelectorAll('[data-vs="sol"],[data-vs="pt"],[data-vs="dv"]').forEach(x => x.hidden = !nl); /* one number-line tool: ＋ حل adds a solution line */ rowsEl.innerHTML = ''; const rest2 = venn ? vennOpen(rest) : rest; rest2.forEach(l => addRow(l)); if (!rest2.length) addRow(''); if (venn) vennUI();
     bp.hidden = false; dirty = true;
     if (focus){ const ins = rowsEl.querySelectorAll('input.vm'); const i = ins[Math.max(0, Math.min(row || 0, ins.length - 1))]; i.focus(); pickHint(i, 0, 1) || i.setSelectionRange(i.value.length, i.value.length); } }
   let venn = false; // فن: every set written as the students write it, ش = { … }
@@ -353,6 +354,7 @@
   bp.querySelector('.vbsets').addEventListener('mousedown', e => e.preventDefault());
   bp.querySelector('.vbsets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !B) return; const sets = [...rowsEl.querySelectorAll('.vbset')];
     const names = sets.map(w => w.querySelector('.nm').value.trim());
+    if (b.dataset.vs === 'pt' || b.dataset.vs === 'dv'){ const ins = rowsEl.querySelectorAll('input.vm'); const i = addRow(b.dataset.vs === 'pt' ? 'نقطة : عدد' : 'تقسيم : ٤', ins[ins.length - 1]); writeBack(); i.focus(); if (b.dataset.vs === 'pt') pickHint(i, 0, 1); else i.setSelectionRange(i.value.length - 1, i.value.length); return; } // Raqeem gaps (2026-12-16)
     if (b.dataset.vs === 'sol'){ const ins = rowsEl.querySelectorAll('input.vm'); const i = addRow('تظليل عدد ≤ س < عدد', ins[ins.length - 1]); writeBack(); i.focus(); pickHint(i, 0, 1); return; }
     if (b.dataset.vs === '+'){ if (sets.filter(w => w.querySelector('.nm').value.trim() !== 'ش').length >= 3) return; const nm = ['س', 'ص', 'ع', 'ل', 'م'].find(x => !names.includes(x)) || '';
       const i = addRow(nm + ' : العناصر', sets[sets.length - 1] && sets[sets.length - 1].querySelector('input.vm'), true); writeBack(); vennUI(); i.focus(); pickHint(i, 0, 1); }
@@ -391,6 +393,7 @@
   rc.innerHTML = '<span class="vrcg"><b>صفوف</b><button data-rc="r+" title="＋ صف بعد هذا الصف">＋</button><button data-rc="r-" title="− حذف هذا الصف">−</button></span>'
     + '<span class="vrcg vrcc"><b>أعمدة</b><button data-rc="c+" title="＋ عمود يسار هذا العمود">＋</button><button data-rc="c-" title="− حذف هذا العمود">−</button><button data-rc="cr" title="⇄ عكس ترتيب الكتابة في هذا العمود">⇄</button></span>'
     + '<span class="vrcg vrck"><b>النوع</b><button data-mk="مصفوفة" title="مصفوفة [ ]">[ ] مصفوفة</button><button data-mk="محدد" title="محدد | |">| | محدد</button><button data-mk="ترتيب" title="أعداد مرتبة بلا أقواس">ترتيب</button></span>'
+    + '<span class="vrcg vrct"><b>خلايا</b><button data-rc="mj" title="دمج هذه الخلية مع التي يمينها (مرة ثانية = فصل)">⇥ دمج</button><button data-rc="dg" title="أول خلية مقسومة بخط مائل: صفوف \\ أعمدة (مرة ثانية = إلغاء)">◸</button></span>'
     + '<span class="vrco"><label><input type="checkbox" data-tf="h"> صف عنوان</label><label><input type="checkbox" data-tf="v"> عمود عنوان</label><label><input type="checkbox" data-tf="o"> إطار خارجي</label></span>';
   // one table tool (Zaher 2026-12-14): the table's kind is three check boxes; the command name follows them
   const tflags = cmd => ({h: /عنوان/.test(cmd), v: /قيم/.test(cmd), o: !/داخلي/.test(cmd)});
@@ -430,7 +433,7 @@
     const S0 = show ? strikeAt(src.value, src.selectionStart) : null; rc.hidden = !G0 && !S0; stb.hidden = !S0;
     rc.querySelectorAll(':scope > .vrcg:not(.vrcst)').forEach(x => x.hidden = !G0); if (!G0) rc.querySelector('.vrco').hidden = true;
     if (S0){ stb.querySelector('[data-st="up"]').classList.toggle('on', !S0.below); stb.querySelector('[data-st="dn"]').classList.toggle('on', S0.below); }
-    if (G0){ const mk = rc.querySelector('.vrck'); mk.hidden = !/^(مصفوفة|محدد|ترتيب)$/.test(G0.cmd); mk.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.mk === G0.cmd)); const isT = /^جدول/.test(G0.cmd), o = rc.querySelector('.vrco'); o.hidden = !isT;
+    if (G0){ const mk = rc.querySelector('.vrck'); mk.hidden = !/^(مصفوفة|محدد|ترتيب)$/.test(G0.cmd); mk.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.mk === G0.cmd)); const isT = /^جدول/.test(G0.cmd), o = rc.querySelector('.vrco'); o.hidden = !isT; rc.querySelector('.vrct').hidden = !isT;
       if (isT){ const f = tflags(G0.cmd); o.querySelectorAll('input').forEach(c => c.checked = f[c.dataset.tf]); } } }
   rc.addEventListener('change', e => { const c = e.target; if (!c.dataset.tf) return; const p = src.selectionStart, G0 = gridAt(src.value, p); if (!G0 || !/^جدول/.test(G0.cmd)) return;
     const f = tflags(G0.cmd); f[c.dataset.tf] = c.checked; const nm = tname(f), d = nm.length - G0.cmd.length;
@@ -447,6 +450,8 @@
     if (a === 'c+'){ rows.forEach(x => { while (x.length < nc) x.push(hint); x.splice(c + 1, 0, hint); }); ncur = c + 1; }
     if (a === 'cr'){ const rv = window.__aeqIn && window.__aeqIn.revSeq; if (!rv) return; // a column written backwards (Zaher 2026-12-15): every cell of it in the other order
       rows.forEach(x => { if (x[c] && !isHint(x[c])) x[c] = rv(x[c], false); }); }
+    if (a === 'mj'){ if (!c) return; const row = rows[r]; if (row[c] === 'دمج'){ row[c] = hint; } else { const t = row[c]; if (t && !isHint(t) && (!row[c - 1] || isHint(row[c - 1]))) row[c - 1] = t; else if (t && !isHint(t) && row[c - 1] !== 'دمج') row[c - 1] += ' ' + t; row[c] = 'دمج'; ncur = c - 1; } } // Raqeem gaps (2026-12-16): a cell «دمج» joins the one on its right
+    if (a === 'dg'){ const t = rows[0][0] || ''; rows[0][0] = /\\/.test(t) ? (t.split('\\')[0].trim() || hint) : ((t && !isHint(t) ? t : 'صفوف') + ' \\ أعمدة'); nr = 0; ncur = 0; } // the first cell split by a slant: row title \ column title
     if (a === 'c-'){ if (nc < 2) return; rows.forEach(x => { if (x.length > c) x.splice(c, 1); }); ncur = Math.min(c, nc - 2); }
     let cmd = G0.cmd; if (cmd === 'نظام' && a === 'c+') cmd = 'قواعد'; if (cmd === 'قواعد' && a === 'c-' && nc - 1 < 2) cmd = 'نظام'; // one brace tool (Zaher 2026-12-14)
     const body = '\n' + rows.map(x => x.join(' & ')).join('\n') + '\n';
@@ -468,7 +473,7 @@
       for (let n = 0; k < v.length; k++){ if (v[k] === '{') d++; else if (v[k] === '}' && --d === 0){ if (++n === 2 || v[k + 1] !== '{') break; } }
       if (p > m.index && p <= k && (!out || m.index > out.s)) out = {s: m.index, n: m[0].length - 1, below: !!m[1]}; }
     return out; }
-  window.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ins="شطب{|}{}"],[data-ins="شطب.تحت{|}{}"]'); if (!b || !on) return;
+  window.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ins="شطب{|}{}"],[data-ins="شطب.تحت{|}{}"]'); if (!b || !on || b.closest('.p2sec') && !window.__vpPass) return; /* from the options list (one tool with its options) */
     e.preventDefault(); e.stopImmediatePropagation();
     const v = src.value; let a = src.selectionStart, z = src.selectionEnd;
     if (a === z){ if (DIG.test(v[a - 1] || '') || DIG.test(v[a] || '')){ while (a > 0 && DIG.test(v[a - 1])) a--; while (z < v.length && DIG.test(v[z])) z++; } }
@@ -478,7 +483,7 @@
     src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; }, true);
   // the bar over a digit (a repeating decimal ٠٫٦ with a bar over ٦, Zaher 2026-12-15): the bar tool puts its line over what is selected,
   // or, with nothing selected, over the digit just before the cursor; else it starts an empty bar as before
-  window.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ins="خط{|}"]'); if (!b || !on) return;
+  window.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ins="خط{|}"]'); if (!b || !on || b.closest('.p2sec') && !window.__vpPass) return; /* from the options list (one tool with its options) */
     const v = src.value; let a = src.selectionStart, z = src.selectionEnd;
     if (a === z){ if (!/[0-9٠-٩]/.test(v[a - 1] || '')) return; a = a - 1; }
     else { if (/[0-9٠-٩]/.test(v.slice(a, z))){ while (a < z && /[\s,،٫.]/.test(v[a])) a++; while (z > a && /[\s,،٫.]/.test(v[z - 1])) z--; } // a selection that caught the decimal comma keeps the bar on the digits only (Zaher 2026-12-16)
@@ -563,7 +568,7 @@
   const FAM = [
     {k: 'mark', rows: [['النوع', [['bar', 'خط', '―'], ['line', 'مستقيم', '↔'], ['vl', 'سهم ←', '←'], ['vr', 'سهم →', '→'], ['arc', 'قوس', '⌒'], ['ang', 'زاوية', '^'], ['tri', 'مثلث', '△']]], ['المكان', [['up', 'فوق', '↑ فوق'], ['dn', 'تحت', '↓ تحت']]]],
       names: {'bar,up': 'خط', 'bar,dn': 'تسطير', 'line,up': 'مستقيم', 'line,dn': 'مستقيم.تحت', 'vl,up': 'متجه', 'vl,dn': 'متجه.تحت', 'vr,up': 'متجه.يمين', 'vr,dn': 'متجه.يمين.تحت',
-        'arc,up': 'قوس', 'arc,dn': 'قوس.تحت', 'ang,up': 'زاوية', 'ang,dn': 'زاوية.تحت', 'tri,up': 'مثلث', 'tri,dn': 'مثلث.تحت'}},
+        'arc,up': 'قوس', 'arc,dn': 'قوس.تحت', 'ang,up': 'زاوية', 'ang,dn': 'زاوية.تحت', 'tri,up': 'مثلث', 'tri,dn': 'مثلث.تحت'}, alias: {'قطعة.مستقيمة': 'bar,up', 'شعاع': 'vl,up'}},
     {k: 'xarr', rows: [['السهم', [['l', 'لليسار', '←'], ['r', 'لليمين', '→']]], ['الكتابة', [['up', 'فوق السهم', '↑ فوق'], ['dn', 'تحت السهم', '↓ تحت']]]],
       names: {'l,up': 'سهم', 'l,dn': 'سهم.تحت', 'r,up': 'سهم.يمين', 'r,dn': 'سهم.يمين.تحت'}},
     {k: 'brace', rows: [['الحاصرة', [['t', 'فوق', '↑ فوق'], ['b', 'تحت', '↓ تحت'], ['r', 'يمين', '→ يمين'], ['l', 'يسار', '← يسار']]]],
@@ -683,11 +688,58 @@
   // one graph tool (Zaher 2026-12-14): the other graph buttons open the same editor, so they are hidden here
   const MERGED = ['تمثيل.بياني.ربع.أول{|}', 'شبكة{|}', 'شبكة.ربع.أول{|}', 'شبكة.علاقة{|}', 'جدول.داخلي{| & & ; & & }', 'جدول.عنوان{| & & ; & & ; & & }', 'جدول.قيم{س & | & & ; ص & & & }', 'فن.ثلاثي{|}', 'خط.أعداد.حل{|}', 'شطب.تحت{|}{}', 'محدد{| & ; & }', 'ترتيب{| & & ; & & ; & & }', 'قواعد{| & ; & }', 'تسطير{|}', 'مستقيم{|}', 'متجه{|}', 'قوس{|}', 'مثلث{|}', 'زاوية{|}', 'سهم.يمين{|}', 'حاصرة.تحت{|}{}', 'حاصرة.يمين{|}{}', 'حاصرة.يسار{|}{}', 'تباديل{|}{}', 'توافيق.أقواس{|}{}'];
   // one tools list (Zaher 2026-12-14): no tool sub-tabs, all tools in one list sorted by kind (fractions, roots, powers, absolute value, geometry, …)
-  const TORDER = ['كسر{|}{}', 'جذر{|}', 'جذر[٣]{|}', 'جذر[|]{}', '^{|}', '_{|}', "'", '|‸|', 'أقواس{|}', 'مربع{|}', 'دائرة{|}', 'شطب{|}{}', '{|}↑{}', 'خط{|}',
+  const TORDER = ['كسر{|}{}', 'جذر{|}', 'جذر[٣]{|}', 'جذر[|]{}', '^{|}', '_{|}', "'", '|‸|', 'أقواس{|}', 'مربع{|}', 'دائرة{|}', 'شطب{|}{}', '{|}↑{}', 'خط{|}', 'تسطير{|}', 'قبعة{|}', 'تمييز{|}', 'تكرار{|}', 'تحقق{|}',
     'عمودي{| ; ; }', 'عمودي{| ; − ; }', 'ضرب.رأسي{| ; ; }', 'قسمة{|}{}{}{}', 'تحليل.رأسي{|}', 'تحليل.شجرة{|}',
     'نها{|}', 'مجموع{|}{}', 'تكامل{|}{}', 'توافيق{|}{}', 'تباديل{|}{}', 'توافيق.أقواس{|}{}',
     'مصفوفة{| & ; & }', 'نظام{| ; }', 'جدول{| & & ; & & }', 'سهم{|}', 'حاصرة.فوق{|}{}',
-    'فن{|}', 'مخطط.سهمي{|}', 'مخطط.سهمي.مجموعتين{|}', 'شجرة.احتمالات{|}', 'تمثيل.بياني{|}', 'خط.أعداد{|}'];
+    'فن{|}', 'مجموعة{|}', 'مخطط.سهمي{|}', 'مخطط.سهمي.مجموعتين{|}', 'شجرة.احتمالات{|}', 'تمثيل.بياني{|}', 'خط.أعداد{|}'];
+  // ---------- one tool with its options (Zaher 2026-12-16: «أضغط عليها يطلع لي الخيارات كلها»; and every tool that fits, without asking) ----------
+  // a family's head stays in the panel with a small corner mark; a click opens a list of all its kinds, each one inserts its own command
+  // [insert, name, icon of (data-ins), css transform of that icon]
+  const POP = {
+    'جذر{|}': [['جذر{|}', 'جذر تربيعي'], ['جذر[٣]{|}', 'جذر تكعيبي'], ['جذر[|]{}', 'جذر نوني']],
+    '^{|}': [['^{|}', 'أس (فوق)'], ['_{|}', 'دليل (تحت)']],
+    'مربع{|}': [['مربع{|}', 'مربع حول الناتج'], ['دائرة{|}', 'دائرة حول عدد أو حرف'], ['تمييز{|}', 'تمييز بلون خلفية']],
+    'شطب{|}{}': [['شطب{|}{}', 'شطب والناتج فوق'], ['شطب.تحت{|}{}', 'شطب والناتج تحت'], ['{|}↑{}', 'عدد صغير فوق عدد'], ['{|}↓{}', 'عدد صغير تحت عدد', '{|}↑{}', 'scaleY(-1)']],
+    'خط{|}': [['خط{|}', 'خط فوق (مكمّل، وسط)'], ['قطعة.مستقيمة{|}', 'قطعة مستقيمة', 'خط{|}'], ['مستقيم{|}', 'مستقيم'], ['شعاع{|}', 'شعاع', 'متجه{|}'], ['متجه{|}', 'متجه ←'], ['متجه.يمين{|}', 'متجه →', 'متجه{|}', 'scaleX(-1)'],
+      ['قوس{|}', 'قوس'], ['زاوية{|}', 'زاوية'], ['مثلث{|}', 'مثلث'], ['قبعة{|}', 'قبعة ^']],
+    'تسطير{|}': [['تسطير{|}', 'خط تحت'], ['مستقيم.تحت{|}', 'مستقيم تحت', 'مستقيم{|}', 'scaleY(-1)'], ['متجه.تحت{|}', 'سهم ← تحت', 'متجه{|}', 'scaleY(-1)'], ['متجه.يمين.تحت{|}', 'سهم → تحت', 'متجه{|}', 'scale(-1,-1)'],
+      ['قوس.تحت{|}', 'قوس تحت', 'قوس{|}', 'scaleY(-1)'], ['زاوية.تحت{|}', 'زاوية تحت', 'زاوية{|}', 'scaleY(-1)'], ['مثلث.تحت{|}', 'مثلث تحت', 'مثلث{|}', 'scaleY(-1)']],
+    'عمودي{| ; ; }': [['عمودي{| ; ; }', 'جمع رأسي'], ['عمودي{| ; − ; }', 'طرح رأسي'], ['ضرب.رأسي{| ; ; }', 'ضرب رأسي'], ['قسمة{|}{}{}{}', 'قسمة مطولة']],
+    'تحليل.رأسي{|}': [['تحليل.رأسي{|}', 'تحليل بالأعمدة'], ['تحليل.شجرة{|}', 'تحليل بالشجرة']],
+    'توافيق{|}{}': [['توافيق{|}{}', 'توافيق ق'], ['تباديل{|}{}', 'تباديل ل'], ['توافيق.أقواس{|}{}', 'توافيق بالأقواس']],
+    'مصفوفة{| & ; & }': [['مصفوفة{| & ; & }', 'مصفوفة [ ]'], ['محدد{| & ; & }', 'محدد | |'], ['ترتيب{| & & ; & & ; & & }', 'أعداد مرتبة بلا أقواس']],
+    'نظام{| ; }': [['نظام{| ; }', 'نظام معادلات {'], ['قواعد{| & ; & }', 'دالة متعددة القواعد']],
+    'جدول{| & & ; & & }': [['جدول{| & & ; & & }', 'جدول'], ['جدول.عنوان{| & & ; & & ; & & }', 'جدول بصف عنوان'], ['جدول.قيم{س & | & & ; ص & & & }', 'جدول قيم (عمود عنوان)'], ['جدول.داخلي{| & & ; & & }', 'جدول بلا إطار خارجي']],
+    'سهم{|}': [['سهم{|}', 'سهم ← والكتابة فوقه'], ['سهم.يمين{|}', 'سهم → والكتابة فوقه'], ['سهم.تحت{|}', 'سهم ← والكتابة تحته', 'سهم{|}', 'scaleY(-1)'], ['سهم.يمين.تحت{|}', 'سهم → والكتابة تحته', 'سهم.يمين{|}', 'scaleY(-1)']],
+    'حاصرة.فوق{|}{}': [['حاصرة.فوق{|}{}', 'حاصرة فوق'], ['حاصرة.تحت{|}{}', 'حاصرة تحت'], ['حاصرة.يمين{|}{}', 'حاصرة يمين'], ['حاصرة.يسار{|}{}', 'حاصرة يسار']],
+    'فن{|}': [['فن{|}', 'فن (مجموعتان)'], ['فن.ثلاثي{|}', 'فن (ثلاث مجموعات)']],
+    'مخطط.سهمي{|}': [['مخطط.سهمي{|}', 'مخطط سهمي (مجموعة)'], ['مخطط.سهمي.مجموعتين{|}', 'مخطط سهمي (مجموعتان)']]};
+  const POPHID = Object.entries(POP).flatMap(([h, it]) => it.map(x => x[0]).filter(x => x !== h && !POP[x]));
+  POPHID.forEach(x => { if (!MERGED.includes(x)) MERGED.push(x); });
+  for (const h of Object.keys(POP)){ const k = MERGED.indexOf(h); if (k >= 0) MERGED.splice(k, 1); }
+  { const pop = document.createElement('div'); pop.id = 'visPop'; pop.hidden = true; pop.dir = 'rtl'; document.body.appendChild(pop); let head = null;
+    const icoOf = (ins, tf) => { const b = document.querySelector('button.ico[data-ins="' + (ins || '').replace(/"/g, '\\"') + '"]'); return b ? '<span class="vpi"' + (tf ? ' style="transform:' + tf + '"' : '') + '>' + b.innerHTML + '</span>' : '<span class="vpi"></span>'; };
+    const close = () => { pop.hidden = true; if (head) head.classList.remove('vpop-on'); head = null; };
+    function open(b){ const it = POP[b.dataset.ins]; head = b; b.classList.add('vpop-on');
+      pop.innerHTML = it.map(([ins, nm, from, tf]) => '<button type="button" data-pi="' + ins.replace(/"/g, '&quot;') + '" title="' + nm + '">' + icoOf(from || ins, tf) + '<span>' + nm + '</span></button>').join('');
+      pop.classList.toggle('two', it.length > 5); pop.hidden = false;
+      const r = b.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+      let x = r.right - w; if (x < 4) x = 4; if (x + w > innerWidth - 4) x = innerWidth - 4 - w; let y = r.bottom + 3; if (y + h > innerHeight - 4) y = Math.max(4, r.top - 3 - h);
+      pop.style.left = x + 'px'; pop.style.top = y + 'px'; }
+    let pass = false; window.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.p2sec button.ico[data-ins]');
+      if (pass || !b || !POP[b.dataset.ins] || !document.body.classList.contains('vis-lay') || b.closest('.vis-editing')) return;
+      e.stopImmediatePropagation(); e.preventDefault(); if (head === b) close(); else open(b); }, true);
+    pop.addEventListener('mousedown', e => e.preventDefault());
+    pop.addEventListener('click', e => { const b = e.target.closest('button[data-pi]'); if (!b) return; const ins = b.dataset.pi, h = head; close();
+      const own = h && ins === h.dataset.ins ? h : [...document.querySelectorAll('.p2sec button.ico[data-ins]')].find(x => x.dataset.ins === ins);
+      if (own){ pass = window.__vpPass = true; try { own.click(); } finally { pass = window.__vpPass = false; } return; } // the tool's own click (the smart strike / overline stay)
+      const I = window.__aeqIn; if (I && I.insert) I.insert(ins); });
+    document.addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target) && !(head && head.contains(e.target))) close(); }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) close(); });
+    window.addEventListener('resize', close);
+    const mark = () => document.querySelectorAll('.p2sec button.ico[data-ins]').forEach(b => { const f = !!POP[b.dataset.ins]; b.classList.toggle('vfam', f); if (f){ const t = POP[b.dataset.ins].map(x => x[1]).join('، '); if (!b.dataset.vft){ b.dataset.vft = 1; b.title = (b.title ? b.title + ' · ' : '') + '▾ ' + t; } } });
+    let mq = 0; mark(); new MutationObserver(() => { if (!mq) mq = requestAnimationFrame(() => { mq = 0; mark(); }); }).observe(document.querySelector('.pal2') || document.body, {childList: true, subtree: true}); }
   { const q = v => '[data-ins="' + v.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"]', st = document.createElement('style');
     st.textContent = 'body.vis-lay :is(' + MERGED.map(q).join(',') + '){display:none!important}\n'
       + 'body.vis-lay .p2sec [data-ins]{order:99}\n' + TORDER.map((v, k) => 'body.vis-lay .p2sec ' + q(v) + '{order:' + (k + 1) + '}').join('\n') + '\n'

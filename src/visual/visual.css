@@ -341,3 +341,16 @@ body.vis-lay .p2sec.vis-editing .p2items button{cursor:grab;touch-action:none}
 body.vis-lay .p2items button.vis-drag{position:relative;z-index:20;opacity:.85;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:grabbing;transition:none}
 body.vis-lay .p2items button.vis-dr{box-shadow:inset -3px 0 0 #1f71de}
 body.vis-lay .p2items button.vis-dl{box-shadow:inset 3px 0 0 #1f71de}
+
+/* one tool with its options (Zaher 2026-12-16): a corner mark on the family's head, a list of its kinds on click */
+body.vis-lay .p2sec button.ico.vfam{position:relative}
+body.vis-lay .p2sec button.ico.vfam::after{content:'';position:absolute;left:2px;bottom:2px;border:3px solid transparent;border-left-color:currentColor;border-bottom-color:currentColor;opacity:.55;pointer-events:none}
+body.vis-lay .p2sec button.ico.vpop-on{outline:2px solid #1f71de;outline-offset:-1px}
+#visPop{position:fixed;z-index:9999;display:grid;grid-template-columns:auto;gap:2px;padding:4px;background:#fff;border:1px solid #cfd6e0;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);font:12px system-ui,sans-serif;max-width:340px}
+#visPop.two{grid-template-columns:auto auto}
+#visPop[hidden]{display:none}
+#visPop button{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px 0 10px;border:0;border-radius:6px;background:none;color:#222;font:12px system-ui,sans-serif;cursor:pointer;text-align:start;white-space:nowrap}
+#visPop button:hover{background:#eaf2fd;color:#1f71de}
+#visPop .vpi{display:inline-flex;width:22px;height:18px;flex:0 0 22px;align-items:center;justify-content:center}
+#visPop .vpi svg{width:22px;height:18px}
+#visRC .vrct button{white-space:nowrap;width:auto!important;min-width:24px;padding:0 5px!important}
