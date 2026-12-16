@@ -4,6 +4,7 @@ import { compileFn } from './blocks/functions.js';
 import { G6RE, g6Parse } from './blocks/geometry.js';
 import { colorOf, safeColor } from './colors.js';
 import { CMDS, commandAt } from './commands.js';
+import { CODES, ParseError } from './errors.js';
 import { joinRows, normalizeMap, wrapOpener } from './source.js';
 import { ALEFS, BIN, BRK, CIRCBLUE, FUNC_WORDS, HINTDOT, HINTW, MATH_LETTERS, NAMEDSYM, PLAINWORD, PLOTCOL, REL, SET_NAMES, SET_WORDS, decimalDigits, isDigit, isLetter, niceStep, toAr, toLatinDigits } from './symbols.js';
 
@@ -31,31 +32,31 @@ function shiftPositions(nodes, to) {
 class P {
   constructor(s){ this.s=s; this.i=0; }
   peek(k=0){ return this.s[this.i+k]; }
-  err(m, pos){ const e=new Error(m); e.pos = pos!=null ? pos : this.at(this.i); throw e; }
+  err(code, m, pos){ throw new ParseError(code, m, pos!=null ? pos : this.at(this.i)); } // every reading problem has its own code (errors.js)
   at(k){ return this.map ? this.map[Math.min(k,this.map.length-1)]+this.off : null; }
   group(){ // expects '{'
-    if (this.peek()!=='{') this.err('توقعت { بعد الأمر');
-    this.i++; const gi=this.i; const r=this.seq('}'); r.pos=this.at(gi); if (this.peek()!=='}') this.err('قوس { مفتوح ولم يُغلق', this.at(gi-1)); this.i++; return r;
+    if (this.peek()!=='{') this.err(CODES.EXPECTED_GROUP, 'توقعت { بعد الأمر');
+    this.i++; const gi=this.i; const r=this.seq('}'); r.pos=this.at(gi); if (this.peek()!=='}') this.err(CODES.UNCLOSED_BRACE, 'قوس { مفتوح ولم يُغلق', this.at(gi-1)); this.i++; return r;
   }
   raw(){ // text inside {...} kept as typed
-    if (this.peek()!=='{') this.err('توقعت { بعد الأمر');
+    if (this.peek()!=='{') this.err(CODES.EXPECTED_GROUP, 'توقعت { بعد الأمر');
     let dep=0, j=this.i;
     for (; j<this.s.length; j++){ const ch=this.s[j]; if(ch==='{') dep++; else if(ch==='}'){ dep--; if(dep===0) break; } }
-    if (j>=this.s.length) this.err('قوس } غير مغلق');
+    if (j>=this.s.length) this.err(CODES.UNCLOSED_BRACE, 'قوس } غير مغلق');
     const r=this.s.slice(this.i+1,j); this.i=j+1; return r;
   }
   arg(){ // group or single atom
     while (this.peek()===' ') this.i++;
     if (this.peek()==='{') return this.group();
-    if (this.peek()==='−' && /[0-9٠-٩\p{L}(]/u.test(this.s[this.i+1]||'')){ const m=this.atom(), a=this.atom(); if(!a) this.err('ينقصه ما بعد ^ أو _'); return [m,a]; } // س^−١ : the sign and its number go up together
-    const a=this.atom(); if(!a) this.err('ينقصه ما بعد ^ أو _'); return [a];
+    if (this.peek()==='−' && /[0-9٠-٩\p{L}(]/u.test(this.s[this.i+1]||'')){ const m=this.atom(), a=this.atom(); if(!a) this.err(CODES.MISSING_SCRIPT, 'ينقصه ما بعد ^ أو _'); return [m,a]; } // س^−١ : the sign and its number go up together
+    const a=this.atom(); if(!a) this.err(CODES.MISSING_SCRIPT, 'ينقصه ما بعد ^ أو _'); return [a];
   }
   seq(end){
     const out=[];
     while (this.i<this.s.length){
       const c=this.peek();
       if (end && c===end) break;
-      if (c==='}' && end!=='}') this.err('قوس } زائد');
+      if (c==='}' && end!=='}') this.err(CODES.UNEXPECTED_BRACE, 'قوس } زائد');
       if (c===')' && end===')') break;
       if (c===']' && end===']') break;
       if (c==='|' && end==='|') break;
@@ -76,7 +77,7 @@ class P {
           if (num && (term(num)||num.t==='scr') && term(out[out.length-1])){ const nn=[num]; while (term(out[out.length-1])) nn.unshift(out.pop()); num={t:'paren',o:'(',cl:')',c:nn}; } }
         while (this.peek()===' ') this.i++;
         let den = this.peek()==='{' ? {t:'row',c:this.group()} : this.atom();
-        if(!num||!den) this.err('الكسر المختصر يحتاج بسطًا ومقامًا مثل ٣/٤');
+        if(!num||!den) this.err(CODES.QUICK_FRACTION, 'الكسر المختصر يحتاج بسطًا ومقامًا مثل ٣/٤');
         const un = n => (n.t==='paren' && n.o==='(') ? n.c : [n];
         out.push({t:'frac',n:un(num),d:un(den)}); continue;
       }
@@ -90,7 +91,7 @@ class P {
     while (this.peek()==='{' && nums.length<4){ const v=parseFloat(toLatinDigits(this.raw()).replace(/[−–]/g,'-').replace(/[٫،,]/g,'.')); nums.push(v); }
     const D0=F.pos?0:-5, D1=F.pos?10:5; let [x0=D0,x1=D1,y0,y1]=nums; if (!(x1>x0)){ x0=D0; x1=D1; } if (y0==null||isNaN(y0)) y0=x0; if (y1==null||isNaN(y1)||!(y1>y0)) y1=y0===x0?x1:y0+(x1-x0);
     const fns=[]; body.split(/[;؛]/).map(x=>x.trim()).filter(Boolean).forEach((part,k)=>{ const [e,c]=part.split('&'); const ex=(e||'').replace(/^\s*(ص|y)\s*=\s*/i,'').trim();
-      if (!ex || HINTW.has(ex)) return; let f; try { f=compileFn(e); } catch(er){ this.err('لم أفهم الدالة: '+e.trim(), this.at(i0)); }
+      if (!ex || HINTW.has(ex)) return; let f; try { f=compileFn(e); } catch(er){ this.err(CODES.GRAPH_EXPRESSION, 'لم أفهم الدالة: '+e.trim(), this.at(i0)); }
       fns.push({f, color: (c&&colorOf(c)) || PLOTCOL[k%PLOTCOL.length], expr:String(e).trim()}); });
     return {t:'plot', fns, x0, x1, y0, y1, grid:F.grid, nums:F.nums, nolab:F.nolab, xl:F.xl, yl:F.yl}; }
   graph(q1){ // تمثيل.بياني{ الدالة ⏎ شبكة ⏎ عدد ≤ س ≤ عدد ⏎ عدد ≤ ص ≤ عدد ⏎ أرقام }: delete a line to drop it (the older one-line form with & still works)
@@ -138,33 +139,33 @@ class P {
       const gq=/^([^<>≤≥⩽⩾]+?)\s*([<>≤≥⩽⩾])\s*([^<>≤≥⩽⩾]+)$/.exec(e.replace(/&[^&]*$/, m=>{ col=colorOf(m.slice(1))||col; return ''; }));
       if (gq && !/^\s*(ص|y|س|x)\s*$/i.test(gq[1])){
         const big=/[>≥⩾]/.test(gq[2]), strict=/[<>]/.test(gq[2]);
-        let g0, g1, g2; try { const sub=v=>('('+gq[1]+')-('+gq[3]+')').replace(/ص|(?<![a-z])y(?![a-z])/gi,'('+v+')'); g0=compileFn(sub(0)); g1=compileFn(sub(1)); g2=compileFn(sub(2)); } catch(er){ this.err('لم أفهم المتباينة: '+e.trim(), this.at(i0)); }
+        let g0, g1, g2; try { const sub=v=>('('+gq[1]+')-('+gq[3]+')').replace(/ص|(?<![a-z])y(?![a-z])/gi,'('+v+')'); g0=compileFn(sub(0)); g1=compileFn(sub(1)); g2=compileFn(sub(2)); } catch(er){ this.err(CODES.GRAPH_EXPRESSION, 'لم أفهم المتباينة: '+e.trim(), this.at(i0)); }
         const A=x=>g1(x)-g0(x), xs=[-3,-1,0.5,2,4];
-        if (xs.some(x=>Math.abs(g2(x)-2*g1(x)+g0(x))>1e-6*(1+Math.abs(g0(x))))) this.err('المتباينة يجب أن تكون خطية في ص: '+e.trim(), this.at(i0));
+        if (xs.some(x=>Math.abs(g2(x)-2*g1(x)+g0(x))>1e-6*(1+Math.abs(g0(x))))) this.err(CODES.GRAPH_EXPRESSION, 'المتباينة يجب أن تكون خطية في ص: '+e.trim(), this.at(i0));
         if (xs.every(x=>Math.abs(A(x))<1e-12)){ // no ص: a vertical edge س = عدد
-          const c=g0(1)-g0(0); if (Math.abs(c)<1e-12) this.err('لم أفهم المتباينة: '+e.trim(), this.at(i0));
+          const c=g0(1)-g0(0); if (Math.abs(c)<1e-12) this.err(CODES.GRAPH_EXPRESSION, 'لم أفهم المتباينة: '+e.trim(), this.at(i0));
           const xs0=-g0(0)/c; fns.push({f:()=>xs0, color: col || PLOTCOL[k%PLOTCOL.length], ineq:{up: big===(c>0), strict, vert:true}, expr:String(e).trim()}); return; }
         const a0=A(xs.find(x=>Math.abs(A(x))>1e-12));
         fns.push({f:x=>-g0(x)/A(x), color: col || PLOTCOL[k%PLOTCOL.length], ineq:{up: big===(a0>0), strict, vert:false}, expr:String(e).trim()}); return; }
       const iq=/^\s*(ص|y|س|x)\s*([<>≤≥⩽⩾])\s*(.+)$/i.exec(e); // inequality: shade above / below (or right / left), dashed edge for < >
       if (iq){ let rhs=iq[3]; const ai=rhs.lastIndexOf('&'); if (ai>=0){ col=colorOf(rhs.slice(ai+1))||col; rhs=rhs.slice(0,ai); } if (HINTW.has(rhs.trim())) return;
-        const big=/[>≥⩾]/.test(iq[2]), strict=/[<>]/.test(iq[2]); let f; try { f=compileFn('ص = '+rhs); } catch(er){ this.err('لم أفهم المتباينة: '+e.trim(), this.at(i0)); }
+        const big=/[>≥⩾]/.test(iq[2]), strict=/[<>]/.test(iq[2]); let f; try { f=compileFn('ص = '+rhs); } catch(er){ this.err(CODES.GRAPH_EXPRESSION, 'لم أفهم المتباينة: '+e.trim(), this.at(i0)); }
         fns.push({f, color: col || PLOTCOL[k%PLOTCOL.length], ineq:{up:big, strict, vert:/^(س|x)$/i.test(iq[1])}, expr:String(e).trim()}); return; }
       let style=null; { const pp=e.split('&'); if (pp.length>1){ e=pp[0]; for (const tk of pp.slice(1).map(x=>x.trim())){ if (/^متقطع/.test(tk)) style='dash'; else if (/^منقط/.test(tk)) style='dot'; else if (/^متصل/.test(tk)) style=null; else col=colorOf(tk)||col; } } }
       // an equation in any form (س + ص = ٦ ، ٢س − ص = ٤ ، س = ٣ ، س^٢ + ص^٢ = ٢٥): solved for ص (linear or quadratic in ص), or a vertical line
       const eq=/^([^=]+)=([^=]+)$/.exec(e);
       if (eq && /[سصxy]/i.test(e) && !/^\s*(ص|y|د\s*\(\s*(س|x)\s*\)|f\s*\(\s*x\s*\))\s*$/i.test(eq[1]) && !HINTW.has(eq[2].trim())){
-        const bad=()=>this.err('لم أفهم المعادلة: '+e.trim(), this.at(i0)); let G=[];
+        const bad=()=>this.err(CODES.GRAPH_EXPRESSION, 'لم أفهم المعادلة: '+e.trim(), this.at(i0)); let G=[];
         try { const sub=v=>('('+eq[1]+')-('+eq[2]+')').replace(/ص|(?<![a-z])y(?![a-z])/gi,'('+v+')'); G=[0,1,2,3].map(v=>compileFn(sub(v))); } catch(er){ bad(); }
         const xs=[-3,-1,0.5,2,4], co=x=>{ const [a,b,c,d]=G.map(g=>g(x)); return {c:a, b:(-3*a+4*b-c)/2, a:(a-2*b+c)/2, d3:d-3*c+3*b-a}; }; // g(ص) = aص² + bص + c
-        if (xs.some(x=>{ const q=co(x); return Math.abs(q.d3)>1e-6*(1+Math.abs(q.c)); })) this.err('المعادلة يجب أن تكون من الدرجة الأولى أو الثانية في ص: '+e.trim(), this.at(i0));
+        if (xs.some(x=>{ const q=co(x); return Math.abs(q.d3)>1e-6*(1+Math.abs(q.c)); })) this.err(CODES.GRAPH_EXPRESSION, 'المعادلة يجب أن تكون من الدرجة الأولى أو الثانية في ص: '+e.trim(), this.at(i0));
         const quad=xs.some(x=>Math.abs(co(x).a)>1e-12), lin=xs.some(x=>Math.abs(co(x).b)>1e-12), color=col || PLOTCOL[k%PLOTCOL.length];
         if (quad){ for (const sg of [1,-1]) fns.push({f:x=>{ const q=co(x), D=q.b*q.b-4*q.a*q.c; return D<0?NaN:(-q.b+sg*Math.sqrt(D))/(2*q.a); }, style, color, expr:String(e).trim()}); return; }
         if (lin){ fns.push({f:x=>{ const q=co(x); return -q.c/q.b; }, style, color, expr:String(e).trim()}); return; }
         const c1=G[0](1)-G[0](0); if (Math.abs(c1)<1e-12) bad(); // no ص: س = عدد
         fns.push({f:()=>NaN, vline:-G[0](0)/c1, style, color, expr:String(e).trim()}); return; }
       const ex=e.replace(/^\s*(ص|y)\s*=\s*/i,'').trim();
-      if (!ex || HINTW.has(ex)) return; let f; try { f=compileFn(e); } catch(er){ this.err('لم أفهم الدالة: '+e.trim(), this.at(i0)); }
+      if (!ex || HINTW.has(ex)) return; let f; try { f=compileFn(e); } catch(er){ this.err(CODES.GRAPH_EXPRESSION, 'لم أفهم الدالة: '+e.trim(), this.at(i0)); }
       fns.push({f, style, color: col || PLOTCOL[k%PLOTCOL.length], expr:String(e).trim()}); });
     return {t:'plot', fns, x0, x1, y0, y1, grid:F.grid, nums:F.nums, nolab:F.nolab, xl:F.xl, yl:F.yl, pts:F.pts||[], asy:F.asy||[], tk:F.tk||null, common:F.common||null, txts:F.txts||[]}; }
   atom(end){ const i0=this.i; const r=this.atom0(end);
@@ -190,7 +191,7 @@ class P {
       if (sets.length>=2){ const [A,B]=sets, rel=[]; for (const [a,b] of pairs){ const i=A.add(a), j=B.add(b); if (i>=0 && j>=0) rel.push([i,j]); }
         return {t:'arrows2', A:{els:A.els, name:nameLab(A.name)}, B:{els:B.els, name:nameLab(B.name)}, rel, rect:isRect, rev}; }
       const rel=[]; for (const [a,b] of pairs){ const i=one.add(a), j=one.add(b); if (i>=0 && j>=0) rel.push(rev?[j,i]:[i,j]); }
-      if (!one.els.length) this.err('اكتب النقاط: النقاط : ١، ٢، ٣');
+      if (!one.els.length) this.err(CODES.BLOCK_CONTENT, 'اكتب النقاط: النقاط : ١، ٢، ٣');
       return {t:'arrows', pts:one.els, rel}; }
     if (s.startsWith('فن{', this.i) || s.startsWith('فن.ثلاثي{', this.i)){ this.i+=s.startsWith('فن{', this.i)?2:8; const body=this.raw(); // Venn: one line per region  أ : ١، ٢ / أ ∩ ب : ٣ / ش : ٧
       const lab=t=>{ t=t.trim(); try { return new P(normalizeMap(t).s).seq(null); } catch(e){ return [{t:'txt',s:t,k:'word'}]; } };
@@ -221,12 +222,12 @@ class P {
           const a=rc['0']>0, b=rc['1']>0, ab=rc['01']>0; var lay = a && b && !ab ? 'apart' : (ab && !a && b ? 'sub0' : (ab && a && !b ? 'sub1' : '')); } }
       if (sets.length===2){ if (forceLay==='apart') lay='apart'; else if (subPair){ const i=sets.indexOf(subPair[0]); if (i>=0 && sets.indexOf(subPair[1])===1-i) lay='sub'+i; } }
       if (sets.length===2 && subPair && (lay==='sub0' || lay==='sub1')){ const ii=lay[3]; if (reg[ii] && reg[ii].length){ reg['01']=(reg['01']||[]).concat(reg[ii]); delete reg[ii]; } } // inside: the inner set's elements sit inside both circles
-      if (sets.length<1) this.err('اكتب مجموعة واحدة على الأقل: أ : …'); // one set = one circle (Zaher 2026-12-14)
+      if (sets.length<1) this.err(CODES.BLOCK_CONTENT, 'اكتب مجموعة واحدة على الأقل: أ : …'); // one set = one circle (Zaher 2026-12-14)
       // shading: ∩ ∪ − (difference), ′ or ' (complement), brackets; each region is a key of set indices ('01'…) or 'out'
       const N=sets.length, ALL=['out']; for (let m=1;m<(1<<N);m++){ let k=''; for (let i=0;i<N;i++) if (m&(1<<i)) k+=i; ALL.push(k); }
       const shade=[]; shadeSrc.forEach((txt,si)=>{ const ai=txt.lastIndexOf('&'), ex=(ai<0?txt:txt.slice(0,ai)), col=ai<0?null:colorOf(txt.slice(ai+1));
         const tk=[]; const re=/\s*([()∩∪\-−\\'′]|[^\s()∩∪\-−\\'′]+)/gy; let mm; while ((mm=re.exec(ex))) tk.push(mm[1]); let q=0;
-        const atom=()=>{ const t=tk[q++]; let S; if (t==='('){ S=E(); if (tk[q]===')') q++; } else if (t==='ش'||t==='الشاملة') S=new Set(ALL); else { const i=sets.indexOf((t||'').replace(/\s+/g,'')); if (i<0) this.err('لم أعرف المجموعة: '+(t||'')); S=new Set(ALL.filter(k=>k.includes(String(i)))); }
+        const atom=()=>{ const t=tk[q++]; let S; if (t==='('){ S=E(); if (tk[q]===')') q++; } else if (t==='ش'||t==='الشاملة') S=new Set(ALL); else { const i=sets.indexOf((t||'').replace(/\s+/g,'')); if (i<0) this.err(CODES.UNKNOWN_SET, 'لم أعرف المجموعة: '+(t||'')); S=new Set(ALL.filter(k=>k.includes(String(i)))); }
           while (tk[q]==="'"||tk[q]==='′'){ q++; S=new Set(ALL.filter(k=>!S.has(k))); } return S; };
         const T=()=>{ let S=atom(); while (tk[q]==='∩'){ q++; const B=atom(); S=new Set([...S].filter(k=>B.has(k))); } return S; };
         const E=()=>{ let S=T(); while (tk[q]==='∪'||tk[q]==='-'||tk[q]==='−'||tk[q]==='\\'){ const o=tk[q++], B=T(); S=o==='∪' ? new Set([...S,...B]) : new Set([...S].filter(k=>!B.has(k))); } return S; };
@@ -243,7 +244,7 @@ class P {
         if (!L && !kids.length) return null; const ci=L.search(/[:：]/), ev=ci<0?L:L.slice(0,ci), pr=ci<0?'':L.slice(ci+1);
         return {l:lab(ev)||[{t:'txt',s:' ',k:'word'}], p:lab(pr), kids}; };
       const root={l:null, p:null, kids:[]}; for(;;){ ws(); if (k>=body.length) break; if (SEP.test(body[k])||body[k]===')'){ k++; continue; } const c=node(); if (c) root.kids.push(c); else k++; }
-      if (!root.kids.length) this.err('اكتب الفروع: الحدث : الاحتمال');
+      if (!root.kids.length) this.err(CODES.BLOCK_CONTENT, 'اكتب الفروع: الحدث : الاحتمال');
       return {t:'ptree', root}; }
     if (s.startsWith('تحليل.شجرة{', this.i)){ this.i+=10; const body=this.raw(); let k=0; // factor tree: root, then each branch as  عدد (عدد * عدد); the first branch is drawn on the right
       const SEP=/[*×∗·;؛]/, lab=t=>{ t=t.trim(); try { return new P(normalizeMap(t).s).seq(null); } catch(e){ return [{t:'txt',s:t,k:'word'}]; } };
@@ -251,7 +252,7 @@ class P {
       const node=()=>{ ws(); let a=k; while (k<body.length && !/[()]/.test(body[k]) && !SEP.test(body[k])) k++; const L=body.slice(a,k).trim(); ws(); const kids=[];
         if (body[k]==='('){ k++; for(;;){ ws(); if (k>=body.length) break; if (body[k]===')'){ k++; break; } if (SEP.test(body[k])){ k++; continue; } const c=node(); if (c) kids.push(c); else k++; } }
         return L||kids.length ? {l:lab(L||' '), kids} : null; };
-      const root=node(); if (!root) this.err('اكتب العدد أولًا'); for(;;){ ws(); if (k>=body.length) break; if (SEP.test(body[k])||body[k]===')'){ k++; continue; } const c=node(); if (c) root.kids.push(c); else k++; }
+      const root=node(); if (!root) this.err(CODES.BLOCK_CONTENT, 'اكتب العدد أولًا'); for(;;){ ws(); if (k>=body.length) break; if (SEP.test(body[k])||body[k]===')'){ k++; continue; } const c=node(); if (c) root.kids.push(c); else k++; }
       return {t:'ftree', root}; }
     if (s.startsWith('تحليل.رأسي{', this.i) || s.startsWith('تحليل.راسي{', this.i)){ this.i+=10; const body=this.raw(); // prime factorization: one row per line, number | factor
       const rows=body.split(/[;؛]/).map(r=>r.trim()).filter(Boolean).map(r=>{ const k=r.search(/[|│]/); const [a,b]=k<0?[r,'']:[r.slice(0,k),r.slice(k+1)];
@@ -274,14 +275,14 @@ class P {
     if (s.startsWith('تمييز{', this.i)){ this.i+=5; const i0=this.i, r=this.raw(); if (this.peek()==='{') return {t:'hilite', col:colorOf(r.trim())||'#FFF200', c:this.group()}; this.i=i0; return {t:'hilite', col:'#FFF200', c:this.group()}; } // a highlighter behind a part: تمييز{٫} yellow, تمييز{أخضر}{…} (gap 41)
     if (s.startsWith('مجموعة{', this.i)){ const m=/^مجموعة\{\s*([\u0621-\u064A\u066E\u06BA])\s*\}/.exec(s.slice(this.i, this.i+14)); // مجموعة{س}: the tailed (set) letter, Raqeem standard 2026-12-16; old سس صص … still work
       if (m){ this.i+=m[0].length; return {t:'txt', s:m[1], k:'set'}; } }
-    { const m=G6RE.exec(s.slice(this.i, this.i+14)); if (m && !/[ء-ي.]/.test(s[this.i-1]||'')){ this.i+=m[0].length; return g6Parse(m[1], this.raw(), w=>this.err(w)); } } // gaps 11, 12, 18
+    { const m=G6RE.exec(s.slice(this.i, this.i+14)); if (m && !/[ء-ي.]/.test(s[this.i-1]||'')){ this.i+=m[0].length; return g6Parse(m[1], this.raw(), w=>this.err(CODES.BLOCK_CONTENT, w)); } } // gaps 11, 12, 18
     { const m=CHRE.exec(s.slice(this.i, this.i+16)); if (m && !/[ء-ي.]/.test(s[this.i-1]||'')){ this.i+=m[0].length; return chartParse(m[1], this.raw()); } } // statistics charts (gap group 6)
     for (const [k,t] of CMDS){
       if (s.startsWith(k,this.i)){
         const nx=s[this.i+k.length];
         if (nx==='{'||nx==='['){
           this.i+=k.length;
-          if (t==='root'){ let idx=null; if(this.peek()==='['){ this.i++; idx=this.seq(']'); if(this.peek()!==']') this.err('قوس [ مفتوح ولم يُغلق'); this.i++; } return {t:'root',idx,c:this.group()}; }
+          if (t==='root'){ let idx=null; if(this.peek()==='['){ this.i++; idx=this.seq(']'); if(this.peek()!==']') this.err(CODES.UNCLOSED_BRACKET, 'قوس [ مفتوح ولم يُغلق'); this.i++; } return {t:'root',idx,c:this.group()}; }
           if (t==='frac'){ const n=this.group(); while(this.peek()===' ') this.i++; const d=this.group(); return {t:'frac',n,d}; }
           if (t==='abs') return {t:'paren',o:'|',cl:'|',c:this.group()};
           if (t==='bar') return {t:'bar',c:this.group()};
@@ -372,7 +373,7 @@ class P {
     if (c===' '||c==='\t'){ let k=0; while(this.peek()===' '||this.peek()==='\t'){ k++; this.i++; } return {t:'space', k}; } // k spaces typed: each extra one widens the gap
     if (c==='('){ this.i++; const r=this.seq(')'); if(this.peek()===')'){ this.i++; return {t:'paren',o:'(',cl:')',c:r}; } return {t:'row',c:[{t:'txt',s:'(',k:'sym'},...r]}; }
     if (c==='['){ this.i++; const r=this.seq(']'); if(this.peek()===']'){ this.i++; return {t:'paren',o:'[',cl:']',c:r}; } return {t:'row',c:[{t:'txt',s:'[',k:'sym'},...r]}; }
-    if (c==='{'){ const bi=this.i; this.i++; const r=this.seq('}'); if(this.peek()!=='}') this.err('قوس { مفتوح ولم يُغلق', this.at(bi)); this.i++;
+    if (c==='{'){ const bi=this.i; this.i++; const r=this.seq('}'); if(this.peek()!=='}') this.err(CODES.UNCLOSED_BRACE, 'قوس { مفتوح ولم يُغلق', this.at(bi)); this.i++;
       if (this.peek()==='↑' && this.s[this.i+1]==='{'){ this.i++; return {t:'strike',noline:true,c:r,r:this.group()}; } // {٤}↑{٢}: small number above
       if (this.peek()==='↓' && this.s[this.i+1]==='{'){ this.i++; return {t:'strike',noline:true,below:true,c:r,r:this.group()}; } // {٤}↓{٢}: small number under (Zaher 2026-12-14)
       return {t:'paren',o:'{',cl:'}',c:r}; }
