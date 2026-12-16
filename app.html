@@ -841,6 +841,7 @@ const CMD_RENAME = [["شبكةموجبةخالية", "شبكة.موجبة.خال
 const renameCmds = s => typeof s==='string' ? CMD_RENAME.reduce((t,[a,b])=>t.split(a).join(b), s) : s;
 const CMDS = [['بخط','lfont'],['مسافة','space'],['حاصرة.فوق','brt'],['حاصرة.تحت','brb'],['حاصرة.يمين','brr'],['حاصرة.يسار','brl'],['حاصرة','brt'],['سهم.يمين.تحت','xarrrb'],['سهم.تحت','xarrb'],['سهم.يمين','xarrr'],['سهم','xarr'],['مستقيم.تحت','lineb'],['متجه.يمين.تحت','vecrb'],['متجه.يمين','vecr'],['متجه.تحت','vecb'],['قوس.تحت','arcb'],['زاوية.تحت','angleb'],['مثلث.تحت','trid'],['ضرب.رأسي','vmul'],['محاور.موجبة.خالية','axespx'],['محاور.موجبة','axesp'],['محاور.خالية','axesx'],['محاور','axes'],['ترتيب','arr'],['فوق','over'],['تسطير','under'],['مربع','box'],['مصفوفة','mat'],['جدولداخلي','tbli'],['جدولعنوان','tblh'],['جدولقيم','tblv'],['جدول','tbl'],['دائرةملونة','circf'],['دائرة','circ'],['شبكةمرقمة','planen'],['شبكةموجبةخالية','planepx'],['شبكةخالية','planex'],['شبكةموجبةفارغة','planep0'],['شبكةموجبة','planep'],['خطأعدادفارغ','nline0'],['خطأعداد','nline'],['شبكة','plane'],['محدد','det'],['نظام','sys'],['قواعد','cases'],['قسمة','ldiv'],['عمودي','vert'],['شطب','strike'],['شطبتحت','strikeb'],['لون','color'],['رمز','mathify'],['نص','plain'],['حجم','size'],['سماكة','wt'],['زاوية','angle'],['نها','lim'],['مجموع','sum'],['تكامل','int'],['توافيقأقواس','binom'],['توافيق','comb'],['تباديل','perm'],['مثلث','triu'],['مستقيم','line'],['قوس','arc'],['متجه','vec'],['جذر','root'],['كسر','frac'],['مطلق','abs'],['خط','bar'],['\\sqrt','root'],['\\frac','frac'],['\\overline','bar'],['\\abs','abs']];
 for (const [a,b] of CMD_RENAME){ const t=CMDS.find(x=>x[0]===a)[1]; CMDS.unshift([b,t]); }
+CMDS.unshift(['جمع.رأسي','vert'],['جمع.راسي','vert'],['طرح.رأسي','vert'],['طرح.راسي','vert'],['جمع','sum'],['قطعة.مستقيمة','bar'],['شعاع','vec']); // Raqeem names (Zaher 2026-12-16); the old عمودي مجموع خط متجه still work
 CMDS.push(['ق','comb'],['ل','perm']); // short forms: ق{ن}{ر} = توافيق ، ل{ن}{ر} = تباديل (only when { follows right away)
 
 function normalize(s){
@@ -1078,6 +1079,7 @@ class P {
     if (s.startsWith('تمثيل.بياني', this.i)){ const m=/^تمثيل\.بياني(\.ربع\.(?:أول|اول))?(?=\{)/.exec(s.slice(this.i, this.i+30)); if (m){ this.i+=m[0].length; return this.graph(!!m[1]); } }
     if (s.startsWith('رسم', this.i)){ const m=/^رسم((?:\.(?:موجبة|محاور|فارغة|فارغ|خالية))*)(?=\{)/.exec(s.slice(this.i, this.i+60)); // رسم.موجبة.محاور.فارغ.خالية …: any mix
       if (m){ this.i+=m[0].length; const md=m[1]; return this.plot({pos:/موجبة/.test(md), grid:!/محاور/.test(md), nums:!/فارغ/.test(md), nolab:/خالية/.test(md)}); } }
+    if (s.startsWith('قيمة.معيارية', this.i) && !isLetter(s[this.i+12]||'')){ this.i+=12; return {t:'txt',s:'ں',k:'word'}; } // the standard score letter (Raqeem 2026-12-16)
     if (s.startsWith('مجموعة{', this.i)){ const m=/^مجموعة\{\s*([\u0621-\u064A\u066E\u06BA])\s*\}/.exec(s.slice(this.i, this.i+14)); // مجموعة{س}: the tailed (set) letter, Raqeem standard 2026-12-16; old سس صص … still work
       if (m){ this.i+=m[0].length; const g=TAILED[m[1]]; return {t:'txt', s: g ? String.fromCodePoint(g) : LG(m[1]), k:'word'}; } }
     for (const [k,t] of CMDS){
@@ -1186,6 +1188,7 @@ class P {
       const w=s.slice(this.i,j); this.i=j;
       // a lone letter (a variable or a point name) is drawn with the Mazeri math letter
       const bare=w.replace(/[\u0640\u064B-\u065F\u0670]/g,'');
+      if (NAMEDSYM[bare]) return {t:'txt',s:NAMEDSYM[bare],k:'word'};
       if (bare==='عع') return {t:'txt',s:'\u{1EE4F}',k:'word'}; // tailed ع (the Arabic math letter)
       if (MATHWORD[bare]) return {t:'txt',s:String.fromCharCode(0xE000+MATHWORD[bare]),k:'word'}; // جا جتا ظا ... نق as one Mazeri sign
       { // up to three letters (a variable, a point, a segment name: س، أب، أبجـ) are drawn as separate Mazeri math letters
@@ -1229,6 +1232,7 @@ const colorOf=t=>COLORNAME[t.trim()]||COLORN[colKey(t)]||null;
 // digits drawn with the Mazeri math digits (and its comma)
 const mathDigits = t => t.replace(/[٠-٩]/g, d=>String.fromCharCode(0xE030+'٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,،٫]/g, String.fromCharCode(0xE02C));
 const TAILED={'س':0xE073,'ش':0xE074,'ص':0xE075,'ح':0xE072,'ع':0x1EE4F,'ن':0x1EE4D,'ل':0x1EE4B,'ں':0x1EE5D,'ٯ':0x1EE5F}; // مجموعة{…}: same glyphs as سس شش صص حح عع, plus ن ل (UULA Sans)
+const NAMEDSYM={'سيجما':'σ','ميو':'μ','ألفا':'α','الفا':'α','بيتا':'β','جاما':'γ','دلتا':'δ','ثيتا':'θ','لامدا':'λ','أوميجا':'ω','اوميجا':'ω','فاي':'φ'}; // Raqeem: Greek letters by Arabic name (Zaher 2026-12-16); Unicode σ μ … still work
 const MATHWORD={'سس':0x73,'شش':0x74,'صص':0x75,'حح':0x72,'جا':0x65,'جتا':0x66,'ظا':0x67,'ظتا':0x68,'قا':0x69,'قتا':0x6A,'نق':0x6B,'المجاور':0xF3,'المقابل':0xF4,'الوتر':0xF9};
 const MATHLETTER={'ا':0x41,'أ':0x41,'إ':0x41,'آ':0x41,'ب':0x42,'ت':0x43,'ث':0x44,'ج':0x46,'\u0001':0x45,'ح':0x48,'خ':0x47,'د':0x49,'ذ':0x4E,'ر':0x4C,'ز':0x4D,'س':0x4F,'ش':0x50,'ص':0x51,'ض':0x52,'ط':0x53,'ظ':0x54,'ع':0x55,'غ':0x56,'ف':0x57,'ق':0x58,'ك':0x59,'ل':0x5A,'م':0x2CF,'ن':0x5D,'ه':0x60,'و':0x61,'ي':0x62,'ى':0x62,'ء':0x4A};
 // normalise one line and remember, for every character, where it came from in what was typed
@@ -2659,7 +2663,7 @@ function redo(){ if (hist.i<hist.stack.length-1) applyHist(hist.i+1); }
 $('undoBtn').addEventListener('click', () => { undo(); src.focus(); });
 // toggle the selection between Mazeri math letters (رمز{…}) and ordinary text (نص{…})
 // ---- reverse a line written backwards (left-to-right): items, and what is inside roots, fractions and brackets ----
-const REV_KEEP=new Set(['نص','رمز','مجموعة','مستقيم','خط','متجه','قوس','زاوية','مثلث','شعاع','قطعة']);
+const REV_KEEP=new Set(['نص','رمز','مجموعة','مستقيم','خط','متجه','قوس','زاوية','مثلث','شعاع','قطعة','قطعة.مستقيمة']);
 const REV_OPS=new Set(['=','≠','+','−','-','×','÷','±','<','>','≤','≥','≈','≅','∈','∉','∋','⊂','⊃','⊆','⊇','∩','∪','،',',',':','⟸','⟹','←','→','⊥','∥','∴','∵','&',';']);
 const REV_MIR={'<':'>','>':'<','≤':'≥','≥':'≤','⊂':'⊃','⊃':'⊂','⊆':'⊇','⊇':'⊆','∈':'∋','∋':'∈','⟸':'⟹','⟹':'⟸','←':'→','→':'←'};
 const REV_GRID=/^(مصفوفة|محدد|جدول(\.[ء-ي]+)*|جدولداخلي|جدولعنوان|جدولقيم|نظام|قواعد|ترتيب)$/;
@@ -3460,7 +3464,7 @@ const OCR_PROMPT = `The image shows math from an Arabic school booklet (written 
 HOW TO ANSWER: one output line for each line of the picture, from top to bottom.
 A) ORDINARY LINES (equations, expressions, numbers, words, or a mix): start the line with V: and write it in the editor syntax below IN THE ORDER YOU SEE IT FROM LEFT TO RIGHT — the leftmost thing first, the rightmost thing last. Do the same inside every root, fraction, bracket and box: their contents also from left to right as seen. Do NOT turn anything into right-to-left reading order: the editor does that itself, exactly. Just copy the picture from left to right.
    - Keep each number's digits as printed (١٠ stays ١٠, ١٦٩ stays ١٦٩), as one block with no spaces inside.
-   - Arabic WORDS are spelled normally; a run of Arabic words goes in ONE نص{…} written in its normal reading order: نص{حجم الكرة}. Letters inside خط{} مستقيم{} متجه{} قوس{} مثلث{} زاوية{} نص{} رمز{} are also in normal reading order: خط{أ ب}.
+   - Arabic WORDS are spelled normally; a run of Arabic words goes in ONE نص{…} written in its normal reading order: نص{حجم الكرة}. Letters inside قطعة.مستقيمة{} خط{} مستقيم{} شعاع{} متجه{} قوس{} مثلث{} زاوية{} نص{} رمز{} are also in normal reading order: قطعة.مستقيمة{أ ب}.
    - A power stays attached to its base wherever the small exponent is drawn: س^{٢} , ٥^{٢} , نص{م}^{٣}.
    - Write every symbol where it is printed: a number, sign, unit or coefficient that stands to the LEFT of something is written before it, to the RIGHT is written after it.
    Examples (V lines, as seen from left to right):
@@ -3481,11 +3485,11 @@ Syntax (commands; inside V: lines everything follows the left-to-right rule abov
 - square root: جذر{...}; cube/nth root: جذر[٣]{...}
 - fraction: كسر{numerator}{denominator}; a mixed number is the whole number and the fraction, each where it is printed
 - power: س^{٢} ; subscript: س_{١} ; absolute value: |...|
-- segment bar over letters: خط{أ ب}; line ↔: مستقيم{أ ب}; vector/ray arrow: متجه{أ ب}; arc: قوس{أ ب}; triangle △ over letters: مثلث{أ ب جـ}; angle with ^ over letters: زاوية{أ ب جـ}; prime: أ'
+- segment bar over letters: قطعة.مستقيمة{أ ب}; line ↔: مستقيم{أ ب}; ray arrow: شعاع{أ ب}; vector arrow: متجه{أ ب}; arc: قوس{أ ب}; triangle △ over letters: مثلث{أ ب جـ}; angle with ^ over letters: زاوية{أ ب جـ}; prime: أ'
 - cancellation (struck number with small result): شطب{١٥}{٣} (result above) or شطب.تحت{١٥}{٣} (result below, magenta); frame around answer: مربع{...}
 - system of equations with a brace: نظام{row1 ; row2}; piecewise: قواعد{expr & condition ; expr & condition}; matrix: مصفوفة{١ & ٢ ; ٣ & ٤}; determinant: محدد{...}; table with borders: جدول{a & b ; c & d} (also جدول.عنوان shaded header row, جدول.قيم shaded first column, جدول.داخلي inner lines only); in a circle: دائرة{أ} (outline) or دائرة{١٥ & أزرق} (filled, colour by name)
 - multi-line tools (each item on its own line inside the braces; ⏎ below means a line break):
-  vertical add/subtract: عمودي{⏎١٢⏎+٢٥⏎=٣٧⏎}; vertical multiply: ضرب.رأسي{⏎٢٥⏎×١٣⏎=⏎٧٥⏎+٢٥٠⏎=⏎٣٢٥⏎} (every = is a rule line; a small carry digit over a digit: {٢}↑{١}); long division: قسمة{⏎quotient⏎dividend & divisor⏎−٧⏎=٢٥⏎…⏎}
+  vertical add: جمع.رأسي{⏎١٢⏎+٢٥⏎=٣٧⏎}, vertical subtract: طرح.رأسي{⏎٣٧⏎−٢٥⏎=١٢⏎}; vertical multiply: ضرب.رأسي{⏎٢٥⏎×١٣⏎=⏎٧٥⏎+٢٥٠⏎=⏎٣٢٥⏎} (every = is a rule line; a small carry digit over a digit: {٢}↑{١}); long division: قسمة{⏎quotient⏎dividend & divisor⏎−٧⏎=٢٥⏎…⏎}
   prime factorization with a vertical line: تحليل.رأسي{⏎١٥ | ٣⏎٥ | ٥⏎١⏎} (number | factor); factor tree: تحليل.شجرة{⏎٣٦⏎٩ (٣ * ٣)⏎٤ (٢ * ٢)⏎} (first branch = right side; nest like ٨ (٢ * ٤ (٢ * ٢)))
   function graph: تمثيل.بياني{⏎ص = س^٢ − ٣⏎شبكة⏎−٤ ≤ س ≤ ٤⏎−٤ ≤ ص ≤ ٨⏎أرقام⏎} (omit the شبكة line for axes only, omit أرقام for no numbers; the word between the limits is the axis name, leave it empty for none); first quadrant: تمثيل.بياني.ربع.أول{…}
   grid without a function: شبكة{⏎شبكة⏎−٥ ≤ س ≤ ٥⏎−٥ ≤ ص ≤ ٥⏎أرقام⏎} or شبكة.ربع.أول{…}; number line: خط.أعداد{⏎−٢ < س < ٨⏎أرقام⏎علامات⏎} (omit أرقام / علامات when absent)
@@ -3504,7 +3508,7 @@ Syntax (commands; inside V: lines everything follows the left-to-right rule abov
 - graph of a relation (dots on a grid): شبكة{⏎شبكة⏎عدد ≤ س ≤ عدد⏎عدد ≤ ص ≤ عدد⏎أرقام⏎العلاقة : (١، ٠)، (٢، ٣)، (٣، ٦)⏎} (write the limits seen in the picture instead of عدد)
 - graph of an inequality: in تمثيل.بياني{…} write the inequality in place of the function: ص > س + ٣ , ص ≤ س − ١ , س ≥ ٢ (shaded at 40%, dashed edge for < >), optional colour: ص > س & أحمر
 - arrow with writing above it (stretches with the text): سهم{...} (←) or سهم.يمين{...} (→)
-- limit: نها{س ← ٣}; sum with limits: مجموع{lower}{upper}; integral: تكامل{lower}{upper}; combinations ن ق ر: توافيق{ن}{ر} (or in parentheses, ن over ر: توافيق.أقواس{ن}{ر}); permutations: تباديل{ن}{ر}
+- limit: نها{س ← ٣}; sum Σ with limits: جمع{lower}{upper}; integral: تكامل{lower}{upper}; combinations ن ق ر: توافيق{ن}{ر} (or in parentheses, ن over ر: توافيق.أقواس{ن}{ر}); permutations: تباديل{ن}{ر}
 - ordinary Arabic words/phrases (not variables): wrap each run of words in نص{...}, e.g. نص{حجم المجسم} = نص{حجم نصف الكرة} + نص{حجم المخروط}; single letters used as variables (س ص ع م ل ...) and نق stay bare. Units after a number: ٤٢ π نص{سم}^٣
 - keep every line of the image as its own line, in the same order, including lines that start with =; stacked fractions are كسر{…}{…} even when small
 - colours: ignore the overall text colour; only a part coloured differently from the rest gets لون{أحمر}{...} (أحمر أزرق أخضر أسود برتقالي بنفسجي أرجواني وردي رمادي)
@@ -5449,7 +5453,7 @@ window.__aeqGrid = (function(){
     if (t.dataset.gt != null){ G.items[+t.dataset.gt].t = t.value; commit(); renderGraph('it' + t.dataset.gt); } });
   const nodeAt = path => { let n = G.root; for (const i of path.split('.').filter(x => x !== '')) n = n.k[+i]; return n; };
   return {
-    el, kindOf: (cmd, body) => /^تمثيل\.بياني/.test(cmd) || /^شبكة/.test(cmd) && (/ربع/.test(cmd) || /[;≤≥<>⩽⩾\n]|شبكة|[أا]رقام/.test(body || '')) ? 'graph' : /^تحليل\.ر/.test(cmd) ? 'ladder' : /^شجرة\.احتمالات/.test(cmd) ? 'ptree' : /^تحليل\.شجرة/.test(cmd) ? 'tree' : /^عمودي/.test(cmd) ? 'add' : /^ضرب/.test(cmd) ? 'mul' : /^قسمة/.test(cmd) ? 'div' : null,
+    el, kindOf: (cmd, body) => /^تمثيل\.بياني/.test(cmd) || /^شبكة/.test(cmd) && (/ربع/.test(cmd) || /[;≤≥<>⩽⩾\n]|شبكة|[أا]رقام/.test(body || '')) ? 'graph' : /^تحليل\.ر/.test(cmd) ? 'ladder' : /^شجرة\.احتمالات/.test(cmd) ? 'ptree' : /^تحليل\.شجرة/.test(cmd) ? 'tree' : /^(عمودي|جمع\.ر|طرح\.ر)/.test(cmd) ? 'add' : /^ضرب/.test(cmd) ? 'mul' : /^قسمة/.test(cmd) ? 'div' : null,
     open(kind, body, row, change, close, cmdOf){ lastK = null; onChange = change; onClose = close; el.hidden = false;
       if (kind === 'ladder'){ G = ladderFrom(body); renderLadder('l' + Math.max(0, Math.min(row || 0, G.rows.length - 1)) + ':0'); return; }
       if (kind === 'tree'){ G = treeFrom(body); renderTree('n'); return; }
@@ -5708,10 +5712,10 @@ window.__aeqGrid = (function(){
 
   // ---------- blocks written line by line (vertical sums, long division, factor trees, Venn, arrow diagrams…) ----------
   // Their inside is not a row of pieces, so they get a small line editor under the picture: one box per line, the picture updates as you type.
-  const BLK = /(عمودي|ضرب\.ر[أا]سي|قسمة|تحليل\.ر[أا]سي|تحليل\.شجرة|شجرة\.احتمالات|فن(?:\.ثلاثي)?|مخطط\.سهمي(?:\.[ء-ي.]+)?|شبكة(?:\.[ء-ي.]+)?|تمثيل\.بياني(?:\.[ء-ي.]+)?|خط\.أعداد(?:\.[ء-ي.]+)?|رسم(?:\.[ء-ي.]+)?)\{/g;
-  const BNAME = [[/^عمودي/, 'جمع وطرح رأسي'], [/^ضرب/, 'ضرب رأسي'], [/^قسمة/, 'قسمة مطولة'], [/^تحليل\.ر/, 'تحليل بالأعمدة'], [/^تحليل\.شجرة/, 'تحليل بالشجرة'],
+  const BLK = /(عمودي|[جط][مر][عح]\.ر[أا]سي|ضرب\.ر[أا]سي|قسمة|تحليل\.ر[أا]سي|تحليل\.شجرة|شجرة\.احتمالات|فن(?:\.ثلاثي)?|مخطط\.سهمي(?:\.[ء-ي.]+)?|شبكة(?:\.[ء-ي.]+)?|تمثيل\.بياني(?:\.[ء-ي.]+)?|خط\.أعداد(?:\.[ء-ي.]+)?|رسم(?:\.[ء-ي.]+)?)\{/g;
+  const BNAME = [[/^(عمودي|[جط][مر][عح]\.ر)/, 'جمع وطرح رأسي'], [/^ضرب/, 'ضرب رأسي'], [/^قسمة/, 'قسمة مطولة'], [/^تحليل\.ر/, 'تحليل بالأعمدة'], [/^تحليل\.شجرة/, 'تحليل بالشجرة'],
     [/^شجرة/, 'شجرة احتمالات'], [/^فن/, 'مخطط فن'], [/^مخطط/, 'مخطط سهمي'], [/^شبكة/, 'شبكة وعلاقة'], [/^تمثيل/, 'تمثيل بياني'], [/^خط/, 'خط أعداد'], [/^رسم/, 'رسم']];
-  const VERT = /^(عمودي|ضرب|قسمة|تحليل\.ر)/; // drawn top to bottom in the order of the lines
+  const VERT = /^(عمودي|[جط][مر][عح]\.ر|ضرب|قسمة|تحليل\.ر)/; // drawn top to bottom in the order of the lines
   function findBlock(v, p){ BLK.lastIndex = 0; let m, out = null;
     while ((m = BLK.exec(v))){ if (/[ء-ي.]/.test(v[m.index - 1] || '')) continue;
       const o = m.index + m[0].length - 1; let d = 0, k = o; for (; k < v.length; k++){ if (v[k] === '{') d++; else if (v[k] === '}' && --d === 0) break; }

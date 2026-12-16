@@ -349,7 +349,7 @@ window.__aeqGrid = (function(){
     if (t.dataset.gt != null){ G.items[+t.dataset.gt].t = t.value; commit(); renderGraph('it' + t.dataset.gt); } });
   const nodeAt = path => { let n = G.root; for (const i of path.split('.').filter(x => x !== '')) n = n.k[+i]; return n; };
   return {
-    el, kindOf: (cmd, body) => /^تمثيل\.بياني/.test(cmd) || /^شبكة/.test(cmd) && (/ربع/.test(cmd) || /[;≤≥<>⩽⩾\n]|شبكة|[أا]رقام/.test(body || '')) ? 'graph' : /^تحليل\.ر/.test(cmd) ? 'ladder' : /^شجرة\.احتمالات/.test(cmd) ? 'ptree' : /^تحليل\.شجرة/.test(cmd) ? 'tree' : /^عمودي/.test(cmd) ? 'add' : /^ضرب/.test(cmd) ? 'mul' : /^قسمة/.test(cmd) ? 'div' : null,
+    el, kindOf: (cmd, body) => /^تمثيل\.بياني/.test(cmd) || /^شبكة/.test(cmd) && (/ربع/.test(cmd) || /[;≤≥<>⩽⩾\n]|شبكة|[أا]رقام/.test(body || '')) ? 'graph' : /^تحليل\.ر/.test(cmd) ? 'ladder' : /^شجرة\.احتمالات/.test(cmd) ? 'ptree' : /^تحليل\.شجرة/.test(cmd) ? 'tree' : /^(عمودي|جمع\.ر|طرح\.ر)/.test(cmd) ? 'add' : /^ضرب/.test(cmd) ? 'mul' : /^قسمة/.test(cmd) ? 'div' : null,
     open(kind, body, row, change, close, cmdOf){ lastK = null; onChange = change; onClose = close; el.hidden = false;
       if (kind === 'ladder'){ G = ladderFrom(body); renderLadder('l' + Math.max(0, Math.min(row || 0, G.rows.length - 1)) + ':0'); return; }
       if (kind === 'tree'){ G = treeFrom(body); renderTree('n'); return; }
