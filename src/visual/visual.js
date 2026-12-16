@@ -246,9 +246,9 @@
 
   // ---------- blocks written line by line (vertical sums, long division, factor trees, Venn, arrow diagrams…) ----------
   // Their inside is not a row of pieces, so they get a small line editor under the picture: one box per line, the picture updates as you type.
-  const BLK = /(عمودي|[جط][مر][عح]\.ر[أا]سي|ضرب\.ر[أا]سي|قسمة|تحليل\.ر[أا]سي|تحليل\.شجرة|شجرة\.احتمالات|فن(?:\.ثلاثي)?|مخطط\.سهمي(?:\.[ء-ي.]+)?|شبكة(?:\.[ء-ي.]+)?|تمثيل\.بياني(?:\.[ء-ي.]+)?|خط\.أعداد(?:\.[ء-ي.]+)?|رسم(?:\.[ء-ي.]+)?)\{/g;
+  const BLK = /(عمودي|[جط][مر][عح]\.ر[أا]سي|ضرب\.ر[أا]سي|قسمة|تحليل\.ر[أا]سي|تحليل\.شجرة|شجرة\.احتمالات|فن(?:\.ثلاثي)?|مخطط\.سهمي(?:\.[ء-ي.]+)?|شبكة(?:\.[ء-ي.]+)?|تمثيل\.بياني(?:\.[ء-ي.]+)?|خط\.أعداد(?:\.[ء-ي.]+)?|رسم(?:\.[ء-ي.]+)?|مدرج\.تكراري|مضلع\.تكراري|منحنى\.متجمع|منحنى\.طبيعي|خط\.منكسر|أعمدة|انتشار|صندوق|قطاعات|دوارة)\{/g;
   const BNAME = [[/^(عمودي|[جط][مر][عح]\.ر)/, 'جمع وطرح رأسي'], [/^ضرب/, 'ضرب رأسي'], [/^قسمة/, 'قسمة مطولة'], [/^تحليل\.ر/, 'تحليل بالأعمدة'], [/^تحليل\.شجرة/, 'تحليل بالشجرة'],
-    [/^شجرة/, 'شجرة احتمالات'], [/^فن/, 'مخطط فن'], [/^مخطط/, 'مخطط سهمي'], [/^شبكة/, 'شبكة وعلاقة'], [/^تمثيل/, 'تمثيل بياني'], [/^خط/, 'خط أعداد'], [/^رسم/, 'رسم']];
+    [/^شجرة/, 'شجرة احتمالات'], [/^فن/, 'مخطط فن'], [/^مخطط/, 'مخطط سهمي'], [/^شبكة/, 'شبكة وعلاقة'], [/^تمثيل/, 'تمثيل بياني'], [/^مدرج/, 'مدرج تكراري'], [/^مضلع/, 'مضلع تكراري'], [/^منحنى\.متجمع/, 'منحنى متجمع'], [/^منحنى\.طبيعي/, 'منحنى طبيعي'], [/^خط\.منكسر/, 'خط منكسر'], [/^أعمدة/, 'أعمدة'], [/^انتشار/, 'انتشار'], [/^صندوق/, 'صندوق بعارضتين'], [/^قطاعات/, 'قطاعات دائرية'], [/^دوارة/, 'قرص دوّار'], [/^خط/, 'خط أعداد'], [/^رسم/, 'رسم']];
   const VERT = /^(عمودي|[جط][مر][عح]\.ر|ضرب|قسمة|تحليل\.ر)/; // drawn top to bottom in the order of the lines
   function findBlock(v, p){ BLK.lastIndex = 0; let m, out = null;
     while ((m = BLK.exec(v))){ if (/[ء-ي.]/.test(v[m.index - 1] || '')) continue;
@@ -262,7 +262,9 @@
   bp.innerHTML = '<div class="vbh"><b></b><span class="vbtip">⏎ سطر جديد · ↑↓ بين الأسطر · Tab الكلمة الرمادية التالية</span><button type="button" class="vbx" title="تم ✓ (Esc)">✓</button></div><div class="vbopts" hidden></div><div class="vbrows"></div><div class="vbsets" hidden><button type="button" data-vs="+" title="＋ مجموعة (حتى ثلاث)">＋ مجموعة</button><button type="button" data-vs="-" title="− آخر مجموعة">− مجموعة</button><button type="button" data-vs="sol" title="＋ تظليل على الخط">＋ تظليل</button><button type="button" data-vs="pt" title="＋ نقطة على الخط والقيمة فوقها (٣/٤ كسر، أو س : ١٫٥ حرف فوقها)">＋ نقطة</button><button type="button" data-vs="dv" title="＋ تقسيم: علامات صغيرة بين الأعداد">＋ تقسيم</button></div>';
   const rowsEl = bp.querySelector('.vbrows'), optEl = bp.querySelector('.vbopts'); let B = null; // the open block
   // on/off lines of the drawings are check boxes, not typed lines (Zaher 2026-12-14)
-  const OPTS = [[/^مخطط\.سهمي/, ['عكس الأسهم']], [/^خط\.أعداد/, ['أرقام', 'علامات']], [/^(شبكة|تمثيل\.بياني)/, ['شبكة', 'أرقام']]];
+  const OPTS = [[/^مخطط\.سهمي/, ['عكس الأسهم']], [/^خط\.أعداد/, ['أرقام', 'علامات']], [/^(شبكة|تمثيل\.بياني)/, ['شبكة', 'أرقام']],
+    [/^مدرج/, ['مضلع', 'منحنى', 'أرقام', 'شبكة']], [/^مضلع/, ['أرقام', 'شبكة']], [/^منحنى\.متجمع/, ['صاعد', 'نازل', 'وسيط', 'منحنى', 'شبكة']], [/^منحنى\.طبيعي/, ['نسب']],
+    [/^أعمدة/, ['أرقام', 'شبكة']], [/^خط\.منكسر/, ['أرقام', 'منحنى', 'شبكة']], [/^انتشار/, ['خط', 'شبكة']], [/^صندوق/, ['أرقام']], [/^قطاعات/, ['أرقام', 'بلا ألوان']]];
   const optKey = w => w.replace(/\s+/g, '').replace(/[أإآ]/g, 'ا').replace(/^ال/, '');
   const optsOf = cmd => (OPTS.find(([r]) => r.test(cmd)) || [0, []])[1];
   const hintRe = () => window.__aeqIn ? new RegExp('(' + [...window.__aeqIn.HINTW].sort((a, b) => b.length - a.length).map(w => w.replace(/\./g, '\\.')).join('|') + ')', 'g') : /$^/g;
@@ -321,15 +323,15 @@
     return inn.join(' ∩ ') + (out.length ? ' − (' + out.join(' ∪ ') + ')' : ''); };
   const vLabel = (k, N) => k === 'out' ? 'خارجها' : N.length === 1 ? N[0] : k.length === N.length && N.length > 1 ? N.join(' ∩ ') : k.length === 1 ? N[+k] + ' فقط' : k.split('').map(i => N[+i]).join(' ∩ ') + ' فقط';
   const vSplit = t => { const out = []; let d = 0, cur = ''; for (const ch of t){ if (ch === '(') d++; if (ch === ')') d--; if (ch === '∪' && !d){ out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; }; // ∪ at the top level only
-  function vennOpen(lines){ VSH.keys = new Set(); VSH.color = 'أزرق'; VSH.lay = ''; VSH.mix = 0; VSH.size = 100; VSH.oval = 80; VSH.bold = false;
-    lines = lines.filter(l => { const t = l.replace(/\s+/g, ''); if (/^منفصل(ة|تان|ان)?$/.test(t)){ VSH.lay = 'apart'; return false; } const mx = /^توزيع[:=]([0-9٠-٩]+)$/.exec(t); if (mx){ VSH.mix = +mx[1].replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)) || 0; return false; } if (t === 'أسماءعريضة'){ VSH.bold = true; return false; } const mz = /^(حجم|بيضوي[ةه]?)[:=]([0-9٠-٩]+)$/.exec(t); if (mz){ const v = +mz[2].replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)) || 0; if (mz[1] === 'حجم') VSH.size = v || 100; else VSH.oval = v || 80; return false; } const m = /^(.+?)[⊂⊆](.+)$/.exec(t); if (m){ VSH.lay = m[1] + '⊂' + m[2]; return false; } return true; }); const N0 = lines.map(l => SETLINE.exec(l)).filter(m => m && !NOTSET.test(m[1]) && m[1] !== 'ش').map(m => m[1]);
+  function vennOpen(lines){ VSH.keys = new Set(); VSH.color = 'أزرق'; VSH.lay = ''; VSH.mix = 0; VSH.size = 100; VSH.oval = 80; VSH.bold = false; VSH.uhide = false;
+    lines = lines.filter(l => { const t = l.replace(/\s+/g, ''); if (/^منفصل(ة|تان|ان)?$/.test(t)){ VSH.lay = 'apart'; return false; } const mx = /^توزيع[:=]([0-9٠-٩]+)$/.exec(t); if (mx){ VSH.mix = +mx[1].replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)) || 0; return false; } if (t === 'أسماءعريضة'){ VSH.bold = true; return false; } if (/^[إا]خفاء(ش|الشاملة)$/.test(t)){ VSH.uhide = true; return false; } const mz = /^(حجم|بيضوي[ةه]?)[:=]([0-9٠-٩]+)$/.exec(t); if (mz){ const v = +mz[2].replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)) || 0; if (mz[1] === 'حجم') VSH.size = v || 100; else VSH.oval = v || 80; return false; } const m = /^(.+?)[⊂⊆](.+)$/.exec(t); if (m){ VSH.lay = m[1] + '⊂' + m[2]; return false; } return true; }); const N0 = lines.map(l => SETLINE.exec(l)).filter(m => m && !NOTSET.test(m[1]) && m[1] !== 'ش').map(m => m[1]);
     return lines.filter(l => { const m = /^\s*ظلل\s*:\s*(.*?)\s*(?:&\s*(\S+))?\s*$/.exec(l); if (!m) return true;
       const parts = vSplit(m[1]).map(x => x.trim()).map(x => x.replace(/^\((.*)\)$/, '$1')), ks = vKeys(N0.length).filter(k => N0.length);
       const got = parts.map(x => ks.find(k => vExpr(k, N0) === x)); if (!parts.length || got.some(k => !k) || VSH.keys.size) return true; // a hand-written line stays a line
       got.forEach(k => VSH.keys.add(k)); if (m[2]) VSH.color = m[2]; return false; }); }
   const vLay = N => { if (N.length !== 2 || !VSH.lay) return ''; if (VSH.lay === 'apart') return 'apart'; const m = VSH.lay.split('⊂'); return m[0] === N[0] && m[1] === N[1] ? 'sub0' : m[0] === N[1] && m[1] === N[0] ? 'sub1' : ''; };
   const vGone = (k, L) => L === 'apart' ? k === '01' : L === 'sub0' ? k === '0' : L === 'sub1' ? k === '1' : false; // parts the shape does not have
-  function vennShadeLine(){ const N = vNames(), L = vLay(N), lay = (L === 'apart' ? ['منفصلة'] : L ? [VSH.lay.replace('⊂', ' ⊂ ')] : []).concat(VSH.mix ? ['توزيع : ' + String(VSH.mix).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d])] : []).concat(VSH.size && VSH.size !== 100 ? ['حجم : ' + ar(VSH.size)] : []).concat(VSH.oval && VSH.oval !== 80 ? ['بيضوي : ' + ar(VSH.oval)] : []).concat(VSH.bold ? ['أسماء عريضة'] : []); if (N.length < 1) return lay; const ks0 = vKeys(N.length).filter(k => VSH.keys.has(k) && (k !== 'out' || vHasU()) && !vGone(k, L)); if (!ks0.length) return lay;
+  function vennShadeLine(){ const N = vNames(), L = vLay(N), lay = (L === 'apart' ? ['منفصلة'] : L ? [VSH.lay.replace('⊂', ' ⊂ ')] : []).concat(VSH.mix ? ['توزيع : ' + String(VSH.mix).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d])] : []).concat(VSH.size && VSH.size !== 100 ? ['حجم : ' + ar(VSH.size)] : []).concat(VSH.oval && VSH.oval !== 80 ? ['بيضوي : ' + ar(VSH.oval)] : []).concat(VSH.bold ? ['أسماء عريضة'] : []).concat(VSH.uhide && vHasU() ? ['إخفاء ش'] : []); if (N.length < 1) return lay; const ks0 = vKeys(N.length).filter(k => VSH.keys.has(k) && (k !== 'out' || vHasU()) && !vGone(k, L)); if (!ks0.length) return lay;
     return lay.concat(['ظلل : ' + ks0.map(k => '(' + vExpr(k, N) + ')').join(' ∪ ') + ' & ' + VSH.color]); }
   const ar = v => String(v).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   function vennShadeLineOld(){ const N = vNames(); if (N.length < 2) return []; const ks = vKeys(N.length).filter(k => VSH.keys.has(k) && (k !== 'out' || vHasU())); if (!ks.length) return [];
@@ -341,13 +343,13 @@
     const mixB = '<button type="button" class="vbsr vbmix" data-mix title="أماكن أخرى للعناصر داخل المجموعات">🔀 أماكن الأرقام</button>';
     // the sets' size and how oval they are (Zaher 2026-12-15): − / ＋ write حجم : n and بيضوي : n
     const sizeB = '<div class="vbshp"><span class="vbsl">الحجم:</span><button type="button" class="vbsr" data-vs="-10" title="أصغر">−</button><span class="vbsv">' + ar(VSH.size || 100) + '٪</span><button type="button" class="vbsr" data-vs="10" title="أكبر">＋</button>'
-      + '<span class="vbsl" style="margin-inline-start:10px">البيضوية:</span><button type="button" class="vbsr" data-vo="10" title="أقرب إلى دائرة">◯</button><span class="vbsv">' + ar(VSH.oval || 80) + '٪</span><button type="button" class="vbsr" data-vo="-10" title="بيضوية أكثر">⬭</button><button type="button" class="vbsr' + (VSH.bold ? ' on' : '') + '" data-vb style="margin-inline-start:10px;font-weight:700" title="اسم المجموعة بخط عريض">ب عريض</button></div>';
+      + '<span class="vbsl" style="margin-inline-start:10px">البيضوية:</span><button type="button" class="vbsr" data-vo="10" title="أقرب إلى دائرة">◯</button><span class="vbsv">' + ar(VSH.oval || 80) + '٪</span><button type="button" class="vbsr" data-vo="-10" title="بيضوية أكثر">⬭</button><button type="button" class="vbsr' + (VSH.bold ? ' on' : '') + '" data-vb style="margin-inline-start:10px;font-weight:700" title="اسم المجموعة بخط عريض">ب عريض</button>' + (U ? '<button type="button" class="vbsr' + (VSH.uhide ? ' on' : '') + '" data-vu style="margin-inline-start:6px" title="إخفاء المجموعة الشاملة ش من الرسم (يبقى سطرها كما هو)">' + (VSH.uhide ? '👁 إظهار ش' : '⊘ إخفاء ش') + '</button>' : '') + '</div>';
     vsBox.innerHTML = sizeB + (shapes.length ? '<div class="vbshp"><span class="vbsl">الشكل:</span>' + shapes.map(([v, t]) => '<button type="button" class="vbsr' + ((VSH.lay === v || (!v && !L)) ? ' on' : '') + '" data-lay="' + v + '">' + t + '</button>').join('') + mixB + '</div>' : '<div class="vbshp">' + mixB + '</div>') + '<span class="vbsl">تظليل:</span>' + keys.map(k => '<button type="button" class="vbsr' + (VSH.keys.has(k) ? ' on' : '') + '" data-k="' + k + '">' + (k === '01' && L === 'sub0' ? N[0] : k === '01' && L === 'sub1' ? N[1] : vLabel(k, N)) + '</button>').join('')
       + '<span class="vbsc">' + VCOL.map(([n, c]) => '<button type="button" class="vbcol' + (VSH.color === n ? ' on' : '') + '" data-c="' + n + '" title="' + n + '" style="background:' + c + '"></button>').join('') + '</span>';
   }
   vsBox.addEventListener('mousedown', e => e.preventDefault());
   vsBox.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !B) return;
-    if (b.dataset.vb !== undefined) VSH.bold = !VSH.bold; else if (b.dataset.vs) VSH.size = Math.min(250, Math.max(50, (VSH.size || 100) + +b.dataset.vs)); else if (b.dataset.vo) VSH.oval = Math.min(100, Math.max(40, (VSH.oval || 80) + +b.dataset.vo)); else if (b.dataset.mix !== undefined) VSH.mix = (VSH.mix || 0) + 1; else if (b.dataset.lay !== undefined) VSH.lay = b.dataset.lay; else if (b.dataset.k){ if (VSH.keys.has(b.dataset.k)) VSH.keys.delete(b.dataset.k); else VSH.keys.add(b.dataset.k); } else if (b.dataset.c) VSH.color = b.dataset.c;
+    if (b.dataset.vu !== undefined) VSH.uhide = !VSH.uhide; else if (b.dataset.vb !== undefined) VSH.bold = !VSH.bold; else if (b.dataset.vs) VSH.size = Math.min(250, Math.max(50, (VSH.size || 100) + +b.dataset.vs)); else if (b.dataset.vo) VSH.oval = Math.min(100, Math.max(40, (VSH.oval || 80) + +b.dataset.vo)); else if (b.dataset.mix !== undefined) VSH.mix = (VSH.mix || 0) + 1; else if (b.dataset.lay !== undefined) VSH.lay = b.dataset.lay; else if (b.dataset.k){ if (VSH.keys.has(b.dataset.k)) VSH.keys.delete(b.dataset.k); else VSH.keys.add(b.dataset.k); } else if (b.dataset.c) VSH.color = b.dataset.c;
     writeBack(); vennUI(); });
   let lastIn = null;
   // one Venn tool (Zaher 2026-12-14): two or three sets with ＋ / − (the universal set ش stays first)
@@ -692,7 +694,7 @@
     'عمودي{| ; ; }', 'عمودي{| ; − ; }', 'ضرب.رأسي{| ; ; }', 'قسمة{|}{}{}{}', 'تحليل.رأسي{|}', 'تحليل.شجرة{|}',
     'نها{|}', 'مجموع{|}{}', 'تكامل{|}{}', 'توافيق{|}{}', 'تباديل{|}{}', 'توافيق.أقواس{|}{}',
     'مصفوفة{| & ; & }', 'نظام{| ; }', 'جدول{| & & ; & & }', 'سهم{|}', 'حاصرة.فوق{|}{}',
-    'فن{|}', 'مخطط.سهمي{|}', 'مخطط.سهمي.مجموعتين{|}', 'شجرة.احتمالات{|}', 'تمثيل.بياني{|}', 'خط.أعداد{|}'];
+    'فن{|}', 'مخطط.سهمي{|}', 'مخطط.سهمي.مجموعتين{|}', 'شجرة.احتمالات{|}', 'تمثيل.بياني{|}', 'خط.أعداد{|}', 'مدرج.تكراري{|}'];
   // ---------- one tool with its options (Zaher 2026-12-16: «أضغط عليها يطلع لي الخيارات كلها»; and every tool that fits, without asking) ----------
   // a family's head stays in the panel with a small corner mark; a click opens a list of all its kinds, each one inserts its own command
   // [insert, name, icon of (data-ins), css transform of that icon]
@@ -715,7 +717,8 @@
     'سهم{|}': [['سهم{|}', 'سهم ← والكتابة فوقه'], ['سهم.يمين{|}', 'سهم → والكتابة فوقه'], ['سهم.تحت{|}', 'سهم ← والكتابة تحته', 'سهم{|}', 'scaleY(-1)'], ['سهم.يمين.تحت{|}', 'سهم → والكتابة تحته', 'سهم.يمين{|}', 'scaleY(-1)']],
     'حاصرة.فوق{|}{}': [['حاصرة.فوق{|}{}', 'حاصرة فوق'], ['حاصرة.تحت{|}{}', 'حاصرة تحت'], ['حاصرة.يمين{|}{}', 'حاصرة يمين'], ['حاصرة.يسار{|}{}', 'حاصرة يسار']],
     'فن{|}': [['فن{|}', 'فن (مجموعتان)'], ['فن.ثلاثي{|}', 'فن (ثلاث مجموعات)']],
-    'مخطط.سهمي{|}': [['مخطط.سهمي{|}', 'مخطط سهمي (مجموعة)'], ['مخطط.سهمي.مجموعتين{|}', 'مخطط سهمي (مجموعتان)']]};
+    'مخطط.سهمي{|}': [['مخطط.سهمي{|}', 'مخطط سهمي (مجموعة)'], ['مخطط.سهمي.مجموعتين{|}', 'مخطط سهمي (مجموعتان)']],
+    'مدرج.تكراري{|}': [['مدرج.تكراري{|}', 'مدرج تكراري'], ['مضلع.تكراري{|}', 'مضلع تكراري'], ['منحنى.متجمع{|}', 'منحنى متجمع والوسيط'], ['أعمدة{|}', 'أعمدة بأسماء'], ['خط.منكسر{|}', 'خط منكسر'], ['انتشار{|}', 'انتشار'], ['صندوق{|}', 'صندوق بعارضتين'], ['قطاعات{|}', 'قطاعات دائرية'], ['دوارة{|}', 'قرص دوّار'], ['منحنى.طبيعي{|}', 'منحنى طبيعي']]}; // statistics charts (gap group 6)
   const POPHID = Object.entries(POP).flatMap(([h, it]) => it.map(x => x[0]).filter(x => x !== h && !POP[x]));
   POPHID.forEach(x => { if (!MERGED.includes(x)) MERGED.push(x); });
   for (const h of Object.keys(POP)){ const k = MERGED.indexOf(h); if (k >= 0) MERGED.splice(k, 1); }
