@@ -1,0 +1,4 @@
+{
+  "about": "Book-corpus sources whose warnings were reviewed. Keyed by srcId (first 12 hex digits of the SHA-256 of the source); no book text here. 0.3.0 had two (a fraction bound in number-line shading; arrow-diagram names with brackets); both are fixed in 0.4.0 and are now intended differences (docs/COMPATIBILITY.md).",
+  "warnings": {}
+}
