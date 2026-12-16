@@ -298,7 +298,7 @@ window.__aeqGrid = (function(){
         const lift = Math.abs((y2 - y1) / ((x2 - x1) || 1)) * w / 2 + 3; pr.style.left = (mx - w / 2) + 'px'; pr.style.top = (up ? my - h - lift : my + lift) + 'px'; }); }); }
   // ---------- one graph editor for every graph (Zaher 2026-12-14): function, relation, points, first quadrant, grid — one box ----------
   // it writes تمثيل.بياني{…} (or تمثيل.بياني.ربع.أول{…}); شبكة{…} is the same drawing engine, so old codes open here too
-  const GT = [['fn', 'دالة'], ['rel', 'علاقة'], ['pt', 'نقطة'], ['asy', 'خط تقارب']];
+  const GT = [['fn', 'دالة'], ['rel', 'علاقة'], ['pt', 'نقطة'], ['asy', 'خط تقارب'], ['txt', 'كتابة']];
   const gkey = w => w.replace(/\s+/g, '').replace(/[أإآ]/g, 'ا').replace(/ة$/, 'ه');
   function graphFrom(cmd, body){ const g = {kind: 'graph', q1: /ربع/.test(cmd), grid: false, nums: false, ax: [{nm: 'س', lo: '', hi: '', tk: ''}, {nm: 'ص', lo: '', hi: '', tk: ''}], items: []};
     const L = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n|[;؛]/).map(x => x.trim()).filter(Boolean); let na = 0;
@@ -306,6 +306,8 @@ window.__aeqGrid = (function(){
     for (const l of L){ const k = gkey(l);
       const tm = /^تدريج\s*\.?\s*(س|ص)?\s*[:：]?\s*(.*)$/.exec(l);
       if (tm){ (tm[1] === 'ص' ? [g.ax[1]] : tm[1] ? [g.ax[0]] : g.ax).forEach(A => A.tk = tm[2].trim()); continue; }
+      if (/^(ال)?حل\s*(ال)?مشترك|^منطقة\s*(ال)?حل/.test(l)){ g.common = true; g.commonLine = l; continue; } // gap 33
+      if (/^كتابة\s*[:：]/.test(l)){ g.items.push({t: 'txt', v: l.replace(/^كتابة\s*[:：]\s*/, '')}); continue; }
       if (k === 'شبكه') g.grid = true; else if (/^(ارقام|الارقام)$/.test(k)) g.nums = true;
       else if (/^(ال)?علاقة\s*[:：]/.test(l)) g.items.push({t: 'rel', v: l.replace(/^(ال)?علاقة\s*[:：]\s*/, '')});
       else if (/^نقط[ةه]/.test(l)) g.items.push({t: 'pt', v: l.replace(/^نقط[ةه]\s*/, '')});
@@ -317,7 +319,8 @@ window.__aeqGrid = (function(){
     if (!g.items.length) g.items.push({t: 'fn', v: ''});
     return g; }
   function graphCode(g){ const L = [];
-    for (const it of g.items){ const v = it.v.trim(); if (it.t === 'fn') L.push(v || 'الدالة'); else if (!v) continue; else if (it.t === 'rel') L.push('العلاقة : ' + v); else if (it.t === 'pt') L.push('نقطة ' + v); else L.push('تقارب ' + v); }
+    for (const it of g.items){ const v = it.v.trim(); if (it.t === 'fn') L.push(v || 'الدالة'); else if (!v) continue; else if (it.t === 'rel') L.push('العلاقة : ' + v); else if (it.t === 'pt') L.push('نقطة ' + v); else if (it.t === 'txt') L.push('كتابة : ' + v); else L.push('تقارب ' + v); }
+    if (g.common) L.push(g.commonLine || 'حل مشترك');
     if (g.grid) L.push('شبكة');
     g.ax.forEach(A => L.push((A.lo || (g.q1 ? '٠' : 'عدد')) + ' ≤ ' + A.nm + ' ≤ ' + (A.hi || 'عدد')));
     if (g.nums) L.push('أرقام');
@@ -329,7 +332,7 @@ window.__aeqGrid = (function(){
     head.innerHTML = '<b>تمثيل بياني</b><span class="vgtip">دالة · علاقة · نقطة · خط تقارب — كلها في شبكة واحدة</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head); const box = document.createElement('div'); box.className = 'vgr'; box.dir = 'rtl'; el.append(box);
     const opts = document.createElement('div'); opts.className = 'vgro';
-    [['grid', 'شبكة'], ['nums', 'أرقام'], ['q1', 'الربع الأول فقط']].forEach(([k, t]) => { const lb = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.dataset.go = k; c.checked = !!g[k]; lb.append(c, ' ' + t); opts.append(lb); });
+    [['grid', 'شبكة'], ['nums', 'أرقام'], ['q1', 'الربع الأول فقط'], ['common', 'حل مشترك فقط']].forEach(([k, t]) => { const lb = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.dataset.go = k; c.checked = !!g[k]; lb.append(c, ' ' + t); opts.append(lb); });
     box.append(opts);
     const tb = document.createElement('table'); tb.className = 'vgrt';
     tb.innerHTML = '<tr><th>المحور</th><th>من</th><th>إلى</th><th title="خطوة مثل ١/٤ أو ٠٫٥، أو القيم نفسها: ١، ٢، ٥، ١٠">التدريج</th></tr>';
@@ -341,7 +344,7 @@ window.__aeqGrid = (function(){
     g.items.forEach((it, i) => { const row = document.createElement('div'); row.className = 'vgrr';
       const sel = document.createElement('select'); sel.dataset.gt = i; GT.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; o.selected = it.t === v; sel.append(o); });
       const inp = document.createElement('input'); inp.className = 'vgn vgrv'; inp.value = it.v; inp.dataset.k = 'it' + i; inp.dir = 'rtl';
-      inp.placeholder = {fn: 'ص = ٢س + ١', rel: '(١، ٢)، (٣، ٤)', pt: 'أ(١، ٢)', asy: 'س = ٢'}[it.t];
+      inp.placeholder = {fn: 'ص = ٢س + ١', rel: '(١، ٢)، (٣، ٤)', pt: 'أ(١، ٢)', asy: 'س = ٢', txt: 'منطقة الحل (٢، ٣)'}[it.t];
       const del = document.createElement('button'); del.dataset.gi = '-' + i; del.title = '− حذف'; del.textContent = '−';
       row.append(sel, inp, del); list.append(row); });
     const add = document.createElement('button'); add.className = 'vgra'; add.dataset.gi = '+'; add.textContent = '＋ دالة أو علاقة'; list.append(add);
@@ -352,7 +355,7 @@ window.__aeqGrid = (function(){
     if (t.dataset.gt != null){ G.items[+t.dataset.gt].t = t.value; commit(); renderGraph('it' + t.dataset.gt); } });
   const nodeAt = path => { let n = G.root; for (const i of path.split('.').filter(x => x !== '')) n = n.k[+i]; return n; };
   return {
-    el, kindOf: (cmd, body) => /^تمثيل\.بياني/.test(cmd) || /^شبكة/.test(cmd) && (/ربع/.test(cmd) || /[;≤≥<>⩽⩾\n]|شبكة|[أا]رقام/.test(body || '')) ? 'graph' : /^تحليل\.ر/.test(cmd) ? 'ladder' : /^شجرة\.احتمالات/.test(cmd) ? 'ptree' : /^تحليل\.شجرة/.test(cmd) ? 'tree' : /^(عمودي|جمع\.ر|طرح\.ر)/.test(cmd) ? 'add' : /^ضرب/.test(cmd) ? 'mul' : /^قسمة/.test(cmd) ? 'div' : null,
+    el, kindOf: (cmd, body) => /^تمثيل\.بياني/.test(cmd) || /^شبكة/.test(cmd) && (/ربع/.test(cmd) || /[;≤≥<>⩽⩾\n]|شبكة|[أا]رقام/.test(body || '')) ? 'graph' : /^تحليل\.ر/.test(cmd) ? 'ladder' : /^شجرة\.احتمالات/.test(cmd) ? 'ptree' : /^تحليل\.شجرة/.test(cmd) ? 'tree' : /^(عمودي|جمع\.ر|طرح\.ر)/.test(cmd) ? 'add' : /^ضرب\.ر/.test(cmd) ? 'mul' : /^قسمة/.test(cmd) ? 'div' : null,
     open(kind, body, row, change, close, cmdOf){ lastK = null; onChange = change; onClose = close; el.hidden = false;
       if (kind === 'ladder'){ G = ladderFrom(body); renderLadder('l' + Math.max(0, Math.min(row || 0, G.rows.length - 1)) + ':0'); return; }
       if (kind === 'tree'){ G = treeFrom(body); renderTree('n'); return; }
