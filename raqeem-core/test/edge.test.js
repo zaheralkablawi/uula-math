@@ -158,9 +158,16 @@ test('deep nesting: within maxDepth parses, beyond it is E_LIMIT_DEPTH (never a 
   assert.equal(tryParse(nest(101)).error.code, CODES.LIMIT_DEPTH);
   assert.equal(tryParse('('.repeat(150) + 'س' + ')'.repeat(150)).error.code, CODES.LIMIT_DEPTH);
 });
-test('long input: 100 000 characters parse in well under a second', () => {
-  const src = ('٢س + ٣ = كسر{١}{٢} ').repeat(5000).slice(0, 100000);
-  const t0 = performance.now(); parse(src); assert.ok(performance.now() - t0 < 1000);
+test('long input: 95 000 characters parse in linear time (no quadratic path)', () => {
+  // Wall-clock budgets alone are flaky on shared CI runners under coverage instrumentation
+  // (the same parse took 0.3 s locally and 0.9–1.2 s there). What matters is the growth:
+  // four times the input must cost about four times the time, not sixteen. The best of
+  // three runs is taken to drop scheduler noise; the absolute bound only catches hangs.
+  const src = n => '٢س + ٣ = كسر{١}{٢} '.repeat(n); // 19 characters a unit
+  const best = s => Math.min(...[0, 1, 2].map(() => { const t0 = performance.now(); parse(s); return performance.now() - t0; }));
+  const small = best(src(1250)), big = best(src(5000)); // 23 750 and 95 000 characters
+  assert.ok(big < 10 * Math.max(small, 5), `95k took ${big.toFixed(0)} ms, 24k took ${small.toFixed(0)} ms`);
+  assert.ok(big < 5000, `95k took ${big.toFixed(0)} ms`);
 });
 test('escaped braces do not count as nesting or groups', () => {
   assert.ok(tryParse('\\{'.repeat(200)).ok);
