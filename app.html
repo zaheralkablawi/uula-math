@@ -5557,9 +5557,17 @@ window.__aeqGrid = (function(){
       const ins = S.H.filter(h => !h.ph && h.o0 >= a && h.o1 <= b && h.o1 > h.o0);
       const top = ins.filter(h => !ins.some(o => o !== h && o.o0 <= h.o0 && o.o1 >= h.o1 && (o.o1 - o.o0) > (h.o1 - h.o0)));
       g.fillStyle = focused ? 'rgba(31,113,222,.22)' : 'rgba(120,130,145,.18)';
-      for (const h of top) g.fillRect(h.x, h.y, h.w, h.h);
+      // one smooth band per line (Zaher 2026-12-16: selecting was patchy): from the first to the last caret stop of the selection on that line,
+      // so parts of words and the spaces between them are covered too
+      const bands = [];
+      for (const p of S.stops){ if (p < a || p > b) continue; const c = S.best.get(p);
+        const L = bands.find(q => c.y < q.y1 && c.y + c.h > q.y0);
+        if (L){ L.x0 = Math.min(L.x0, c.x); L.x1 = Math.max(L.x1, c.x); L.y0 = Math.min(L.y0, c.y); L.y1 = Math.max(L.y1, c.y + c.h); }
+        else bands.push({x0: c.x, x1: c.x, y0: c.y, y1: c.y + c.h}); }
+      for (const h of top){ const L = bands.find(q => h.y < q.y1 && h.y + h.h > q.y0); if (L){ L.x0 = Math.min(L.x0, h.x); L.x1 = Math.max(L.x1, h.x + h.w); L.y0 = Math.min(L.y0, h.y); L.y1 = Math.max(L.y1, h.y + h.h); } else bands.push({x0: h.x, x1: h.x + h.w, y0: h.y, y1: h.y + h.h}); }
+      let drawn = 0; for (const q of bands) if (q.x1 - q.x0 > .5){ g.fillRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0); drawn++; }
       // a placeholder word (عدد، بسط…) chosen by a tool: the pieces drawn there
-      if (!top.length){ const ph2 = S.H.filter(h => h.o0 < b && h.o1 > a && h.leaf); for (const h of ph2) g.fillRect(h.x, h.y, h.w, h.h); }
+      if (!top.length && !drawn){ const ph2 = S.H.filter(h => h.o0 < b && h.o1 > a && h.leaf); for (const h of ph2) g.fillRect(h.x, h.y, h.w, h.h); }
     }
     g.drawImage(pv, 0, 0, st.lastW, st.lastH);
     if (S && focused && a === b && text === src.value && (Date.now() - blinkT) % 1060 < 600){
@@ -5618,7 +5626,12 @@ window.__aeqGrid = (function(){
   window.addEventListener('mousemove', e => { if (dragA == null) return; const p = posAt(e); src.setSelectionRange(Math.min(dragA, p), Math.max(dragA, p), p < dragA ? 'backward' : 'forward'); });
   window.addEventListener('mouseup', () => { dragA = null; });
   function selectPiece(p){ // double click: the smallest structure around the caret, or the piece itself
-    if (!S) return; const h = S.H.filter(h => !h.ph && h.o0 <= p && h.o1 >= p && h.o1 > h.o0).sort((x, y) => (x.o1 - x.o0) - (y.o1 - y.o0))[0];
+    if (!S) return;
+    { // inside words (نص{…}): the word under the pointer (Zaher 2026-12-16)
+      const v = src.value, m = /(?:نص|رمز)\{[^{}]*$/.exec(v.slice(0, p)), e = v.indexOf('}', p);
+      if (m && e >= 0 && !/[{]/.test(v.slice(p, e))){ const s0 = m.index + m[0].indexOf('{') + 1; let i = p, j = p;
+        while (i > s0 && !/\s/.test(v[i - 1])) i--; while (j < e && !/\s/.test(v[j])) j++;
+        if (j > i){ src.setSelectionRange(i, j); return; } } } const h = S.H.filter(h => !h.ph && h.o0 <= p && h.o1 >= p && h.o1 > h.o0).sort((x, y) => (x.o1 - x.o0) - (y.o1 - y.o0))[0];
     if (h) src.setSelectionRange(h.o0, h.o1); }
 
   // ---------- keyboard ----------
