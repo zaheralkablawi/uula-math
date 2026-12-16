@@ -1,6 +1,7 @@
 # Raqeem Core: lint, tests and coverage on every push and pull request that touches raqeem-core/.
-# The book corpus (5535 equations) is not in this public repository, so its compatibility test is reported
-# as skipped here; it runs where RAQEEM_CORPUS points at the private fixtures (see raqeem-core/README.md).
+# The book corpus (5535 equations) is not in this public repository: `npm run test:corpus` runs it where
+# RAQEEM_CORPUS points at the private fixtures (see raqeem-core/README.md), never here. This workflow checks
+# that no corpus file was committed.
 name: raqeem-core
 
 on:
@@ -30,6 +31,8 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
           cache-dependency-path: raqeem-core/package-lock.json
+      - name: no private corpus in the repository
+        run: "! git ls-files . | grep -E '(^|/)(corpus-[^/]*\\.json\\.gz|manifest\\.json|corpus-report[^/]*\\.json)$'"
       - run: npm ci
       - run: npm run lint
       - run: npm test

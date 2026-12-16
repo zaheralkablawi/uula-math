@@ -1,2 +1,6 @@
 node_modules/
 coverage/
+# The private book corpus and anything made from it never enter the repository (test/corpus.js, README.md)
+corpus-*.json.gz
+manifest.json
+corpus-report*.json

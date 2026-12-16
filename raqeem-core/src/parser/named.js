@@ -5,14 +5,16 @@
 import { chartParse, CHRE } from '../blocks/charts.js';
 import { g6Parse, G6RE } from '../blocks/geometry.js';
 import { colorOf } from '../colors.js';
-import { CODES } from '../errors.js';
 import { BRK, isLetter, toLatinDigits } from '../symbols.js';
 import { splitRows } from './rows.js';
+import { table } from '../table.js';
+
+const ALIGN = table({'يمين':'right','يسار':'left','وسط':'center','يساوي':'eq','=':'eq'});
 
 const methods = {
   named(){ const s=this.s;
     if (s[this.i]==='Q' && !/[a-zA-Z]/.test(s[this.i+1]||'')){ this.i++; return {t:'qmark'}; } // red Q of the booklet questions
-    if (s.startsWith('محاذاة{', this.i)){ this.i+=6; const v=this.raw().trim(); return {t:'align', v:({'يمين':'right','يسار':'left','وسط':'center','يساوي':'eq','=':'eq'})[v]||'right'}; } // alignment of this line and the next ones
+    if (s.startsWith('محاذاة{', this.i)){ this.i+=6; const v=this.raw().trim(); return {t:'align', v:ALIGN[v]||'right'}; } // alignment of this line and the next ones
     if (s.startsWith('مخطط.سهمي', this.i) && /^مخطط\.سهمي(\.مستطيل)?\{/.test(s.slice(this.i, this.i+20))) return this.arrows();
     if (s.startsWith('فن{', this.i) || s.startsWith('فن.ثلاثي{', this.i)) return this.venn();
     if (s.startsWith('شجرة.احتمالات{', this.i)) return this.ptree();
@@ -35,8 +37,8 @@ const methods = {
     if (s.startsWith('تمييز{', this.i)){ this.i+=5; const i0=this.i, r=this.raw(); if (this.peek()==='{') return {t:'hilite', col:colorOf(r.trim())||'#FFF200', c:this.group()}; this.i=i0; return {t:'hilite', col:'#FFF200', c:this.group()}; } // a highlighter behind a part: تمييز{٫} yellow, تمييز{أخضر}{…} (gap 41)
     if (s.startsWith('مجموعة{', this.i)){ const m=/^مجموعة\{\s*([\u0621-\u064A\u066E\u06BA])\s*\}/.exec(s.slice(this.i, this.i+14)); // مجموعة{س}: the tailed (set) letter, Raqeem standard 2026-12-16; old سس صص … still work
       if (m){ this.i+=m[0].length; return {t:'txt', s:m[1], k:'set'}; } }
-    { const m=G6RE.exec(s.slice(this.i, this.i+14)); if (m && !/[ء-ي.]/.test(s[this.i-1]||'')){ this.i+=m[0].length; return g6Parse(m[1], this.raw(), w=>this.err(CODES.BLOCK_CONTENT, w)); } } // gaps 11, 12, 18
-    { const m=CHRE.exec(s.slice(this.i, this.i+16)); if (m && !/[ء-ي.]/.test(s[this.i-1]||'')){ this.i+=m[0].length; return chartParse(m[1], this.raw()); } } // statistics charts (gap group 6)
+    { const m=G6RE.exec(s.slice(this.i, this.i+14)); if (m && !/[ء-ي.]/.test(s[this.i-1]||'')){ this.i+=m[0].length; return g6Parse(m[1], this.raw(), this.reporter()); } } // gaps 11, 12, 18
+    { const m=CHRE.exec(s.slice(this.i, this.i+16)); if (m && !/[ء-ي.]/.test(s[this.i-1]||'')){ this.i+=m[0].length; return chartParse(m[1], this.raw(), this.reporter()); } } // statistics charts (gap group 6)
     return undefined;
   },
 };

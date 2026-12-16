@@ -14,7 +14,7 @@ const methods = {
       if (!L && !kids.length) return null; const ci=L.search(/[:：]/), ev=ci<0?L:L.slice(0,ci), pr=ci<0?'':L.slice(ci+1);
       return {l:lab(ev)||[{t:'txt',s:' ',k:'word'}], p:lab(pr), kids}; };
     const root={l:null, p:null, kids:[]}; for(;;){ ws(); if (k>=body.length) break; if (SEP.test(body[k])||body[k]===')'){ k++; continue; } const c=node(); if (c) root.kids.push(c); else k++; }
-    if (!root.kids.length) this.err(CODES.BLOCK_CONTENT, 'اكتب الفروع: الحدث : الاحتمال');
+    if (!root.kids.length) this.err(CODES.BLOCK_CONTENT, 'اكتب الفروع: الحدث : الاحتمال', this.at(this.rawAt-1));
     return {t:'ptree', root}; 
   },
   ftree(){
@@ -24,7 +24,7 @@ const methods = {
     const node=()=>{ ws(); let a=k; while (k<body.length && !/[()]/.test(body[k]) && !SEP.test(body[k])) k++; const L=body.slice(a,k).trim(); ws(); const kids=[];
       if (body[k]==='('){ k++; for(;;){ ws(); if (k>=body.length) break; if (body[k]===')'){ k++; break; } if (SEP.test(body[k])){ k++; continue; } const c=node(); if (c) kids.push(c); else k++; } }
       return L||kids.length ? {l:lab(L||' '), kids} : null; };
-    const root=node(); if (!root) this.err(CODES.BLOCK_CONTENT, 'اكتب العدد أولًا'); for(;;){ ws(); if (k>=body.length) break; if (SEP.test(body[k])||body[k]===')'){ k++; continue; } const c=node(); if (c) root.kids.push(c); else k++; }
+    const root=node(); if (!root) this.err(CODES.BLOCK_CONTENT, 'اكتب العدد أولًا', this.at(this.rawAt-1)); for(;;){ ws(); if (k>=body.length) break; if (SEP.test(body[k])||body[k]===')'){ k++; continue; } const c=node(); if (c) root.kids.push(c); else k++; }
     return {t:'ftree', root}; 
   },
   factor(){

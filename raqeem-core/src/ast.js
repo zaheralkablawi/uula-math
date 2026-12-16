@@ -34,9 +34,10 @@ function semantic(ast, drop = SOURCE_KEYS) {
 /** Same mathematics? (compares semantic copies) */
 const sameMath = (a, b) => JSON.stringify(semantic(a)) === JSON.stringify(semantic(b));
 
-/** Add `role` to nodes written with a name that says what the drawing means (ROLE; LEGACY_ROLE for old sources). */
-function annotateRoles(ast, role, legacyRole) {
-  walk(ast, n => { if (n.cmd) { const r = (legacyRole && legacyRole[n.cmd]) || role[n.cmd]; if (r) n.role = r; } });
+/** Add `role` to nodes written with a name that says what the drawing means (role: name → meaning; legacyOf:
+ *  node → its meaning in an old source when that differs, or null). */
+function annotateRoles(ast, role, legacyOf) {
+  walk(ast, n => { if (n.cmd) { const r = (legacyOf && legacyOf(n)) || (Object.hasOwn(role, n.cmd) ? role[n.cmd] : null); if (r) n.role = r; } });
   return ast;
 }
 

@@ -15,10 +15,10 @@ const ERRORS = [
   [CODES.UNCLOSED_BRACKET, 'جذر[٣', 5],
   [CODES.MISSING_SCRIPT, 'س^', 2],
   [CODES.QUICK_FRACTION, '٣/', 2],
-  [CODES.GRAPH_EXPRESSION, 'تمثيل.بياني{ص = ؟؟}', 11],
+  [CODES.GRAPH_EXPRESSION, 'تمثيل.بياني{ص = ؟؟}', 12],
   [CODES.UNKNOWN_SET, 'فن{س : ١ ; ظلل : ع}', null],
-  [CODES.BLOCK_CONTENT, 'فن{}', 4], [CODES.BLOCK_CONTENT, 'مخطط.سهمي{}', 11], [CODES.BLOCK_CONTENT, 'شجرة.احتمالات{}', 15],
-  [CODES.BLOCK_CONTENT, 'تحليل.شجرة{}', 12], [CODES.BLOCK_CONTENT, 'ضرب.تبادلي{}', 12],
+  [CODES.BLOCK_CONTENT, 'فن{}', 2], [CODES.BLOCK_CONTENT, 'مخطط.سهمي{}', 9], [CODES.BLOCK_CONTENT, 'شجرة.احتمالات{}', 13],
+  [CODES.BLOCK_CONTENT, 'تحليل.شجرة{}', 10], [CODES.BLOCK_CONTENT, 'ضرب.تبادلي{}', 10], // 0.3.0: at the block's {
 ];
 test('errors: every syntax code is reachable, is a RaqeemError with syntax=true and an offset in range', () => {
   const seen = new Set();
@@ -98,6 +98,20 @@ test('roles: the written name says what the drawing means; meaning:"legacy" read
   assert.equal(role('قطعة.مستقيمة{أ ب}', { meaning: 'legacy' }), 'segment'); assert.equal(role('شعاع{أ ب}'), 'ray');
   assert.ok(sameMath(parse('خط{أ ب}'), parse('قطعة.مستقيمة{أ ب}'))); // same drawing: sameMath ignores role
   assert.equal(toEngine(parse('شعاع{أ ب}'))[0][0].role, undefined); // the renderer never sees it
+});
+test('meaning 0.3.0: in old sources خط and متجه were the segment and the ray only on two points', () => {
+  const role = (s, o) => parse(s, o)[0][0].role, L = { meaning: 'legacy' };
+  assert.equal(role('خط{س}', L), 'overline'); // the mean
+  assert.equal(role('خط{مجموعة{س} ∩ مجموعة{ص}}', L), 'overline'); // the complement
+  assert.equal(role('خط{جـ هـ}', L), 'segment'); assert.equal(role("خط{أ'ب'}", L), 'segment');
+  assert.equal(role('خط{أ ب جـ}', L), 'overline'); assert.equal(role('متجه{ع}', L), 'vector');
+  for (const v of ['متجه.يمين', 'متجه.تحت', 'متجه.يمين.تحت']) {
+    assert.equal(role(`${v}{أ ب}`), 'vector'); assert.equal(role(`${v}{أ ب}`, L), 'ray');
+  }
+  assert.equal(modernize('خط{س} + خط{أ ب}', L).source, 'خط{س} + قطعة.مستقيمة{أ ب}'); // 0.2.0 wrote قطعة.مستقيمة{س}
+  const m = modernize('متجه.يمين{أ ب}', L); assert.equal(m.source, 'متجه.يمين{أ ب}'); assert.equal(m.notes.length, 1);
+  assert.equal(validate('خط{س}', L).diagnostics.length, 0);
+  assert.equal(validate('متجه.تحت{أ ب}', L).diagnostics[0].suggestion, undefined);
 });
 test('validate: ambiguous names are notes now, explicit suggestions for legacy sources', () => {
   const now = validate('خط{أ ب}').diagnostics; assert.equal(now[0].code, CODES.AMBIGUOUS_NAME);

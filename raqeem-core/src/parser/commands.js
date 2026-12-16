@@ -51,7 +51,7 @@ const methods = {
           const c=[]; txt.split('$').forEach((seg,k)=>{ if (!seg) return;
             while (body[j]==='$') j++; const at=body.startsWith(seg, j) ? b0+j : null; j+=seg.length;
             if (k%2===0) c.push({t:'txt',s:seg,k:'word',plain:true});
-            else { const ns=this.segment(seg); if (ns && ns.length) c.push(...(at!=null && this.map ? shiftPositions(ns, r=>this.at(at+r)) : ns)); else c.push({t:'txt',s:seg,k:'word',plain:true}); } });
+            else { const ns=this.segment(seg, at!=null && this.map ? r=>this.at(at+r) : null); if (ns && ns.length) c.push(...(at!=null && this.map ? shiftPositions(ns, r=>this.at(at+r)) : ns)); else c.push({t:'txt',s:seg,k:'word',plain:true}); } });
           return {t:'row',c}; }
         if (t==='color'){ const name=this.raw().trim(); return {t:'color',color:colorOf(name)||safeColor(name),c:this.group()}; }
         if (t==='size'){ const v=parseFloat(toLatinDigits(this.raw().trim())); return {t:'size',pt:v>0?v:null,c:this.group()}; }

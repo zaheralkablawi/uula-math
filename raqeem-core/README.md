@@ -6,7 +6,7 @@
 - التحقق من الكود: أخطاء وتنبيهات منظمة بأكواد ثابتة.
 - التحويل: كتابة الأسماء القديمة بأسمائها الحالية.
 
-الحالة: **0.2.0**، تجريبية، في فرع `raqeem-core`. لم تُدمج في الأداة الحية.
+الحالة: **0.3.0**، تجريبية، في فرع `raqeem-core`. لم تُدمج في الأداة الحية.
 
 ```js
 import { parse, validate, modernize } from 'raqeem-core';
@@ -35,6 +35,7 @@ modernize('مجموع{ر=١}{ن} + سس').source; // 'جمع{ر=١}{ن} + مجم
 | `src/validate.js` | التحقق والتنبيهات |
 | `src/convert.js` | `modernize` |
 | `src/errors.js` | `RaqeemError` وأكواد الأخطاء |
+| `src/table.js` | جداول البحث بلا prototype (القرار ١٦) |
 | `src/adapters/engine.js` | المحوّل إلى شجرة محرك الرسم الحالي في Arabic Math (المكان الوحيد الذي يعرف رموز الخطوط) |
 
 ## التوثيق
@@ -48,14 +49,18 @@ modernize('مجموع{ر=١}{ن} + سس').source; // 'جمع{ر=١}{ن} + مجم
 
 ## الاختبارات
 ```bash
-npm test                                         # الوحدات + أمثلة المرجع
-RAQEEM_CORPUS=/path/to/fixtures npm test         # + معادلات الكتب الـ5535
-npm run lint                                     # ESLint
-npm run coverage                                 # التغطية؛ coverage:check يفشل تحت 95/85/85
+npm test                                              # الوحدات + أمثلة المرجع (108)
+RAQEEM_CORPUS=/path/to/fixtures npm run test:corpus   # معادلات الكتب الـ5535 (خاصة)
+npm run lint                                          # ESLint
+npm run coverage                                      # التغطية؛ coverage:check يفشل تحت 95/85/85
 ```
-CI: `.github/workflows/raqeem-core.yml` يشغّل الفحص والاختبارات عند كل دفع يمس `raqeem-core/`. معادلات الكتب ليست هناك، فيظهر اختبارها «skipped» صراحةً.
-`test/compat.test.js` يقارن كل معادلة بشجرة المحرك الحي، بايتًا ببايت، عند الإصدار de87e05. وكل فرق يجب أن تفسّره قاعدة من «الفروق المقصودة» (إصلاح خلل موثّق في CHANGELOG)، وإلا فشل الاختبار.
+CI: `.github/workflows/raqeem-core.yml` يشغّل الفحص والاختبارات عند كل دفع يمس `raqeem-core/`، ويفشل إذا أُضيف ملف من معادلات الكتب.
 
-معادلات الكتب ليست في المستودع لأنها محتوى كتب مدرسية. نسختها في ملفات المشروع: `raqeem-core/fixtures/`.
+`test/compat-suite.js` يقارن كل معادلة بشجرة المحرك الحي، بايتًا ببايت، عند الإصدار de87e05. وكل فرق يجب أن تفسّره قاعدة من «الفروق المقصودة» (إصلاح خلل موثّق في CHANGELOG)، وإلا فشل الاختبار. ويتحقق أيضًا من غياب رموز الخطوط، وأن `modernize` يحفظ الرياضيات، واتساق `meaning`، وأن لا تنبيهات على المصادر الحقيقية إلا المراجَعة.
+
+**معادلات الكتب** ليست في المستودع لأنها محتوى كتب مدرسية:
+- المجلد الخاص فيه `corpus-sources.json.gz` و`corpus-engine-de87e05.json.gz` و`manifest.json` (يُصنع بـ `node test/corpus-manifest.js <المجلد> de87e05`).
+- `npm run test:corpus` يفشل إذا غاب المجلد أو خالف الملف `manifest.json`. الرسائل فيها رقم المعادلة وبصمتها فقط (`RAQEEM_CORPUS_SHOW=1` لعرض النص محليًا).
+- `RAQEEM_CORPUS_REPORT=report.json` يكتب تقريرًا بالأعداد والبصمات، صالحًا للمشاركة.
 
 يحتاج Node 20 أو أحدث. لا اعتمادات وقت التشغيل؛ ESLint اعتماد تطوير فقط.

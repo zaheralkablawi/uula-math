@@ -39,8 +39,9 @@ test('تمثيل.بياني: equations linear or quadratic in ص, and vertical l
   for (const bad of ['تمثيل.بياني{ص^٣ = س}', 'تمثيل.بياني{٣ = ٣}']) assert.equal(tryParse(bad).error.code, CODES.GRAPH_EXPRESSION, bad);
 });
 
-test('graph errors point at the start of the block body (a known limit: not at the line)', () => {
-  assert.equal(tryParse('تمثيل.بياني{ص = س ; ص^٣ = س}').error.offset, 'تمثيل.بياني{'.length - 1);
+test('graph errors point at the item that cannot be drawn (0.3.0)', () => {
+  assert.equal(tryParse('تمثيل.بياني{ص = س ; ص^٣ = س}').error.offset, 'تمثيل.بياني{ص = س ; '.length);
+  assert.equal(tryParse('تمثيل.بياني{\nص = س\nص^٣ = س\n}').error.offset, 'تمثيل.بياني{\nص = س\n'.length);
 });
 
 test('ضرب.تبادلي, قائمة.مرتبة, بطاقات.جبر', () => {

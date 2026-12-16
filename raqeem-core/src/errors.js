@@ -20,6 +20,8 @@ const CODES = Object.freeze({
   INPUT_TYPE: 'E_INPUT_TYPE',       // the source is not a string
   // findings of validate() (warnings and notes: the source is still drawn)
   UNKNOWN_COMMAND: 'W_UNKNOWN_COMMAND', // name{…} where name is no command: drawn as plain text
+  IGNORED_LINE: 'W_IGNORED_LINE',       // a line of a block body that was not understood (or is over a limit) and is not drawn
+  IGNORED_VALUE: 'W_IGNORED_VALUE',     // a value in a block that is not a number (or is out of range): dropped or replaced
   SPACED_COMMAND: 'W_SPACED_COMMAND',   // a command name, a space, then { or [: drawn as a word and brackets (كسر {١}{٢})
   LEGACY_NAME: 'I_LEGACY_NAME',     // an old name that still works; a current one exists
   AMBIGUOUS_NAME: 'I_AMBIGUOUS_NAME', // a name whose meaning changed (متجه، خط): read it with care
@@ -34,12 +36,20 @@ class ParseError extends Error {
   constructor(code, message, pos) { super(message); this.name = 'ParseError'; this.code = code; this.pos = pos ?? null; }
 }
 
+// The line starts of the last source asked about: validate() asks once per diagnostic, and counting the
+// lines again each time was quadratic on long sources.
+let lines = { source: null, starts: null };
+function lineStarts(source) {
+  if (lines.source !== source) { const a = [0]; for (let i = source.indexOf('\n'); i >= 0; i = source.indexOf('\n', i + 1)) a.push(i + 1); lines = { source, starts: a }; }
+  return lines.starts;
+}
 /** 1-based line and column of a UTF-16 offset in source. */
 function lineCol(source, offset) {
   if (offset == null || typeof source !== 'string') return { line: null, column: null };
-  const before = source.slice(0, Math.max(0, Math.min(offset, source.length)));
-  const nl = before.lastIndexOf('\n');
-  return { line: before.split('\n').length, column: offset - nl };
+  const o = Math.max(0, Math.min(offset, source.length)), a = lineStarts(source);
+  let lo = 0, hi = a.length - 1; // the last line start at or before o
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (a[m] <= o) lo = m; else hi = m - 1; }
+  return { line: lo + 1, column: offset - (a[lo] - 1) };
 }
 
 class RaqeemError extends Error {
