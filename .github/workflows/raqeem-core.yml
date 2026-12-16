@@ -1,4 +1,6 @@
-# Raqeem Core: lint, tests and coverage on every push and pull request that touches raqeem-core/.
+# Raqeem Core: lint, tests and coverage on every push and pull request that touches raqeem-core/ or the tool's
+# source. The tool (src/arabic-eq/index.html) carries a generated copy of raqeem-core as its only reader: the
+# `tool-link` job fails if that copy differs from a fresh build of raqeem-core/src.
 # The book corpus (5535 equations) is not in this public repository: `npm run test:corpus` runs it where
 # RAQEEM_CORPUS points at the private fixtures (see raqeem-core/README.md), never here. This workflow checks
 # that no corpus file was committed.
@@ -6,9 +8,9 @@ name: raqeem-core
 
 on:
   push:
-    paths: ['raqeem-core/**', '.github/workflows/raqeem-core.yml']
+    paths: ['raqeem-core/**', 'src/arabic-eq/index.html', '.github/workflows/raqeem-core.yml']
   pull_request:
-    paths: ['raqeem-core/**', '.github/workflows/raqeem-core.yml']
+    paths: ['raqeem-core/**', 'src/arabic-eq/index.html', '.github/workflows/raqeem-core.yml']
 
 permissions:
   contents: read
@@ -49,3 +51,16 @@ jobs:
       - run: npm ci
       # fails below these floors (repository tests only, without the private corpus)
       - run: npm run coverage:check
+
+  tool-link:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: raqeem-core/package-lock.json
+      - run: npm ci
+      - name: the tool's copy of raqeem-core is the tested source
+        run: npm run check:engine

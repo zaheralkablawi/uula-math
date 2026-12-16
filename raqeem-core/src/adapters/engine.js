@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: UNLICENSED
 import { table } from '../table.js';
+import { parse as coreParse, RaqeemError, commands } from '../index.js';
+import { P } from '../parser/core.js';
+import { normalizeMap, joinRows } from '../source.js';
+import { CMD_RENAME } from '../commands.js';
+import { depthOf } from '../ast.js';
 // Adapter for the UULA Arabic Math renderer (src/arabic-eq/index.html).
 // The core AST is font-free; that renderer draws some signs with private-use glyphs of the
 // UULA Sans / Mazeri fonts. toEngine() turns a core AST into the exact tree the renderer expects.
@@ -40,4 +45,30 @@ function toEngine(v) {
   return o;
 }
 
-export { toEngine };
+// ---- the renderer's parser (the live tool reads every source through these, 0.4.5) ----
+// The renderer expects an Error with .message and .pos (the offset its «اذهب إلى مكان الخطأ» selects).
+const MAXDEPTH = 100;
+const toEngineError = e => { if (!(e instanceof RaqeemError)) return e; const r = new Error(e.message); r.pos = e.offset ?? null; r.code = e.code; return r; };
+
+/** A whole source, as the renderer draws it: lines of nodes in its encoding. The renderer never had a length limit,
+ *  so none is added here; the nesting limit is the core's (100, as in the tool since 0.4.2). */
+function engineParse(source) {
+  try { return toEngine(coreParse(source, { maxLength: Infinity, maxDepth: MAXDEPTH })); }
+  catch (e) { throw toEngineError(e); }
+}
+
+/** One piece the renderer builds itself (a number on an axis, a label, a row of a vertical operation): read as a
+ *  single line, without line splitting, like the renderer's own reader did. Throws on anything it cannot read; the
+ *  renderer then draws the piece as plain text. */
+function engineInline(piece) {
+  const nodes = new P(normalizeMap(String(piece)).s, { notes: [], maxDepth: MAXDEPTH }).seq(null);
+  const d = depthOf(nodes); if (d.depth > MAXDEPTH) { const e = new Error(`المعادلة متداخلة أكثر من الحد (${MAXDEPTH} مستوى)؛ قسّمها إلى أجزاء`); e.pos = null; throw e; }
+  return toEngine(nodes);
+}
+
+/** Old command names written in saved toolbar settings, rewritten to today's (the core's CMD_RENAME). */
+const renameCmds = s => typeof s === 'string' ? CMD_RENAME.reduce((t, [a, b]) => t.split(a).join(b), s) : s;
+/** Every command name the core reads (for the «هل تقصد…» warning). */
+const commandNames = () => commands().map(c => c.name);
+
+export { toEngine, engineParse, engineInline, renameCmds, commandNames, joinRows };
