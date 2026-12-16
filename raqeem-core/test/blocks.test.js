@@ -127,3 +127,35 @@ test('تمثيل.بياني: the supported forms stay drawn, and correctly (0.4.
   // س ص > ١ is one shading when the drawing has only positive س
   p = parse('تمثيل.بياني{س ص > ١ ; ٠ ≤ س ≤ ٥ ; −٥ ≤ ص ≤ ٥}')[0][0]; assert.equal(p.fns[0].ineq.up, true); assert.ok(near(p.fns[0].f(4), 0.25));
 });
+
+// ---- 0.4.3: the forms are decided from the structure; undefined numbers are refused ----
+
+test('تمثيل.بياني: forms refused from their structure, and undefined numbers (0.4.3)', () => {
+  for (const s of [
+    '١/ص = س', 'جا(ص) = س', 'ص + جا(باي ص) = س', 'ص^٠٫٥ > ١',   // ص where no polynomial holds it
+    'جا(س) ص > ١', 'س^٣ ص > ١',                                  // the sign of the coefficient of ص is not known / changes
+    'س > ١/٠', 'س ≤ جذر(−٤)', 'س = ١/٠', 'س = جذر(−١)',          // undefined vertical edges and lines
+    'ص > ١/٠', 'ص = ١/٠ + س', 'ص = جذر(−١)س',                   // undefined numbers
+    '٠س > ٢', 'س − س = ٠',                                       // neither س nor ص
+    'س > ١٫٢٫٣', 'ص = ١٫٢٫٣',                                    // not numbers
+  ]) {
+    const r = tryParse('تمثيل.بياني{' + s + ' ; شبكة}');
+    assert.equal(r.ok, false, s);
+    assert.equal(r.error.code, CODES.GRAPH_EXPRESSION, s);
+  }
+  assert.equal(tryParse('رسم{س + ١/٠}').error.code, CODES.GRAPH_EXPRESSION);
+  // accepted: the sign of the coefficient of ص is proved (a constant, س² + ١, س² with its double root, ص cancelled)
+  assert.equal(plotOf('(س^٢ + ١) ص > ١').fns[0].ineq.up, true);
+  assert.equal(plotOf('−(س^٢ + ١) ص > ١').fns[0].ineq.up, false);
+  assert.equal(plotOf('٢ص − ٢ص + س > ١').fns[0].ineq.vert, true);
+  assert.equal(plotOf('ص > جا(س)').fns[0].ineq.up, true);
+});
+
+test('تمثيل.بياني: values that are not numbers are notes, not misread values (0.4.3)', () => {
+  const codes = s => validate(s).diagnostics.map(d => d.code);
+  assert.deepEqual(codes('تمثيل.بياني{س + ١ ; ١٫٢٫٣ ≤ س ≤ ٥}'), [CODES.IGNORED_VALUE]);   // was read 1.2
+  assert.deepEqual(codes('تمثيل.بياني{نقطة أ (١٫٢٫٣ ، ٢)}'), [CODES.IGNORED_VALUE]);
+  assert.deepEqual(codes('تمثيل.بياني{تقارب س = ١/٠}'), [CODES.IGNORED_LINE]);           // was read 1
+  assert.deepEqual(codes('رسم{س}{١٫٢٫٣}{٥}'), [CODES.IGNORED_VALUE]);
+  assert.deepEqual(codes('تمثيل.بياني{س + ١ ; −٢٫٥ ≤ س ≤ ٥}'), []);
+});
