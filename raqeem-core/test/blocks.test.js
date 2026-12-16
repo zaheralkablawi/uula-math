@@ -184,3 +184,24 @@ test('تمثيل.بياني: undefined parts and oversized formulas are refused 
   assert.equal(tryParse('رسم{' + '(س + ١)^٨'.repeat(3000) + '}').error.code, CODES.GRAPH_EXPRESSION);
   assert.ok(Date.now() - t0 < 500);
 });
+
+// ---- 0.4.5 ----
+
+test('تمثيل.بياني: a root of order zero or of an unfixed order is refused (0.4.5)', () => {
+  for (const s of ['ص = جذر[٠]{س}', 'ص = جذر[٠](س)', 'ص = جذر[س]{٨}', 'ص = جذر[٢٫٥]{س}', 'ص > جذر[٠]{س}']) {
+    const r = tryParse('تمثيل.بياني{' + s + ' ; شبكة}'); assert.equal(r.ok, false, s); assert.equal(r.error.code, CODES.GRAPH_EXPRESSION, s);
+  }
+  assert.equal(tryParse('رسم{جذر[٠]{س}}').error.code, CODES.GRAPH_EXPRESSION);
+  assert.ok(plotOf('ص = جذر[٣]{س}'));
+  // outside graphs a root is notation only: جذر[٠]{س} is still drawn as written
+  assert.equal(tryParse('جذر[٠]{س}').ok, true);
+});
+
+test('تمثيل.بياني: simplification keeps the domain of what it removes (0.4.5)', () => {
+  // was a whole horizontal line, and a vertical line at س = −٢ where جذر(س) is undefined
+  const f = plotOf('ص = ٢ − (جذر(س) − جذر(س))').fns[0].f; assert.equal(f(1), 2); assert.ok(Number.isNaN(f(-1)));
+  for (const s of ['جذر(س) − جذر(س) + س = −٢', 'ص(جذر(س) − جذر(س)) + ص = ١']) {
+    const r = tryParse('تمثيل.بياني{' + s + ' ; شبكة}'); assert.equal(r.ok, false, s); assert.equal(r.error.code, CODES.GRAPH_EXPRESSION, s);
+  }
+  assert.deepEqual(plotOf('س − س + س = ٢').fns[0].vline, 2);   // a polynomial: defined everywhere, as before
+});
