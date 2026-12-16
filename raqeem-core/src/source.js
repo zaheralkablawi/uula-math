@@ -20,6 +20,7 @@ function normalizeMap(line){
     const m=MULTI.find(([a])=>line.startsWith(a,i));
     if (m){ out+=m[1]; map.push(i); i+=m[0].length; continue; }
     const c=line[i];
+    if (c==='\r'){ i++; continue; } // CR of Windows line ends (CRLF) is not drawn (0.2.0: it was drawn as a symbol); offsets stay those of the source
     if (txt[i] && (c==='*' || (c==='-' && /\p{L}/u.test(line[i-1]||'') && /\p{L}/u.test(line[i+1]||'')))){ out+=c; map.push(i); i++; continue; }
     out+= ONE[c] || (c>='۰'&&c<='۹' ? String.fromCharCode(c.charCodeAt(0)-0x06F0+0x0660) : c); map.push(i); i++; // Persian digits ۱۲۳ = ١٢٣
   }
@@ -38,7 +39,7 @@ function joinRows(src){
     if (set.has(i)){ out+= c==='{' ? '\u0002' : '\u0001'; continue; }
     if (c==='{'){ d++; gs.push(!!wrapOpener(src.slice(Math.max(0,i-60), i+1))); } else if (c==='}'){ d=Math.max(0,d-1); gs.pop(); }
     if (c==='\n' && d>0 && gs.every(Boolean)){ out+='\n'; continue; } // Enter inside نص{…} (or a color, weight, font, size) is always a new line
-    if (c==='\n' && d>0){ const prev=out.replace(/[ \t]+$/,'').slice(-1), next=(src.slice(i+1).match(/^[ \t]*(.)/)||[])[1];
+    if (c==='\n' && d>0){ const prev=out.replace(/[ \t\r]+$/,'').slice(-1), next=(src.slice(i+1).match(/^[ \t\r]*(.)/)||[])[1];
       out += (prev==='{' || prev===';' || prev==='' || next==='}' || next===';' || next===undefined || next==='\n') ? ' ' : ';'; }
     else out+=c; }
   return out;
