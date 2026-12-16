@@ -61,10 +61,10 @@
       const area = h.w * h.h;
       if (h.ph){ put(h.o0, h.x + h.w/2, h.y, h.h, -1); continue; }
       const r = (h.leaf ? 0 : 1e9) + area;
-      put(h.o0, h.x + h.w, h.y, h.h, r);   // right to left: the start of a piece is its right edge
-      put(h.o1, h.x, h.y, h.h, r + .5);
+      const seg = text.slice(h.o0, h.o1), n = seg.length, ltr = h.leaf && n > 1 && NUM.test(seg); // a number reads left to right, its edges too (Zaher 2026-12-16: selecting ٤ in ٢,٤ took ٢)
+      put(h.o0, ltr ? h.x : h.x + h.w, h.y, h.h, r);   // right to left: the start of a piece is its right edge
+      put(h.o1, ltr ? h.x + h.w : h.x, h.y, h.h, r + .5);
       if (!h.leaf) continue;
-      const seg = text.slice(h.o0, h.o1), n = seg.length;
       if (isHint(seg)){ h.hint = true; continue; }
       if (n > 1 && NUM.test(seg)) for (let k = 1; k < n; k++) put(h.o0 + k, h.x + h.w * k / n, h.y, h.h, r);       // numbers read left to right
       else if (n > 1 && WORD.test(seg)) for (let k = 1; k < n; k++) put(h.o0 + k, h.x + h.w * (1 - k / n), h.y, h.h, r);
