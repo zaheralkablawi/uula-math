@@ -481,7 +481,8 @@
   window.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ins="خط{|}"]'); if (!b || !on) return;
     const v = src.value; let a = src.selectionStart, z = src.selectionEnd;
     if (a === z){ if (!/[0-9٠-٩]/.test(v[a - 1] || '')) return; a = a - 1; }
-    else if (!v.slice(a, z).trim() || /[{}]/.test(v.slice(a, z)) && !balanced(v.slice(a, z))) return;
+    else { if (/[0-9٠-٩]/.test(v.slice(a, z))){ while (a < z && /[\s,،٫.]/.test(v[a])) a++; while (z > a && /[\s,،٫.]/.test(v[z - 1])) z--; } // a selection that caught the decimal comma keeps the bar on the digits only (Zaher 2026-12-16)
+      if (!v.slice(a, z).trim() || /[{}]/.test(v.slice(a, z)) && !balanced(v.slice(a, z))) return; }
     e.preventDefault(); e.stopImmediatePropagation();
     const t = 'خط{' + v.slice(a, z) + '}'; src.focus(); src.setRangeText(t, a, z, 'end'); src.setSelectionRange(a + t.length, a + t.length);
     src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; }, true);
