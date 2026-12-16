@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { parse, tryParse, validate, modernize, commands, semantic, sameMath, RaqeemError, CODES, VERSION } from '../src/index.js';
 import { toEngine } from '../src/adapters/engine.js';
@@ -8,7 +9,10 @@ import { FONT_CODES } from './helpers.js';
 const one = src => semantic(parse(src))[0];          // first line, without positions
 const kinds = src => one(src).map(n => n.t);
 
-test('version is SemVer', () => assert.match(VERSION, /^\d+\.\d+\.\d+(-[\w.]+)?$/));
+test('version is SemVer and the same as package.json', () => {
+  assert.match(VERSION, /^\d+\.\d+\.\d+(-[\w.]+)?$/);
+  assert.equal(VERSION, JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
+});
 
 test('source: positions map back to what was typed', () => {
   const { s, map } = normalizeMap('أ<=ب');
