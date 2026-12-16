@@ -339,6 +339,13 @@ body.vis-lay .symhead.tbar>.fmtg{order:2!important;margin-inline-end:3px!importa
 body.vis-lay .symhead.tbar>.iconbar:not(.vnum):not(.vundo){order:3}
 body.vis-lay .symhead.tbar>.iconbar:not(.vnum):not(.vundo)>.ibg:has(#copySrc){order:0}
 body.vis-lay .symhead.tbar>.iconbar.vnum .alwrap #alignBtn{width:26px!important;height:28px!important;padding:0!important}
+
+/* drag tools / symbols to a new place while editing (Zaher 2026-12-16) */
+.vis-rst{position:absolute;left:62px;top:4px;z-index:5;height:24px;padding:0 8px;border:1px solid #1f71de;border-radius:6px;background:#fff;color:#1f71de;font:600 12px system-ui,sans-serif;cursor:pointer}
+body.vis-lay .p2sec.vis-editing .p2items button{cursor:grab;touch-action:none}
+body.vis-lay .p2items button.vis-drag{position:relative;z-index:20;opacity:.85;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:grabbing;transition:none}
+body.vis-lay .p2items button.vis-dr{box-shadow:inset -3px 0 0 #1f71de}
+body.vis-lay .p2items button.vis-dl{box-shadow:inset 3px 0 0 #1f71de}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -5959,9 +5966,11 @@ window.__aeqGrid = (function(){
   // ✎ beside «الأدوات» and «الرموز» (Zaher 2026-12-14): hide the tools / symbols never used — hidden, not deleted; ✎ again shows them all to bring one back
   (function hideEdit(){ const KEY = 'aeqv-hide', H = (() => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return {tools: new Set(o.tools || []), syms: new Set(o.syms || [])}; } catch(e){ return {tools: new Set(), syms: new Set()}; } })();
     const ED = {tools: false, syms: false}, save = () => localStorage.setItem(KEY, JSON.stringify({tools: [...H.tools], syms: [...H.syms]}));
+    // drag a tool / symbol to a new place while editing (Zaher 2026-12-16); the order is kept in localStorage['aeqv-order'] = {tools: [data-ins…], syms: [symbol…]}
+    const OK = 'aeqv-order', O = (() => { try { return JSON.parse(localStorage.getItem(OK) || '{}') || {}; } catch(e){ return {}; } })(), saveO = () => localStorage.setItem(OK, JSON.stringify(O));
     const keyOf = (sec, b) => sec === 'tools' ? b.dataset.ins : (b.dataset.ch || b.textContent);
     const items = s => [...s.querySelectorAll('.p2items button')].filter(b => b.classList.contains('ico') || b.classList.contains('sym'));
-    const TIP = {tools: '✎ إخفاء أدوات لا تستعملها: اضغط ✎ ثم اضغط الأداة (تُخفى ولا تُحذف)', syms: '✎ إخفاء رموز لا تستعملها: اضغط ✎ ثم اضغط الرمز (تُخفى ولا تُحذف)'};
+    const TIP = {tools: '✎ اضغط أداة لإخفائها أو إرجاعها، واسحبها لتغيير مكانها', syms: '✎ اضغط رمزًا لإخفائه أو إرجاعه، واسحبه لتغيير مكانه'};
     const PEN = '<path d="M11.5 3.5l3 3L7 14H4v-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>';
     const ICO = {tools: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">' + PEN + '<rect x="12" y="12" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="1.8 1.2"/></svg>',
       syms: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">' + PEN + '<text x="15" y="18.5" font-size="9" text-anchor="middle" fill="currentColor" font-family="sans-serif">±</text></svg>',
@@ -5978,8 +5987,33 @@ window.__aeqGrid = (function(){
         if (e){ const l = ED[sec] ? '✓ إنهاء ' + LAB[sec] : LAB[sec]; if (e.textContent !== l) e.textContent = l; e.title = TIP[sec]; }
         let d = s.querySelector(':scope > .vis-done'); if (ED[sec] && !d){ d = document.createElement('button'); d.type = 'button'; d.className = 'vis-hed vis-done'; d.dataset.hsec = sec; d.innerHTML = ICO.done + '<span>تم</span>'; d.title = '✓ إنهاء ' + LAB[sec]; s.prepend(d); }
         if (!ED[sec] && d) d.remove();
+        let r = s.querySelector(':scope > .vis-rst'); if (ED[sec] && !r && (O[sec] || []).length){ r = document.createElement('button'); r.type = 'button'; r.className = 'vis-rst'; r.dataset.hsec = sec; r.textContent = '↺ الترتيب الأصلي'; r.title = 'إرجاع ' + (sec === 'tools' ? 'الأدوات' : 'الرموز') + ' إلى ترتيبها الأصلي'; s.prepend(r); }
+        if (r && (!ED[sec] || !(O[sec] || []).length)) r.remove();
         s.classList.toggle('vis-editing', ED[sec]);
+        const ord = O[sec] || []; items(s).forEach(b => { const i = ord.indexOf(keyOf(sec, b)), o = !ord.length ? '' : String(i < 0 ? 9000 : i + 1); if (b.style.order !== o) b.style.order = o; });
         items(s).forEach(b => { const h = H[sec].has(keyOf(sec, b)); b.classList.toggle('vis-h', h && !ED[sec]); b.classList.toggle('vis-hx', h && ED[sec]); }); }); };
+    let DR = null, eatClick = 0;
+    const shown = s => items(s).filter(b => b.offsetParent).map((b, k) => [b, +getComputedStyle(b).order || 0, k]).sort((x, y) => x[1] - y[1] || x[2] - y[2]).map(x => x[0]);
+    document.addEventListener('dragstart', e => { const s = e.target.closest && e.target.closest('.p2sec[data-sec]'); if (s && ED[s.dataset.sec]) e.preventDefault(); }, true);
+    document.addEventListener('pointerdown', e => { if (e.button) return; const b = e.target.closest && e.target.closest('.p2sec[data-sec] .p2items button'); if (!b) return; const s = b.closest('.p2sec'); if (!ED[s.dataset.sec]) return;
+      DR = {b, s, x: e.clientX, y: e.clientY, on: false}; }, true);
+    document.addEventListener('pointermove', e => { if (!DR) return; const dx = e.clientX - DR.x, dy = e.clientY - DR.y;
+      if (!DR.on && Math.hypot(dx, dy) < 5) return; DR.on = true; e.preventDefault();
+      DR.b.classList.add('vis-drag'); DR.b.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      DR.s.querySelectorAll('.vis-dl,.vis-dr').forEach(x => x.classList.remove('vis-dl', 'vis-dr'));
+      const t = target(e); if (t) t.b.classList.add(t.after ? 'vis-dl' : 'vis-dr'); }, true);
+    function target(e){ DR.b.style.pointerEvents = 'none'; const el = document.elementFromPoint(e.clientX, e.clientY); DR.b.style.pointerEvents = '';
+      const b = el && el.closest && el.closest('.p2items button'); if (!b || b === DR.b || b.closest('.p2sec') !== DR.s || !items(DR.s).includes(b)) return null;
+      const r = b.getBoundingClientRect(); return {b, after: e.clientX < r.left + r.width / 2}; } // right-to-left rows: the left half drops after it
+    document.addEventListener('pointerup', e => { if (!DR) return; const D = DR; DR = null; if (!D.on) return;
+      e.preventDefault(); eatClick = Date.now(); const t = (() => { DR = D; const r = target(e); DR = null; return r; })();
+      D.b.classList.remove('vis-drag'); D.b.style.transform = ''; D.s.querySelectorAll('.vis-dl,.vis-dr').forEach(x => x.classList.remove('vis-dl', 'vis-dr'));
+      if (!t) return; const sec = D.s.dataset.sec, list = shown(D.s).filter(b => b !== D.b), at = list.indexOf(t.b) + (t.after ? 1 : 0); list.splice(at, 0, D.b);
+      const keys = list.map(b => keyOf(sec, b)), all = (O[sec] || []).slice(), slots = all.map((k, i) => keys.includes(k) ? i : -1).filter(i => i >= 0);
+      let n = 0; slots.forEach(i => { all[i] = keys[n++]; }); // the moved tab keeps its places in the whole list
+      while (n < keys.length) all.push(keys[n++]); O[sec] = all.filter((k, i) => all.indexOf(k) === i); saveO(); apply(); }, true);
+    document.addEventListener('click', e => { if (Date.now() - eatClick < 400 && e.target.closest && e.target.closest('.p2items')){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+      const r = e.target.closest && e.target.closest('.vis-rst'); if (r){ e.preventDefault(); e.stopImmediatePropagation(); delete O[r.dataset.hsec]; saveO(); apply(); return; } }, true);
     document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.vis-hed'); if (t){ e.preventDefault(); e.stopImmediatePropagation(); ED[t.dataset.hsec] = !ED[t.dataset.hsec]; apply(); const m = t.closest('[role="menu"]'); if (m && !m.hidden) setTimeout(() => document.body.click(), 0); return; }
       const b = e.target.closest && e.target.closest('.p2sec[data-sec] .p2items button'); if (!b) return; const s = b.closest('.p2sec'), sec = s.dataset.sec; if (!ED[sec]) return;
       e.preventDefault(); e.stopImmediatePropagation(); const k = keyOf(sec, b); if (!k) return; if (H[sec].has(k)) H[sec].delete(k); else H[sec].add(k); save(); apply(); }, true);
