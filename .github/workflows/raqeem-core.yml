@@ -1,6 +1,7 @@
 # Raqeem Core: lint, tests and coverage on every push and pull request that touches raqeem-core/ or the tool's
 # source. The tool (src/arabic-eq/index.html) carries a generated copy of raqeem-core as its only reader: the
-# `tool-link` job fails if that copy differs from a fresh build of raqeem-core/src.
+# `tool-link` job fails if that copy, or the copy inside the publish-ready app.html, differs from a fresh build of
+# raqeem-core/src; `tool-build` rebuilds the tool from src/ and fails unless the result is app.html byte for byte.
 # The book corpus (5535 equations) is not in this public repository: `npm run test:corpus` runs it where
 # RAQEEM_CORPUS points at the private fixtures (see raqeem-core/README.md), never here. This workflow checks
 # that no corpus file was committed.
@@ -8,9 +9,9 @@ name: raqeem-core
 
 on:
   push:
-    paths: ['raqeem-core/**', 'src/arabic-eq/index.html', '.github/workflows/raqeem-core.yml']
+    paths: ['raqeem-core/**', 'src/**', 'app.html', '.github/workflows/raqeem-core.yml']
   pull_request:
-    paths: ['raqeem-core/**', 'src/arabic-eq/index.html', '.github/workflows/raqeem-core.yml']
+    paths: ['raqeem-core/**', 'src/**', 'app.html', '.github/workflows/raqeem-core.yml']
 
 permissions:
   contents: read
@@ -64,3 +65,18 @@ jobs:
       - run: npm ci
       - name: the tool's copy of raqeem-core is the tested source
         run: npm run check:engine
+
+  tool-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow
+      - run: python3 build_addin.py && python3 visual/build_next.py
+      - name: app.html (what Pages publishes) is the build of src/, byte for byte
+        run: cmp ../build/next/app.html ../app.html || { echo 'app.html is not the build of src/: run the build and copy build/next/app.html'; exit 1; }

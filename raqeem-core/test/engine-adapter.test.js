@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-// The renderer's side of the adapter (src/adapters/engine.js, 0.4.5): the live tool reads every source and every
+// The renderer's side of the adapter (src/adapters/engine.js, 0.4.5–0.4.6): the live tool reads every source and every
 // piece it draws through these functions, so their contract with the renderer is tested here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,6 +27,19 @@ test('engineInline: one piece, read as a single line, in the renderer encoding',
   assert.equal(JSON.stringify(engineInline('كسر{٣}{٤}')).includes('"o0"'), false);
   assert.throws(() => engineInline('كسر{١}{'), Error);
   assert.throws(() => engineInline('س' + '^٢'.repeat(150)), /متداخلة/);
+});
+
+test('engineInline: the nesting limit is checked before parsing (0.4.6: deep brackets overflowed the stack)', () => {
+  // before 0.4.6 these threw RangeError (Maximum call stack size exceeded) before the depth check was reached
+  const deep = ['('.repeat(20000) + 'س', '{'.repeat(20000), '['.repeat(20000) + 'س',
+    'جذر{'.repeat(5000) + 'س' + '}'.repeat(5000), 'نص{' + '$('.repeat(20000) + '}', 'كسر{'.repeat(3000) + '١}{٢}'.repeat(3000)];
+  for (const v of deep) {
+    const e = (() => { try { engineInline(v); } catch (x) { return x; } })();
+    assert.ok(e && !(e instanceof RangeError), v.slice(0, 8)); assert.match(e.message, /متداخلة/); assert.equal(e.code, 'E_LIMIT_DEPTH'); assert.equal(e.pos, null);
+  }
+  assert.ok(engineInline('('.repeat(100) + 'س' + ')'.repeat(100)));                        // the limit itself is allowed
+  assert.throws(() => engineInline('('.repeat(101) + 'س' + ')'.repeat(101)), /متداخلة/);
+  assert.ok(engineInline('\\{'.repeat(20000)));                                            // drawn braces are not nesting
 });
 
 test('renameCmds, commandNames and joinRows are the core tables', () => {
