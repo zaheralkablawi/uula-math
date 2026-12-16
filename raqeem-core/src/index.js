@@ -8,20 +8,11 @@ import { modernize as modernizeWith } from './convert.js';
 import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS, ROLE, LEGACY_ROLE, legacyRoleOf, roleOf } from './commands.js';
 import { annotateRoles, walk, semantic, sameMath, depthOf } from './ast.js';
 
-const VERSION = '0.4.5';
+import { nesting } from './limits.js';
+
+const VERSION = '0.4.6';
 const DEFAULTS = Object.freeze({ maxLength: 100000, maxDepth: 100, meaning: 'current' });
 const MEANINGS = ['current', 'legacy'];
-
-/** Deepest bracket nesting ( { [ in source; escaped \{ \} are drawn braces, not groups. */
-function nesting(source) {
-  let d = 0, max = 0;
-  for (let i = 0; i < source.length; i++) {
-    const c = source[i]; if (source[i - 1] === '\\') continue;
-    if (c === '{' || c === '(' || c === '[') { if (++d > max) max = d; }
-    else if (c === '}' || c === ')' || c === ']') d = Math.max(0, d - 1);
-  }
-  return max;
-}
 
 /**
  * Parse Raqeem source into an AST: an array of lines, each an array of nodes (docs/AST.md).

@@ -5,6 +5,7 @@ import { P } from '../parser/core.js';
 import { normalizeMap, joinRows } from '../source.js';
 import { CMD_RENAME } from '../commands.js';
 import { depthOf } from '../ast.js';
+import { nesting } from '../limits.js';
 // Adapter for the UULA Arabic Math renderer (src/arabic-eq/index.html).
 // The core AST is font-free; that renderer draws some signs with private-use glyphs of the
 // UULA Sans / Mazeri fonts. toEngine() turns a core AST into the exact tree the renderer expects.
@@ -61,9 +62,17 @@ function engineParse(source) {
  *  single line, without line splitting, like the renderer's own reader did. Throws on anything it cannot read; the
  *  renderer then draws the piece as plain text. */
 function engineInline(piece) {
-  const nodes = new P(normalizeMap(String(piece)).s, { notes: [], maxDepth: MAXDEPTH }).seq(null);
-  const d = depthOf(nodes); if (d.depth > MAXDEPTH) { const e = new Error(`المعادلة متداخلة أكثر من الحد (${MAXDEPTH} مستوى)؛ قسّمها إلى أجزاء`); e.pos = null; throw e; }
+  const s = normalizeMap(String(piece)).s;
+  // brackets first, before any recursion: 20000 « ( » must be refused, not overflow the stack (0.4.6)
+  if (nesting(s) > MAXDEPTH) throw depthError();
+  const nodes = new P(s, { notes: [], maxDepth: MAXDEPTH }).seq(null);
+  // then the tree: س^٢^٢… or س/٢/٢… nest without brackets
+  if (depthOf(nodes).depth > MAXDEPTH) throw depthError();
   return toEngine(nodes);
+}
+function depthError() {
+  const e = new Error(`المعادلة متداخلة أكثر من الحد (${MAXDEPTH} مستوى)؛ قسّمها إلى أجزاء`);
+  e.pos = null; e.code = 'E_LIMIT_DEPTH'; return e;
 }
 
 /** Old command names written in saved toolbar settings, rewritten to today's (the core's CMD_RENAME). */

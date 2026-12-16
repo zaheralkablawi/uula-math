@@ -3464,10 +3464,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
   var NAMES = [...new Set(CMDS.map((c) => c[0]).filter((c) => !c.startsWith("\\")))].concat(["أقواس", "رسم", "تمييز", "تحقق", "قبعة", "تكرار", "مجموعة", "محاذاة", "قيمة.معيارية"]);
   var NAME_SET = new Set(NAMES);
 
-  // src/index.js
-  var VERSION = "0.4.5";
-  var DEFAULTS = Object.freeze({ maxLength: 1e5, maxDepth: 100, meaning: "current" });
-  var MEANINGS = ["current", "legacy"];
+  // src/limits.js
   function nesting(source) {
     let d = 0, max = 0;
     for (let i = 0; i < source.length; i++) {
@@ -3479,6 +3476,11 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
     }
     return max;
   }
+
+  // src/index.js
+  var VERSION = "0.4.6";
+  var DEFAULTS = Object.freeze({ maxLength: 1e5, maxDepth: 100, meaning: "current" });
+  var MEANINGS = ["current", "legacy"];
   var parse2 = (source, options) => read(source, options).ast;
   function read(source, options = {}) {
     if (options === null || typeof options !== "object") throw new RaqeemError(CODES.INPUT_TYPE, "الخيارات تكون كائنًا");
@@ -3567,14 +3569,17 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
     }
   }
   function engineInline(piece) {
-    const nodes = new P(normalizeMap(String(piece)).s, { notes: [], maxDepth: MAXDEPTH }).seq(null);
-    const d = depthOf(nodes);
-    if (d.depth > MAXDEPTH) {
-      const e = new Error(`المعادلة متداخلة أكثر من الحد (${MAXDEPTH} مستوى)؛ قسّمها إلى أجزاء`);
-      e.pos = null;
-      throw e;
-    }
+    const s = normalizeMap(String(piece)).s;
+    if (nesting(s) > MAXDEPTH) throw depthError();
+    const nodes = new P(s, { notes: [], maxDepth: MAXDEPTH }).seq(null);
+    if (depthOf(nodes).depth > MAXDEPTH) throw depthError();
     return toEngine(nodes);
+  }
+  function depthError() {
+    const e = new Error(`المعادلة متداخلة أكثر من الحد (${MAXDEPTH} مستوى)؛ قسّمها إلى أجزاء`);
+    e.pos = null;
+    e.code = "E_LIMIT_DEPTH";
+    return e;
   }
   var renameCmds = (s) => typeof s === "string" ? CMD_RENAME.reduce((t, [a, b]) => t.split(a).join(b), s) : s;
   var commandNames = () => commands().map((c) => c.name);
