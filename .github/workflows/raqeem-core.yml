@@ -39,6 +39,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - name: docs/COMMANDS.md matches the library
+        run: npm run check:docs
 
   coverage:
     runs-on: ubuntu-latest

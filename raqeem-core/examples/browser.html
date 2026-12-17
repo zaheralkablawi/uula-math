@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Raqeem Core in the browser</title>
+<!-- Serve the raqeem-core folder over HTTP (ES modules do not load from file://), e.g.:
+     npx http-server .   or   python3 -m http.server   then open /examples/browser.html -->
+<style>body{font:14px system-ui;margin:2em}textarea{width:100%;height:5em;font-size:18px}pre{background:#f4f4f4;padding:1em;direction:ltr;text-align:left}</style>
+</head>
+<body>
+<h1>رقيم: تحقق مباشر</h1>
+<textarea id="src">كسر{س + ١}{٢} = جذر{٩}</textarea>
+<p id="status"></p>
+<pre id="out"></pre>
+<script type="module">
+  import { validate, parse, semantic, VERSION } from '../src/index.js';
+  const src = document.getElementById('src'), status = document.getElementById('status'), out = document.getElementById('out');
+  function update() {
+    const r = validate(src.value);
+    status.textContent = `raqeem-core ${VERSION}: ` + (r.valid ? 'صحيح' : 'فيه خطأ') +
+      r.diagnostics.map(d => ` · ${d.code} (سطر ${d.line ?? '?'}، عمود ${d.column ?? '?'}): ${d.message}`).join('');
+    out.textContent = r.valid ? JSON.stringify(semantic(parse(src.value)), null, 1) : '';
+  }
+  src.addEventListener('input', update);
+  update();
+  window.__raqeemReady = true;
+</script>
+</body>
+</html>

@@ -10,6 +10,7 @@
   "files": [
     "src",
     "docs",
+    "examples",
     "README.md",
     "CHANGELOG.md"
   ],
@@ -20,11 +21,13 @@
     "test": "node --test test/*.test.js",
     "coverage": "node --test --experimental-test-coverage --test-coverage-exclude=test/** test/*.test.js",
     "lint": "eslint .",
-    "check": "npm run lint && npm test",
+    "check": "npm run lint && npm test && npm run check:docs",
     "coverage:check": "node --test --experimental-test-coverage --test-coverage-exclude=test/** --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=85 test/*.test.js",
     "test:corpus": "node --test test/corpus.js",
     "build:engine": "node scripts/engine-bundle.mjs",
-    "check:engine": "node scripts/engine-bundle.mjs --check"
+    "check:engine": "node scripts/engine-bundle.mjs --check",
+    "build:docs": "node scripts/docs-catalog.mjs",
+    "check:docs": "node scripts/docs-catalog.mjs --check"
   },
   "license": "UNLICENSED",
   "private": true,
