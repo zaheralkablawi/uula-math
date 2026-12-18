@@ -1046,6 +1046,8 @@ function rowBox(list, sz){
     while(i<L.length){ if(inNum(i)){ let j=i; while(j<L.length && inNum(j)) j++; const run=L.slice(i,j); if (run.some(n=>n.t!=='txt')) run.reverse(); out.push(...run); i=j; } else out.push(L[i++]); }
     list=Object.assign(out,{pos:list.pos});
   }
+  { const INT=n=>n && n.t==='txt' && n.k==='num' && /^[0-9\u0660-\u0669\uE030-\uE039]+$/.test(n.s), NUMS=l=>Array.isArray(l) && l.length>0 && l.every(m=>m && m.t==='txt' && m.k==='num'), MF=n=>n && n.t==='frac' && NUMS(n.n) && NUMS(n.d); // mixed number: the whole number on the left, the fraction on its right (Zaher 2026-12-18)
+    if (list.some(MF)){ const out=[]; for (let i=0;i<list.length;i++){ if (INT(list[i])){ let j=i+1; while (list[j] && list[j].t==='space') j++; if (MF(list[j])){ out.push(list[j], ...list.slice(i+1,j), list[i]); i=j; continue; } } out.push(list[i]); } list=Object.assign(out,{pos:list.pos}); } }
   let afterQ=false;
   for (let n of list){
     if (afterQ){ if (n.t==='space') continue; // after the red Q: always 0.2 cm, then the first word
