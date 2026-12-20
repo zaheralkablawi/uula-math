@@ -4649,7 +4649,11 @@ function boxPlotBox(n, sz){
   const lo=n.lo!=null ? n.lo : Math.min(...BX.map(b=>b.q[0])), hi=n.hi!=null ? n.hi : Math.max(...BX.map(b=>b.q[4]));
   const xa=chartAxis(lo, hi, n.xs, false); if (n.lo==null && xa.lo>=lo-1e-9 && xa.ticks.length<40){ xa.lo-=xa.s; xa.ticks.unshift(Math.round(xa.lo*1e6)/1e6); } if (n.hi==null){ xa.hi+=xa.s; xa.ticks.push(Math.round(xa.hi*1e6)/1e6); }
   const nb=v=>chartTxt(chartFmt(v), ns), xL=xa.ticks.map(nb), u=Math.max(sz*1.0, ...xL.map(b=>b?b.w+sz*.25:0)), PW=(xa.hi-xa.lo)/xa.s*u;
-  const labs=BX.map(b=>chartTxt(b.lab, sz*.8)), labW=Math.max(0,...labs.map(b=>b?b.w+sz*.25:0)), vtop=n.opt['ارقام'] ? sz*.75 : 0;
+  const labs=BX.map(b=>chartTxt(b.lab, sz*.8)), labW=Math.max(0,...labs.map(b=>b?b.w+sz*.25:0)), vtop0=n.opt['ارقام'] ? sz*.75 : 0;
+  // crowded numbers (Zaher 2026-12-20, like his picture: ٥٨٫٥ ٦١٫٥ ٦٣٫٥ close together) stand upright above their lines: the box's three values turn 90°, the ends stay flat
+  if (n.opt['ارقام']) for (const b of BX){ const cs=b.q.map(v=>nb(v)), px=b.q.map(v=>(v-xa.lo)/xa.s*u); b.cs=cs;
+    b.rot=[0,1,2,3].some(i=>px[i+1]-px[i] < (cs[i].w+cs[i+1].w)/2+sz*.12); }
+  const rotH=Math.max(0,...BX.filter(b=>b.rot).map(b=>Math.max(...b.cs.slice(1,4).map(c=>c.w)))), vtop=Math.max(vtop0, rotH ? rotH+sz*.3 : 0);
   const labH=Math.max(sz*.6,...xL.map(b=>b?b.a+b.d:0)), BH=BX.length*(bh+gap+vtop), xl=chartTxt(n.xl, sz*.8);
   const W=ext+PW+ext+labW+(xl?xl.w+sz*.2:0)+t*2, H=sz*.2+BH+sz*.2+labH+sz*.1, ax=AXIS(sz);
   return { w:W, a:ax+H/2, d:H/2-ax, draw(g,x,y){
@@ -4664,10 +4668,15 @@ function boxPlotBox(n, sz){
       stroke(g,t*1.2,()=>{ g.moveTo(X(q[1]),y1); g.lineTo(X(q[3]),y1); g.lineTo(X(q[3]),y2); g.lineTo(X(q[1]),y2); g.closePath(); g.moveTo(X(q[2]),y1); g.lineTo(X(q[2]),y2);
         g.moveTo(X(q[0]),cy); g.lineTo(X(q[1]),cy); g.moveTo(X(q[3]),cy); g.lineTo(X(q[4]),cy); g.moveTo(X(q[0]),cy-bh*.25); g.lineTo(X(q[0]),cy+bh*.25); g.moveTo(X(q[4]),cy-bh*.25); g.lineTo(X(q[4]),cy+bh*.25); });
       if (n.opt['ارقام']){ // close values are pushed apart from the median outward, so no two numbers overlap (Zaher 2026-12-20: ٢٤٫٥ over ٢٥)
-        const cs=q.map(v=>nb(v)), xs=q.map((v,i)=>X(v)-cs[i].w/2), gp=sz*.12;
+        const cs=b.cs, gp=sz*.12;
+        if (b.rot){ const ww=i=>i%4 ? cs[i].a+cs[i].d : cs[i].w, xs=q.map((v,i)=>X(v)-ww(i)/2);
+          for (let i=3;i<5;i++) xs[i]=Math.max(xs[i], xs[i-1]+ww(i-1)+gp); for (let i=1;i>=0;i--) xs[i]=Math.min(xs[i], xs[i+1]-ww(i)-gp);
+          cs.forEach((c,i)=>{ if (i%4===0) return c.draw(g, xs[i], cy-bh*.25-sz*.12-c.d);
+            g.save(); g.translate(xs[i]+c.a, y1-sz*.12); g.rotate(-Math.PI/2); c.draw(g, 0, 0); g.restore(); }); }
+        else { const xs=q.map((v,i)=>X(v)-cs[i].w/2);
         for (let i=3;i<5;i++) xs[i]=Math.max(xs[i], xs[i-1]+cs[i-1].w+gp);
         for (let i=1;i>=0;i--) xs[i]=Math.min(xs[i], xs[i+1]-cs[i].w-gp);
-        cs.forEach((c,i)=>c.draw(g, xs[i], (i===0||i===4 ? cy-bh*.25 : y1)-sz*.12-c.d)); }
+        cs.forEach((c,i)=>c.draw(g, xs[i], (i===0||i===4 ? cy-bh*.25 : y1)-sz*.12-c.d)); } }
       if (labs[k]) labs[k].draw(g, x0+PW+ext+(xl?xl.w+sz*.2:0)+sz*.25, cy+(labs[k].a-labs[k].d)/2); });
   }};
 }
@@ -5028,6 +5037,8 @@ class SvgCtx {
   clip(rule){ const id='cp'+(SvgCtx.cid=(SvgCtx.cid||0)+1); this.out.push(`<clipPath id="${id}"><path d="${this.d}" clip-rule="${rule==='evenodd'?'evenodd':'nonzero'}"/></clipPath><g clip-path="url(#${id})">`); this.gopen=(this.gopen||0)+1; }
   rect(x,y,w,h){ const n=SvgCtx.n; this.d+=`M${n(x)} ${n(y)}L${n(x+w)} ${n(y)}L${n(x+w)} ${n(y+h)}L${n(x)} ${n(y+h)}Z`; }
   setTransform(){} clearRect(){} setLineDash(){} strokeRect(){}
+  translate(x,y){ this.out.push(`<g transform="translate(${SvgCtx.n(x)} ${SvgCtx.n(y)})">`); this.gopen=(this.gopen||0)+1; } // only inside save()/restore() (the box plot's upright numbers)
+  rotate(r){ this.out.push(`<g transform="rotate(${SvgCtx.n(r*180/Math.PI)})">`); this.gopen=(this.gopen||0)+1; }
   fillRect(x,y,w,h){ const n=SvgCtx.n; this.out.push(`<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${SvgCtx.c(this.fillStyle)}"${this.globalAlpha<1?` fill-opacity="${this.globalAlpha}"`:''}/>`); }
   beginPath(){ this.d=''; }
   moveTo(x,y){ this.d+=`M${SvgCtx.n(x)} ${SvgCtx.n(y)}`; }
