@@ -385,6 +385,9 @@ body.vis-symfold .p2sec[data-sec="syms"]{height:auto!important;min-height:0!impo
 body.vis-symfold .p2sec[data-sec="syms"] .p2items,body.vis-symfold .p2sec[data-sec="syms"] .p2chip{display:none!important}
 body.vis-symfold .p2sec[data-sec="syms"] .p2strip{margin-bottom:0}
 #visRC .vtwv{color:#555;padding:0 4px;white-space:nowrap}
+
+/* box plot: the number line's range and step (Zaher 2026-12-20) */
+#visBlk .vbax{display:inline-flex;align-items:center;gap:3px;font-size:12px;white-space:nowrap}#visBlk .vbopts input.vbaxi{width:46px!important;flex:none!important;font:inherit;font-size:12px;padding:1px 4px;border:1px solid #c9d3e0;border-radius:5px;text-align:center}
 </style></head><body>
 
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8551,6 +8554,12 @@ window.__aeqGrid = (function(){
     const rest = lines.filter(l => { const o = opts.find(w => optKey(w) === optKey(l)); if (o){ on0.add(o); return false; } return true; });
     for (const w of opts){ const lb = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'vbo'; c.value = w; c.checked = on0.has(w);
       lb.append(c, ' ' + w); optEl.append(lb); }
+    if (/^صندوق/.test(blk.cmd)){ // the number line's smallest and largest value and its step (Zaher 2026-12-20): one line «محور : من ، إلى ، كل»
+      const k = rest.findIndex(l => /^\s*محور\s*:/.test(l)), ax = k < 0 ? [] : rest.splice(k, 1)[0].replace(/^\s*محور\s*:/, '').split(/[،,]/).map(x => x.trim());
+      const t = rest.findIndex(l => /^\s*تدريج\s*(س\s*)?:/.test(l)); if (t >= 0 && !ax[2]) ax[2] = rest.splice(t, 1)[0].replace(/^[^:]*:/, '').trim();
+      const w = document.createElement('span'); w.className = 'vbax'; w.append('خط الأعداد: ');
+      [['من', 0], ['إلى', 1], ['كل', 2]].forEach(([nm, i]) => { const f = document.createElement('input'); f.type = 'text'; f.dir = 'rtl'; f.className = 'vbaxi'; f.dataset.ax = i; f.value = ax[i] || ''; f.placeholder = 'تلقائي'; f.title = nm === 'كل' ? 'التدريج: ١ أو ٢ أو ٣ …' : (nm === 'من' ? 'أصغر قيمة' : 'أكبر قيمة'); w.append(nm + ' ', f, ' '); });
+      optEl.append(w); }
     venn = /^فن/.test(blk.cmd); vsBox.hidden = true; const nl = /^خط\.أعداد/.test(blk.cmd), vs = bp.querySelector('.vbsets'); vs.hidden = !venn && !nl;
     vs.querySelectorAll('[data-vs="+"],[data-vs="-"]').forEach(x => x.hidden = !venn); vs.querySelectorAll('[data-vs="sol"],[data-vs="pt"],[data-vs="dv"]').forEach(x => x.hidden = !nl); /* one number-line tool: ＋ حل adds a solution line */ rowsEl.innerHTML = ''; const rest2 = venn ? vennOpen(rest) : rest; rest2.forEach(l => addRow(l)); if (!rest2.length) addRow(''); if (venn) vennUI();
     bp.hidden = false; dirty = true;
@@ -8568,11 +8577,11 @@ window.__aeqGrid = (function(){
   function closeBlock(toSrc){ if (!B) return; const blk = blockAtStart(src.value, B.s); B = null; bp.hidden = true; dirty = true; if (GR) GR.close();
     if (toSrc){ src.focus(); if (blk){ src.setSelectionRange(blk.b1 + 1, blk.b1 + 1); } } }
   function writeBack(){ if (!B) return; const blk = blockAtStart(src.value, B.s); if (!blk){ closeBlock(false); return; }
-    const body = '\n' + [...rowsEl.querySelectorAll('input.vm')].map(lineOf).concat([...optEl.querySelectorAll('input.vbo:checked')].map(c => c.value)).concat(venn ? vennShadeLine() : []).join('\n') + '\n';
+    const body = '\n' + [...rowsEl.querySelectorAll('input.vm')].map(lineOf).concat([...optEl.querySelectorAll('input.vbo:checked')].map(c => c.value)).concat(axLine()).concat(venn ? vennShadeLine() : []).join('\n') + '\n';
     src.setRangeText(body, blk.b0, blk.b1, 'preserve'); src.setSelectionRange(blk.b0 + 1, blk.b0 + 1);
     const f = document.activeElement, a = f && f.selectionStart, b = f && f.selectionEnd;
     src.dispatchEvent(new Event('input', {bubbles: true}));
-    if (f && f !== document.activeElement && rowsEl.contains(f)){ f.focus(); f.setSelectionRange(a, b); } }
+    if (f && f !== document.activeElement && (rowsEl.contains(f) || optEl.contains(f))){ f.focus(); f.setSelectionRange(a, b); } }
   function pickHint(i, from, dir){ const re = hintRe(); let m, all = []; while ((m = re.exec(i.value))) all.push([m.index, m.index + m[0].length]);
     const h = dir > 0 ? all.find(r => r[0] >= from) : all.reverse().find(r => r[1] <= from); if (!h) return false; i.setSelectionRange(h[0], h[1]); return true; }
 
@@ -8624,8 +8633,12 @@ window.__aeqGrid = (function(){
     if (b.dataset.vs === '+'){ if (sets.filter(w => w.querySelector('.nm').value.trim() !== 'ش').length >= 3) return; const nm = ['س', 'ص', 'ع', 'ل', 'م'].find(x => !names.includes(x)) || '';
       const i = addRow(nm + ' : العناصر', sets[sets.length - 1] && sets[sets.length - 1].querySelector('input.vm'), true); writeBack(); vennUI(); i.focus(); pickHint(i, 0, 1); }
     else if (b.dataset.vs === '-'){ const cs = sets.filter(w => w.querySelector('.nm').value.trim() !== 'ش'); if (cs.length <= 1) return; cs[cs.length - 1].remove(); writeBack(); vennUI(); const l = rowsEl.querySelector('.vbset:last-of-type input.vm'); if (l) l.focus(); } });
-  optEl.addEventListener('mousedown', e => e.preventDefault()); // Mac (WebKit): a click on a check box takes no focus, so the editor closed before the change (Zaher 2026-12-14)
-  optEl.addEventListener('change', () => { writeBack(); if (lastIn && lastIn.isConnected) lastIn.focus(); });
+  function axLine(){ const f = [...optEl.querySelectorAll('input.vbaxi')].map(x => x.value.trim()); if (!f.length) return [];
+    if (f[0] && f[1]) return ['محور : ' + f[0] + ' ، ' + f[1] + (f[2] ? ' ، ' + f[2] : '')]; return f[2] ? ['تدريج : ' + f[2]] : []; }
+  optEl.addEventListener('focusin', e => { if (e.target.matches('input.vbaxi')) lastIn = e.target; });
+  optEl.addEventListener('input', e => { if (!e.target.matches('input.vbaxi')) return; lastIn = e.target; const a = lastIn.selectionStart, b = lastIn.selectionEnd; writeBack(); if (document.activeElement !== lastIn){ lastIn.focus(); lastIn.setSelectionRange(a, b); } });
+  optEl.addEventListener('mousedown', e => { if (!e.target.matches('input.vbaxi')) e.preventDefault(); }); // Mac (WebKit): a click on a check box takes no focus, so the editor closed before the change (Zaher 2026-12-14)
+  optEl.addEventListener('change', e => { if (e.target.matches('input.vbaxi')) return; writeBack(); if (lastIn && lastIn.isConnected) lastIn.focus(); });
   rowsEl.addEventListener('input', e => { if (venn && e.target.matches('.nm')) setTimeout(vennUI, 0); lastIn = e.target; const a = lastIn.selectionStart, b = lastIn.selectionEnd; writeBack(); if (document.activeElement !== lastIn){ lastIn.focus(); lastIn.setSelectionRange(a, b); } });
   rowsEl.addEventListener('focusin', e => { if (e.target.matches('input')){ const i = e.target; lastIn = i; setTimeout(() => { if (i.selectionStart === i.selectionEnd && i.selectionStart === i.value.length) pickHint(i, 0, 1); }, 0); } });
   rowsEl.addEventListener('keydown', e => { const i0 = e.target; if (!i0.matches('input') || e.isComposing) return;
