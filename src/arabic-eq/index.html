@@ -6192,14 +6192,14 @@ const TBL = (() => {
   const E = v => v/9525;
   const TFULL = E(5943600), ROWH = E(255600), BW = E(6350), CM = E(91440), QIND = E(183600), CIND = E(180000), CIRD = E(129600), CIRR = E(72000);
   const TFL = E(609813), TFM = E(72000); // «صح وخطأ»: each letter column, and its cells' left/right margin
-  const FS = 11*4/3, LFS = 8*4/3, NFS = 12*4/3; // NFS: the red number, 12 pt regular (Zaher 2026-12-14)
+  const FS = 11*4/3, LFS = 8*4/3, NFS = 12*4/3, TFR = FS*.72; // TFR: the circle round أ / ب in a true/false table // NFS: the red number, 12 pt regular (Zaher 2026-12-14)
   // 11 pt text, 8 pt letter in its circle
   const QFILL = '#CBD0D7', LINE = '#D9D9D9', RED = '#FF0000', ANS = '#1F71DE'; // ANS: the booklet's blue, the correct answer's circle
   const NUMF = 'Calibri, Carlito, "UULA Sans", sans-serif'; // bold red number (طلب زاهر 2026-12-14)
   const LET = { ar: ['أ','ب','ج','د','هـ','و'], en: ['a','b','c','d','e','f'] };
   const MAXTF = 20, blank = k => Array.from({ length: k }, () => '');
-  const def = () => ({ kind:'mcq', lay:'col', n:4, ar:true, rtl:true, num:'1', q:'', ch:blank(6), tn:1, tf:blank(MAXTF), wf:1, mark:'num', img:{}, ans:-1 }); // a new true/false table starts with one row (طلب زاهر)
-  const fix = d => { const t = Object.assign(def(), d || {}); t.ar = true; t.rtl = true; /* Arabic Math: always right to left, always أ ب ج د (طلب زاهر) */ t.ch = (t.ch || []).concat(blank(6)).slice(0, 6); t.tf = (t.tf || []).concat(blank(MAXTF)).slice(0, MAXTF); t.img = t.img && typeof t.img === 'object' ? t.img : {}; return t; };
+  const def = () => ({ kind:'mcq', lay:'col', n:4, ar:true, rtl:true, num:'1', q:'', ch:blank(6), tn:1, tf:blank(MAXTF), wf:1, mark:'num', img:{}, ans:-1, tfa:{} }); // a new true/false table starts with one row (طلب زاهر)
+  const fix = d => { const t = Object.assign(def(), d || {}); t.ar = true; t.rtl = true; /* Arabic Math: always right to left, always أ ب ج د (طلب زاهر) */ t.ch = (t.ch || []).concat(blank(6)).slice(0, 6); t.tf = (t.tf || []).concat(blank(MAXTF)).slice(0, MAXTF); t.img = t.img && typeof t.img === 'object' ? t.img : {}; t.tfa = t.tfa && typeof t.tfa === 'object' ? t.tfa : {}; return t; };
   let T = fix(load('aeq-tbl', {})), on = false, cur = 'q', stash = '', S = null;
   const keep = () => save('aeq-tbl', T);
   const TWS = [...document.querySelectorAll('#tblW option')].map(o => o.value);
@@ -6234,7 +6234,7 @@ const TBL = (() => {
   }
   // the drawing as a list of plain parts, used both for the canvas and for the SVG
   function scene(){
-    const o = { fills: [], edges: new Map(), texts: [], circles: [], boxes: [], hits: [], images: [], rows: [] }, al = T.rtl ? 'right' : 'left';
+    const o = { fills: [], edges: new Map(), texts: [], circles: [], boxes: [], hits: [], images: [], rows: [], taps: [] }, al = T.rtl ? 'right' : 'left';
     const TW = TFULL * (+T.wf > .2 && +T.wf <= 1 ? +T.wf : 1); // a narrower table (room for a picture beside it): the cells get narrower, the writing keeps its size
     const edge = (x1,y1,x2,y2) => o.edges.set([x1,y1,x2,y2].map(v => v.toFixed(2)).join(), [x1,y1,x2,y2]);
     const cellBox = (x,y,w,h,fill) => { o.fills.push({ x, y, w, h, c: fill }); edge(x,y,x+w,y); edge(x,y+h,x+w,y+h); edge(x,y,x,y+h); edge(x+w,y,x+w,y+h); };
@@ -6263,7 +6263,9 @@ const TBL = (() => {
         cellBox(sx, y, sw, h, fill); cellBox(ax, y, TFL, h, fill); cellBox(bx, y, TFL, h, fill);
         const n = numOf(T.num), th = p && String(T.tf[i]||'').trim() ? b.H : h; if (!isQ) num(n == null ? '' : (n + i) + '.', sx, sw, y, th, TFM, b);
         place(b, sx, sw, y, th, TFM + IND); putPic(p, sx, sw, y, h, TFM, String(T.tf[i]||'').trim() ? null : TFM + IND);
-        o.texts.push({ t: L[0], x: ax + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' }, { t: L[1], x: bx + TFL/2, cy: y + h/2, f: 'let11', anchor: 'middle' });
+        const ta = (T.tfa || {})[i]; // the correct answer of this statement: a blue circle round أ or ب, its letter white and bold (Zaher 2026-12-20)
+        [[ax, 0], [bx, 1]].forEach(([lx, k]) => { const on = +ta === k && ta != null; if (on) o.circles.push({ cx: lx + TFL/2, cy: y + h/2, r: TFR, fill: ANS });
+          o.texts.push({ t: L[k], x: lx + TFL/2, cy: y + h/2, f: on ? 'let11b' : 'let11', anchor: 'middle' }); o.taps.push({ x: lx, y, w: TFL, h, row: i, k }); });
         o.hits.push({ key: i, x: 0, y, w: TW, h, over: b.W - 2*b.pad > sw - 2*TFM - IND - pw(p) }); o.rows.push({ key: 't' + i, y, h });
         y += h; }
     } else {
@@ -6285,14 +6287,14 @@ const TBL = (() => {
   }
   const imgs = new Map(); // the cells' pictures, loaded once; the preview is drawn again when one arrives
   const imgEl = src => { let el = imgs.get(src); if (!el){ el = new Image(); el.onload = () => draw(); el.src = src; imgs.set(src, el); } return el; };
-  const FONTS = { num: ['400 ' + NFS + 'px ' + NUMF, NFS, RED], let8: ['400 ' + LFS + 'px "UULA Sans"', LFS, '#000000'], let8b: ['700 ' + LFS + 'px "UULA Sans"', LFS, '#FFFFFF'], let11: ['400 ' + FS + 'px "UULA Sans"', FS, '#000000'] };
+  const FONTS = { num: ['400 ' + NFS + 'px ' + NUMF, NFS, RED], let8: ['400 ' + LFS + 'px "UULA Sans"', LFS, '#000000'], let8b: ['700 ' + LFS + 'px "UULA Sans"', LFS, '#FFFFFF'], let11: ['400 ' + FS + 'px "UULA Sans"', FS, '#000000'], let11b: ['700 ' + FS + 'px "UULA Sans"', FS, '#FFFFFF'] };
   const baseY = t => { if (t.by != null) return t.by; const [f, px] = FONTS[t.f], m = base(f, px); return t.cy + (m.a - m.d)/2; };
   // canvas (s = pixels per table px); sel: outline the cell being written (and too-wide writing)
   function paint(g, s, o, sel){
     const m = BW/2; g.setTransform(s,0,0,s,0,0); g.clearRect(0, 0, o.W + BW + 1, o.H + BW + 1);
     for (const f of o.fills){ g.fillStyle = f.c; g.fillRect(m + f.x, m + f.y, f.w, f.h); }
     g.strokeStyle = LINE; g.lineWidth = BW; g.beginPath(); for (const [x1,y1,x2,y2] of o.edges.values()){ g.moveTo(m+x1, m+y1); g.lineTo(m+x2, m+y2); } g.stroke();
-    g.strokeStyle = '#000000'; for (const c of o.circles){ g.beginPath(); g.ellipse(m + c.cx, m + c.cy, CIRD/2, CIRD/2, 0, 0, Math.PI*2); if (c.fill){ g.fillStyle = c.fill; g.fill(); g.strokeStyle = c.fill; } g.stroke(); g.strokeStyle = '#000000'; }
+    g.strokeStyle = '#000000'; for (const c of o.circles){ g.beginPath(); g.ellipse(m + c.cx, m + c.cy, c.r || CIRD/2, c.r || CIRD/2, 0, 0, Math.PI*2); if (c.fill){ g.fillStyle = c.fill; g.fill(); g.strokeStyle = c.fill; } g.stroke(); g.strokeStyle = '#000000'; }
     for (const t of o.texts){ const [f, , clr] = FONTS[t.f]; g.font = f; g.fillStyle = clr; g.direction = t.f === 'num' ? 'ltr' : 'rtl';
       g.textAlign = t.anchor === 'middle' ? 'center' : t.anchor === 'end' ? 'right' : 'left'; g.fillText(t.t, m + t.x, m + baseY(t)); }
     g.textAlign = 'left'; g.direction = 'ltr';
@@ -6305,9 +6307,9 @@ const TBL = (() => {
     const n = SvgCtx.n, m = BW/2, out = [], esc = v => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;');
     for (const f of o.fills) out.push(`<rect x="${n(m+f.x)}" y="${n(m+f.y)}" width="${n(f.w)}" height="${n(f.h)}" fill="${f.c}"/>`);
     out.push(`<path d="${[...o.edges.values()].map(([x1,y1,x2,y2]) => `M${n(m+x1)} ${n(m+y1)}L${n(m+x2)} ${n(m+y2)}`).join('')}" fill="none" stroke="${LINE}" stroke-width="${n(BW)}"/>`);
-    for (const c of o.circles) out.push(`<circle cx="${n(m+c.cx)}" cy="${n(m+c.cy)}" r="${n(CIRD/2)}" fill="${c.fill || 'none'}" stroke="${c.fill || '#000000'}" stroke-width="${n(BW)}"/>`);
+    for (const c of o.circles) out.push(`<circle cx="${n(m+c.cx)}" cy="${n(m+c.cy)}" r="${n(c.r || CIRD/2)}" fill="${c.fill || 'none'}" stroke="${c.fill || '#000000'}" stroke-width="${n(BW)}"/>`);
     for (const t of o.texts){ const [, px, clr] = FONTS[t.f], num = t.f === 'num';
-      out.push(`<text x="${n(m+t.x)}" y="${n(m+baseY(t))}" font-family="${num ? 'Calibri, Carlito, UULA Sans' : 'UULA Sans'}" font-size="${n(px)}"${t.f === 'let8b' ? ' font-weight="700"' : ''} fill="${clr}" direction="ltr" text-anchor="${t.anchor}">${esc(t.t)}</text>`); }
+      out.push(`<text x="${n(m+t.x)}" y="${n(m+baseY(t))}" font-family="${num ? 'Calibri, Carlito, UULA Sans' : 'UULA Sans'}" font-size="${n(px)}"${/b$/.test(t.f) ? ' font-weight="700"' : ''} fill="${clr}" direction="ltr" text-anchor="${t.anchor}">${esc(t.t)}</text>`); }
     for (const im of o.images) out.push(`<image x="${n(m+im.x)}" y="${n(m+im.y)}" width="${n(im.w)}" height="${n(im.h)}" preserveAspectRatio="none" href="${im.src}"/>`);
     for (const x of o.boxes) out.push(`<g transform="translate(${n(m+x.x)} ${n(m+x.y)})">${x.b.svg}</g>`);
     const W = o.W + BW, H = o.H + BW;
@@ -6365,13 +6367,15 @@ const TBL = (() => {
   // after inserting: a new empty table, numbered on
   function next(){ const n = numOf(T.num);
     T.img = {};
-    if (T.kind === 'tf'){ T.tf = blank(MAXTF); if (n != null) T.num = String(n + T.tn); T.tn = 1; }
+    if (T.kind === 'tf'){ T.tf = blank(MAXTF); T.tfa = {}; if (n != null) T.num = String(n + T.tn); T.tn = 1; }
     else { T.q = ''; T.ch = blank(6); T.ans = -1; if (n != null) T.num = String(n + 1); }
     keep(); bar(); pick(keys()[0]); }
   window.__tblSync = text => { if (!on) return false; if (T.kind === 'tf') T.tf[cur] = text; else if (cur === 'q') T.q = text; else T.ch[cur] = text; keep(); draw(); return true; };
   cv.addEventListener('click', e => { if (!S) return; const r = cv.getBoundingClientRect(), k = (S.W + BW) / r.width;
     const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, h = S.hits.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
-    const c = S.circles.find(c => Math.hypot(x - BW/2 - c.cx, y - BW/2 - c.cy) <= CIRD * 1.1); // a click on a letter's circle: that choice is the correct answer (again: not)
+    const tp = S.taps.find(t => x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h); // a click on أ or ب: that letter is the statement's answer (again: none)
+    if (tp){ T.tfa = T.tfa || {}; if (+T.tfa[tp.row] === tp.k && T.tfa[tp.row] != null) delete T.tfa[tp.row]; else T.tfa[tp.row] = tp.k; keep(); pick(tp.row); return; }
+    const c = S.circles.find(c => c.key != null && Math.hypot(x - BW/2 - c.cx, y - BW/2 - c.cy) <= CIRD * 1.1); // a click on a letter's circle: that choice is the correct answer (again: not)
     if (c){ T.ans = +T.ans === c.key ? -1 : c.key; keep(); }
     if (h) pick(h.key); else if (c) draw(); });
   box.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { if (T.kind === b.dataset.kind) return; T.kind = b.dataset.kind; if (T.kind === 'tf' && !T.tf.some(c => String(c||'').trim()) && !Object.keys(T.img||{}).some(k => k[0] === 't')) T.tn = 1; /* creating: one row */ keep(); bar(); pick(keys()[0]); }));
@@ -6380,7 +6384,7 @@ const TBL = (() => {
   $('tblAdd').addEventListener('click', () => { if (T.kind !== 'tf' || T.tn >= MAXTF) return; T.tn++; keep(); bar(); pick(T.tn - 1); });
   $('tblDel').addEventListener('click', () => { if (T.kind !== 'tf' || T.tn <= 1) return; const i = typeof cur === 'number' && cur < T.tn ? cur : T.tn - 1;
     T.tf.splice(i, 1); T.tf.push(''); const im = {}; for (const [k, v] of Object.entries(T.img)){ const m = /^t(\d+)$/.exec(k); if (!m) im[k] = v; else if (+m[1] < i) im[k] = v; else if (+m[1] > i) im['t' + (m[1] - 1)] = v; }
-    T.img = im; T.tn--; keep(); bar(); pick(Math.min(i, T.tn - 1)); });
+    T.img = im; const fa = {}; for (const [k, v] of Object.entries(T.tfa || {})){ if (+k < i) fa[k] = v; else if (+k > i) fa[k - 1] = v; } T.tfa = fa; T.tn--; keep(); bar(); pick(Math.min(i, T.tn - 1)); });
   $('tblN').addEventListener('change', () => { if (T.kind === 'tf') T.tn = +$('tblN').value; else T.n = +$('tblN').value; keep(); if (!keys().includes(cur)) pick(keys()[0]); else draw(); });
   $('tblW').addEventListener('change', () => { T.wf = +$('tblW').value; keep(); draw(); });
   $('tblH').addEventListener('change', () => { const c = +$('tblH').value; T.rh = c ? c * 96 / 2.54 : 0; T.vp = 0; T.rv = {}; keep(); draw(); }); // all rows at once, equal (Zaher 2026-12-14)
