@@ -247,6 +247,13 @@
       const back = k === 'Backspace';
       if (cellEdge(v, a, back)){ e.preventDefault(); e.stopImmediatePropagation(); return; } // at the start (end) of a table / matrix cell: nothing, as in PowerPoint (Zaher 2026-12-20: it deleted the whole table)
       const ch = back ? v[a - 1] : v[a];
+      // a plain bracket ( [ ) ] (Zaher 2026-12-20): an empty pair loses its closing bracket first (a lone opening one can stay), then each bracket goes alone
+      if (/[(\[)\]]/.test(ch || '') && !(back && /[_^]/.test(v[a - 2] || ''))){ e.preventDefault(); e.stopImmediatePropagation();
+        const pair = back && ((ch === '(' && v[a] === ')') || (ch === '[' && v[a] === ']'));
+        if (pair){ src.setRangeText('', a, a + 1, 'start'); src.setSelectionRange(a, a); }
+        else if (back){ src.setRangeText('', a - 1, a, 'start'); src.setSelectionRange(a - 1, a - 1); }
+        else { src.setRangeText('', a, a + 1, 'start'); src.setSelectionRange(a, a); }
+        src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; return; }
       // the piece just behind (or ahead of) the caret is a whole structure: select it first, the next press deletes it
       const H = S.H.filter(h => !h.ph && h.o1 > h.o0 && (back ? h.o1 === a : h.o0 === a)).sort((x, y) => (y.o1 - y.o0) - (x.o1 - x.o0));
       const big = H[0];
