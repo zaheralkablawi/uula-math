@@ -644,9 +644,12 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
     const key = (w) => w.replace(/\s+/g, "").replace(/[أإآ]/g, "ا").replace(/^ال(?=..)/, "");
     for (const it of body.split(/[;؛\n]/).map((x) => x.trim()).filter(Boolean)) {
       const ci = it.search(/[:：]/), k = key(ci < 0 ? it : it.slice(0, ci)), v = ci < 0 ? "" : it.slice(ci + 1).trim();
-      if (ci < 0 && /^(مضلع|منحنى|نازل|صاعد|صاعدونازل|وسيط|شبكة|ارقام|خط|نسب|بلاالوان|خطوط|لونان)$/.test(k)) {
+      if (ci < 0 && /^(مضلع|منحنى|نازل|صاعد|صاعدونازل|وسيط|شبكة|ارقام|خط|نسب|بلاالوان|خطوط|لونان|ارقامراسية|ارقامافقية)$/.test(k)) {
         if (k === "صاعدونازل") {
           n.opt["صاعد"] = n.opt["نازل"] = true;
+        } else if (/^ارقام./.test(k)) {
+          n.opt["ارقام"] = true;
+          n.opt[k] = true;
         } else n.opt[k] = true;
         continue;
       }
@@ -700,6 +703,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
           n.col2 = cl(L[1]);
         } else n.col = cl(v);
       } else if (/^مؤشر$/.test(k)) n.ptr = chartNum(v);
+      else if (/^زاوية(ال)?مؤشر$/.test(k)) n.pang = chartNum(v.replace(/°/g, ""));
       else if (/^(ميو|متوسط|وسط|μ)$/.test(k)) n.mu = chartNum(v);
       else if (/^(سيجما|انحراف|انحرافمعياري|σ)$/.test(k)) n.sg = chartNum(v);
       else if (/^تظليل$/.test(k)) {
@@ -4240,7 +4244,7 @@ function pieChartBox(n, sz){
     for (const s of S){ const m=(s.a0+s.a1)/2, inside=s.f>=.07, rr=inside ? r*.6 : r+sz*.15+Math.max(s.lab?s.lab.w:0,s.vb?s.vb.w:0)/2, px=cx+rr*Math.cos(m), py=cy+rr*Math.sin(m);
       const hh=(s.lab?s.lab.a+s.lab.d:0)+(s.vb?s.vb.a+s.vb.d+sz*.05:0); let yy=py-hh/2;
       if (s.lab){ s.lab.draw(g, px-s.lab.w/2, yy+s.lab.a); yy+=s.lab.a+s.lab.d+sz*.05; } if (s.vb) s.vb.draw(g, px-s.vb.w/2, yy+s.vb.a); }
-    if (spin){ const k=n.ptr>0 ? Math.min(S.length, Math.round(n.ptr))-1 : -1, q=k>=0 ? (S[k].a0+S[k].a1)/2 : -Math.PI/2+Math.PI/5, L=r*.72, ex=cx+L*Math.cos(q), ey=cy+L*Math.sin(q), hd=sz*.28;
+    if (spin){ const k=n.ptr>0 ? Math.min(S.length, Math.round(n.ptr))-1 : -1, q=n.pang!=null ? -Math.PI/2+n.pang*Math.PI/180 : k>=0 ? (S[k].a0+S[k].a1)/2 : -Math.PI/2+Math.PI/5, L=r*.72, ex=cx+L*Math.cos(q), ey=cy+L*Math.sin(q), hd=sz*.28;
       stroke(g,t*2,()=>{ g.moveTo(cx-r*.15*Math.cos(q), cy-r*.15*Math.sin(q)); g.lineTo(ex,ey); });
       g.beginPath(); g.moveTo(ex+hd*.4*Math.cos(q),ey+hd*.4*Math.sin(q)); g.lineTo(ex-hd*Math.cos(q)+hd*.5*Math.sin(q), ey-hd*Math.sin(q)-hd*.5*Math.cos(q)); g.lineTo(ex-hd*Math.cos(q)-hd*.5*Math.sin(q), ey-hd*Math.sin(q)+hd*.5*Math.cos(q)); g.closePath(); g.fill();
       dotAt(g,cx,cy,sz*.12,true,t); }
@@ -4261,7 +4265,7 @@ function boxPlotBox(n, sz){
   const labs=BX.map(b=>chartTxt(b.lab, sz*.8)), labW=Math.max(0,...labs.map(b=>b?b.w+sz*.25:0)), vtop0=n.opt['ارقام'] ? sz*.75 : 0;
   // crowded numbers (Zaher 2026-12-20, like his picture: ٥٨٫٥ ٦١٫٥ ٦٣٫٥ close together) stand upright above their lines: the box's three values turn 90°, the ends stay flat
   if (n.opt['ارقام']) for (const b of BX){ const cs=b.q.map(v=>nb(v)), px=b.q.map(v=>(v-xa.lo)/xa.s*u); b.cs=cs;
-    b.rot=[0,1,2,3].some(i=>px[i+1]-px[i] < (cs[i].w+cs[i+1].w)/2+sz*.12); }
+    b.rot=n.opt['ارقامراسية'] ? true : n.opt['ارقامافقية'] ? false : [0,1,2,3].some(i=>px[i+1]-px[i] < (cs[i].w+cs[i+1].w)/2+sz*.12); } // «أرقام رأسية» / «أرقام أفقية» choose it (Zaher 2026-12-20); else by the room
   const rotH=Math.max(0,...BX.filter(b=>b.rot).map(b=>Math.max(...b.cs.slice(1,4).map(c=>c.w)))), vtop=Math.max(vtop0, rotH ? rotH+sz*.3 : 0);
   const labH=Math.max(sz*.6,...xL.map(b=>b?b.a+b.d:0)), BH=BX.length*(bh+gap+vtop), xl=chartTxt(n.xl, sz*.8);
   const W=ext+PW+ext+labW+(xl?xl.w+sz*.2:0)+t*2, H=sz*.2+BH+sz*.2+labH+sz*.1, ax=AXIS(sz);

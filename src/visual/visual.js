@@ -337,7 +337,20 @@
       const t = rest.findIndex(l => /^\s*تدريج\s*(س\s*)?:/.test(l)); if (t >= 0 && !ax[2]) ax[2] = rest.splice(t, 1)[0].replace(/^[^:]*:/, '').trim();
       const w = document.createElement('span'); w.className = 'vbax'; w.append('خط الأعداد: ');
       [['من', 0], ['إلى', 1], ['كل', 2]].forEach(([nm, i]) => { const f = document.createElement('input'); f.type = 'text'; f.dir = 'rtl'; f.className = 'vbaxi'; f.dataset.ax = i; f.value = ax[i] || ''; f.placeholder = 'تلقائي'; f.title = nm === 'كل' ? 'التدريج: ١ أو ٢ أو ٣ …' : (nm === 'من' ? 'أصغر قيمة' : 'أكبر قيمة'); w.append(nm + ' ', f, ' '); });
+      const ni = rest.findIndex(l => /^\s*أرقام\s+(رأسية|راسية|أفقية|افقية)\s*$/.test(l)), nv = ni < 0 ? '' : (/ر[أا]سية/.test(rest.splice(ni, 1)[0]) ? 'v' : 'h');
+      const sel = document.createElement('select'); sel.className = 'vbnr'; sel.title = 'أرقام الصندوق: أفقية أو رأسية';
+      [['', 'تلقائي'], ['h', 'أفقية'], ['v', 'رأسية']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); }); sel.value = nv;
+      w.append(' الأرقام ', sel);
       optEl.append(w); }
+    if (/^دوارة/.test(blk.cmd)){ // the pointer's angle 0–360 (Zaher 2026-12-20): one line «زاوية المؤشر : n», 0 = up, clockwise
+      const k = rest.findIndex(l => /^\s*زاوية\s*(ال)?مؤشر\s*:/.test(l)), av = k < 0 ? '' : rest.splice(k, 1)[0].replace(/^[^:]*:/, '').replace(/°/g, '').trim();
+      const w = document.createElement('span'); w.className = 'vbax'; w.append('زاوية المؤشر: ');
+      const r = document.createElement('input'); r.type = 'range'; r.style.setProperty('direction', 'ltr', 'important'); r.min = 0; r.max = 360; r.step = 5; r.className = 'vbang'; r.title = '٠ = للأعلى، ثم مع عقارب الساعة';
+      const f = document.createElement('input'); f.type = 'text'; f.dir = 'rtl'; f.className = 'vbaxi vbangn'; f.placeholder = 'تلقائي'; f.value = av; f.title = 'الزاوية بالدرجات ٠–٣٦٠';
+      const toW = x => String(x).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]), toN = x => +String(x).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.');
+      r.value = av === '' ? 36 : (toN(av) || 0); r.oninput = () => { f.value = toW(r.value); writeBack(); };
+      f.addEventListener('input', () => { const v = toN(f.value); if (f.value.trim() && !isNaN(v)) r.value = v; });
+      w.append(r, ' ', f, '°'); optEl.append(w); optEl.hidden = false; }
     venn = /^فن/.test(blk.cmd); vsBox.hidden = true; const nl = /^خط\.أعداد/.test(blk.cmd), vs = bp.querySelector('.vbsets'); vs.hidden = !venn && !nl;
     vs.querySelectorAll('[data-vs="+"],[data-vs="-"]').forEach(x => x.hidden = !venn); vs.querySelectorAll('[data-vs="sol"],[data-vs="pt"],[data-vs="dv"]').forEach(x => x.hidden = !nl); /* one number-line tool: ＋ حل adds a solution line */ rowsEl.innerHTML = ''; const rest2 = venn ? vennOpen(rest) : rest; rest2.forEach(l => addRow(l)); if (!rest2.length) addRow(''); if (venn) vennUI();
     bp.hidden = false; dirty = true;
@@ -411,12 +424,14 @@
     if (b.dataset.vs === '+'){ if (sets.filter(w => w.querySelector('.nm').value.trim() !== 'ش').length >= 3) return; const nm = ['س', 'ص', 'ع', 'ل', 'م'].find(x => !names.includes(x)) || '';
       const i = addRow(nm + ' : العناصر', sets[sets.length - 1] && sets[sets.length - 1].querySelector('input.vm'), true); writeBack(); vennUI(); i.focus(); pickHint(i, 0, 1); }
     else if (b.dataset.vs === '-'){ const cs = sets.filter(w => w.querySelector('.nm').value.trim() !== 'ش'); if (cs.length <= 1) return; cs[cs.length - 1].remove(); writeBack(); vennUI(); const l = rowsEl.querySelector('.vbset:last-of-type input.vm'); if (l) l.focus(); } });
-  function axLine(){ const f = [...optEl.querySelectorAll('input.vbaxi')].map(x => x.value.trim()); if (!f.length) return [];
+  function angLine(){ const f = optEl.querySelector('input.vbangn'); return f && f.value.trim() ? ['زاوية المؤشر : ' + f.value.trim()] : []; }
+  function axLine(){ if (optEl.querySelector('input.vbangn')) return angLine(); const nr = optEl.querySelector('select.vbnr'), nl = nr && nr.value ? ['أرقام ' + (nr.value === 'v' ? 'رأسية' : 'أفقية')] : []; return nl.concat(axLine0()); }
+  function axLine0(){ const f = [...optEl.querySelectorAll('input.vbaxi')].map(x => x.value.trim()); if (!f.length) return [];
     if (f[0] && f[1]) return ['محور : ' + f[0] + ' ، ' + f[1] + (f[2] ? ' ، ' + f[2] : '')]; return f[2] ? ['تدريج : ' + f[2]] : []; }
   optEl.addEventListener('focusin', e => { if (e.target.matches('input.vbaxi')) lastIn = e.target; });
   optEl.addEventListener('input', e => { if (!e.target.matches('input.vbaxi')) return; lastIn = e.target; const a = lastIn.selectionStart, b = lastIn.selectionEnd; writeBack(); if (document.activeElement !== lastIn){ lastIn.focus(); lastIn.setSelectionRange(a, b); } });
-  optEl.addEventListener('mousedown', e => { if (!e.target.matches('input.vbaxi')) e.preventDefault(); }); // Mac (WebKit): a click on a check box takes no focus, so the editor closed before the change (Zaher 2026-12-14)
-  optEl.addEventListener('change', e => { if (e.target.matches('input.vbaxi')) return; writeBack(); if (lastIn && lastIn.isConnected) lastIn.focus(); });
+  optEl.addEventListener('mousedown', e => { if (!e.target.matches('input.vbaxi, select.vbnr, input.vbang')) e.preventDefault(); }); // Mac (WebKit): a click on a check box takes no focus, so the editor closed before the change (Zaher 2026-12-14)
+  optEl.addEventListener('change', e => { if (e.target.matches('input.vbaxi, input.vbang')) return; writeBack(); if (lastIn && lastIn.isConnected) lastIn.focus(); });
   rowsEl.addEventListener('input', e => { if (venn && e.target.matches('.nm')) setTimeout(vennUI, 0); lastIn = e.target; const a = lastIn.selectionStart, b = lastIn.selectionEnd; writeBack(); if (document.activeElement !== lastIn){ lastIn.focus(); lastIn.setSelectionRange(a, b); } });
   rowsEl.addEventListener('focusin', e => { if (e.target.matches('input')){ const i = e.target; lastIn = i; setTimeout(() => { if (i.selectionStart === i.selectionEnd && i.selectionStart === i.value.length) pickHint(i, 0, 1); }, 0); } });
   rowsEl.addEventListener('keydown', e => { const i0 = e.target; if (!i0.matches('input') || e.isComposing) return;
