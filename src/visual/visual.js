@@ -401,7 +401,8 @@
   rc.innerHTML = '<span class="vrcg"><b>صفوف</b><button data-rc="r+" title="＋ صف بعد هذا الصف">＋</button><button data-rc="r-" title="− حذف هذا الصف">−</button></span>'
     + '<span class="vrcg vrcc"><b>أعمدة</b><button data-rc="c+" title="＋ عمود يسار هذا العمود">＋</button><button data-rc="c-" title="− حذف هذا العمود">−</button><button data-rc="cr" title="⇄ عكس ترتيب الكتابة في هذا العمود">⇄</button></span>'
     + '<span class="vrcg vrck"><b>النوع</b><button data-mk="مصفوفة" title="مصفوفة [ ]">[ ] مصفوفة</button><button data-mk="محدد" title="محدد | |">| | محدد</button><button data-mk="ترتيب" title="أعداد مرتبة بلا أقواس">ترتيب</button></span>'
-    + '<span class="vrcg vrct"><b>خلايا</b><button data-rc="mj" title="دمج هذه الخلية مع التي يمينها (مرة ثانية = فصل)">⇥ دمج</button><button data-rc="dg" title="أول خلية مقسومة بخط مائل: صفوف \\ أعمدة (مرة ثانية = إلغاء)">◸</button></span>'
+    + '<span class="vrcg vrct"><b>خلايا</b><button data-rc="mj" title="دمج هذه الخلية مع التي يمينها (مرة ثانية = فصل)">⇥ دمج</button><button data-rc="dg" title="أول خلية مقسومة بخط مائل: صفوف \\ أعمدة (مرة ثانية = إلغاء)">◸</button><button data-rc="hz" title="▨ خلية غير مستخدمة: تظليل بخطوط مائلة (مرة ثانية = إلغاء)">▨</button></span>'
+    + '<span class="vrcg vrcsz vrcal"><b>محاذاة</b><button data-cal="right" title="⇥ يمين الخلية (الخلايا المحددة أو التي فيها المؤشر)">⇥ يمين</button><button data-cal="center" title="↔ وسط الخلية">↔ وسط</button><button data-cal="left" title="⇤ يسار الخلية">⇤ يسار</button></span>'
     + '<span class="vrcg vrcsz"><b>مقاس</b><button data-sz="w-" title="↔ − أضيق: عرض هذا العمود">↔−</button><button data-sz="w+" title="↔ ＋ أعرض: عرض هذا العمود">↔＋</button><button data-sz="h-" title="↕ − أقصر: ارتفاع هذا الصف">↕−</button><button data-sz="h+" title="↕ ＋ أطول: ارتفاع هذا الصف">↕＋</button><button data-sz="eqc" title="⇔ أعمدة متساوية: كل الأعمدة بعرض واحد">⇔</button><button data-sz="eqr" title="⇕ صفوف متساوية: كل الصفوف بارتفاع واحد">⇕</button><button data-sz="clr" title="↺ المقاس التلقائي">↺</button><span class="vszv"></span></span>'
     + '<span class="vrco"><label><input type="checkbox" data-tf="h"> صف عنوان</label><label><input type="checkbox" data-tf="v"> عمود عنوان</label><label><input type="checkbox" data-tf="o"> إطار خارجي</label></span>';
   // one table tool (Zaher 2026-12-14): the table's kind is three check boxes; the command name follows them
@@ -462,6 +463,7 @@
     if (a === 'cr'){ const rv = window.__aeqIn && window.__aeqIn.revSeq; if (!rv) return; // a column written backwards (Zaher 2026-12-15): every cell of it in the other order
       rows.forEach(x => { if (x[c] && !isHint(x[c])) x[c] = rv(x[c], false); }); }
     if (a === 'mj'){ if (!c) return; const row = rows[r]; if (row[c] === 'دمج'){ row[c] = hint; } else { const t = row[c]; if (t && !isHint(t) && (!row[c - 1] || isHint(row[c - 1]))) row[c - 1] = t; else if (t && !isHint(t) && row[c - 1] !== 'دمج') row[c - 1] += ' ' + t; row[c] = 'دمج'; ncur = c - 1; } } // Raqeem gaps (2026-12-16): a cell «دمج» joins the one on its right
+    if (a === 'hz'){ const row = rows[r]; row[c] = row[c] === 'مظلل' ? hint : 'مظلل'; } // an unused cell, hatched (Zaher 2026-12-20)
     if (a === 'dg'){ const t = rows[0][0] || ''; rows[0][0] = /\\/.test(t) ? (t.split('\\')[0].trim() || hint) : ((t && !isHint(t) ? t : 'صفوف') + ' \\ أعمدة'); nr = 0; ncur = 0; } // the first cell split by a slant: row title \ column title
     if (a === 'c-'){ if (nc < 2) return; rows.forEach(x => { if (x.length > c) x.splice(c, 1); }); ncur = Math.min(c, nc - 2); }
     let cmd = G0.cmd; if (cmd === 'نظام' && a === 'c+') cmd = 'قواعد'; if (cmd === 'قواعد' && a === 'c-' && nc - 1 < 2) cmd = 'نظام'; // one brace tool (Zaher 2026-12-14)
@@ -540,8 +542,10 @@
     if (k === 'Backspace' || k === 'Delete'){ e.preventDefault(); e.stopImmediatePropagation(); const ch = chosen(); if (ch) editCells(ch.cells, t => [ALSTRIP.exec(t), SZRE.exec(t)].filter(Boolean).map(m => m[0].trim()).join(' ')); return; }
     if (k === 'Escape'){ e.preventDefault(); e.stopImmediatePropagation(); cellSel = null; dirty = true; return; }
     if (!/^(Shift|Alt|Control|Meta)$/.test(k)){ cellSel = null; dirty = true; } }, true);
-  { const rcS1 = rcSync; rcSync = function(){ rcS1(); const g = rc.querySelector('.vrcsz'); if (!g || g.hidden) return; const G0 = gridAt(src.value, src.selectionStart); if (!G0) return;
+  { const rcS1 = rcSync; rcSync = function(){ rcS1(); const g = rc.querySelector('.vrcsz:not(.vrcal)'); if (!g || g.hidden) return; const G0 = gridAt(src.value, src.selectionStart); if (!G0) return;
     const body = src.value.slice(G0.b0, G0.b1); g.querySelector('[data-sz="eqc"]').classList.toggle('on', /مقاس\{[^{}]*أعمدة\s*متساوية/.test(body)); g.querySelector('[data-sz="eqr"]').classList.toggle('on', /مقاس\{[^{}]*صفوف\s*متساوية/.test(body)); }; }
+  rc.addEventListener('mousedown', e => { if (e.target.closest('button[data-cal]')) e.preventDefault(); }, true); // keep the cells chosen
+  rc.addEventListener('click', e => { const b = e.target.closest('button[data-cal]'); if (!b) return; e.stopImmediatePropagation(); alignCells(b.dataset.cal); }, true); // alignment buttons in the strip (Zaher 2026-12-20)
   rc.addEventListener('click', e => { const b = e.target.closest('button[data-sz]'); if (!b) return; e.stopImmediatePropagation(); sizeCells(b.dataset.sz); }, true);
   src.addEventListener('input', () => { if (cellSel && !gridAt(src.value, cellSel.s + 1 + Math.max(0, src.value.slice(cellSel.s).indexOf('{')))) cellSel = null; });
 

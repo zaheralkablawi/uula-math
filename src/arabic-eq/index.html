@@ -3746,10 +3746,11 @@ function tableBox(n, sz){
   const HR0=k==='tblh'||n.h, HC0=k==='tblv'||n.v;
   // دمج = this cell joins the cell before it (on its right) in the same row (gap 31); the first cell «صفوف \ أعمدة» is split by a slanted line (gap 24)
   const isJoin=c=>c && c.filter(x=>x.t!=='space').length===1 && c.find(x=>x.t!=='space').t==='txt' && c.find(x=>x.t!=='space').s==='دمج';
+  const isHatch=c=>c && c.filter(x=>x.t!=='space').length===1 && c.find(x=>x.t!=='space').t==='txt' && c.find(x=>x.t!=='space').s==='مظلل'; // a cell «مظلل»: unused, hatched with grey slanted lines (Zaher 2026-12-20)
   const span=n.rows.map(r=>{ const sp=r.map(()=>1); for (let j=r.length-1;j>0;j--) if (isJoin(r[j])){ let o=j-1; while (o>0 && isJoin(r[o])) o--; sp[o]+=sp[j]; sp[j]=0; } return sp; });
   let diag=null; { const c0=n.rows[0]&&n.rows[0][0], bi=c0 ? c0.findIndex(x=>x.t==='txt' && x.s.trim()==='\\') : -1;
     if (bi>0 && bi<c0.length-1){ const W2=c=>rowBox(HR0||HC0 ? [{t:'wt',w:700,c}] : c, cs*.85); diag={A:W2(c0.slice(0,bi)), B:W2(c0.slice(bi+1))}; } }
-  const cells=n.rows.map((r,i)=>r.map((c,j)=> (diag&&!i&&!j) || !span[i][j] ? {w:0,a:0,d:0,draw(){}} : rowBox((HR0&&!i)||(HC0&&!j) ? [{t:'wt',w:700,c}] : c, cs))); // header row / main column in bold
+  const cells=n.rows.map((r,i)=>r.map((c,j)=> (diag&&!i&&!j) || !span[i][j] || isHatch(c) ? {w:0,a:0,d:0,draw(){}} : rowBox((HR0&&!i)||(HC0&&!j) ? [{t:'wt',w:700,c}] : c, cs))); // header row / main column in bold
   const ncol=Math.max(1,...cells.map(r=>r.length));
   const px=sz*.32, py=sz*.2, minW=sz*1.1;
   const colW=[...Array(ncol)].map((_,j)=>Math.max(minW,...cells.map((r,i)=>r[j]&&span[i][j]===1?r[j].w:0))+2*px);
@@ -3766,6 +3767,10 @@ function tableBox(n, sz){
     // colours of the objective tables (Zaher 2026-12-15): header row CBD0D7, main column DAE0E9, rows from the top F1F1F1 / white alternately
     { g.save(); let yf=T; rowH.forEach((h,i)=>{ g.fillStyle = HR&&!i ? '#CBD0D7' : (i%2 ? '#FFFFFF' : '#F1F1F1'); g.fillRect(L, yf, W, h); yf+=h; });
       if (HC){ g.fillStyle='#DAE0E9'; g.fillRect(R-colW[0], T+(HR?rowH[0]:0), colW[0], H-(HR?rowH[0]:0)); } g.restore(); }
+    { let y0=T; n.rows.forEach((r,i)=>{ let xr=R; for (let j=0;j<ncol;j++){ const k=span[i]&&span[i][j]||1, cw=colW.slice(j,j+k).reduce((a,b)=>a+b,0);
+        if (r[j] && isHatch(r[j]) && span[i][j]){ const x0=xr-cw, x1=xr, y1=y0+rowH[i], st=sz*.3; g.save(); g.fillStyle='#FFFFFF'; g.fillRect(x0, y0, cw, rowH[i]); g.fillStyle='#D0D0D0';
+          stroke(g, sz*.07, ()=>{ for (let c=x0+y0+st/2; c<x1+y1; c+=st){ const a=Math.max(x0, c-y1), b=Math.min(x1, c-y0); if (b>a){ g.moveTo(a, c-a); g.lineTo(b, c-b); } } }); g.restore(); }
+        xr-=colW[j]; } y0+=rowH[i]; }); }
     let yy=T;
     cells.forEach((r,i)=>{ const base=yy+py+rowA[i]; let cx=R; // first column on the right
       for (let j=0;j<ncol;j++){ const c=r[j], k=span[i][j]||1, cw=colW.slice(j,j+k).reduce((a,b)=>a+b,0); if (c && c.w){ const al = cellAl(n.rows[i][j]); c.draw(g, al==='right' ? cx-px-c.w : al==='left' ? cx-cw+px : cx-cw+(cw-c.w)/2, base); } cx-=colW[j]; }
