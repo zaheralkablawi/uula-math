@@ -181,6 +181,8 @@
   window.addEventListener('mouseup', () => { dragA = null; });
   function selectPiece(p){ // double click: the smallest structure around the caret, or the piece itself
     if (!S) return;
+    { // inside a table / matrix / ترتيب cell: the whole cell's writing (Zaher 2026-12-20: «ضغطة مزدوجة في الخلية تحدد كل شيء»), without its محاذاة{}/مقاس{} prefix
+      const c = cellRange(src.value, p); if (c){ src.setSelectionRange(c[0], c[1]); cellSel = null; return; } }
     { // inside words (نص{…}): the word under the pointer (Zaher 2026-12-16)
       const v = src.value, m = /(?:نص|رمز)\{[^{}]*$/.exec(v.slice(0, p)), e = v.indexOf('}', p);
       if (m && e >= 0 && !/[{]/.test(v.slice(p, e))){ const s0 = m.index + m[0].indexOf('{') + 1; let i = p, j = p;
@@ -416,6 +418,11 @@
     if (back) return !v.slice(last + 1, p).trim();
     let i = p; for (; i < G.b1; i++){ const c = v[i]; if (c === '{') d++; else if (c === '}') d--; else if (!d && (c === '&' || c === '\n' || c === ';' || c === '؛')) break; if (d < 0) break; }
     return !v.slice(p, i).trim(); }
+  function cellRange(v, p){ const G = gridAt(v, p); if (!G) return null; const SEP = c => c === '&' || c === '\n' || c === ';' || c === '؛';
+    let d = 0, a = G.b0; for (let i = G.b0; i < p; i++){ const c = v[i]; if (c === '{') d++; else if (c === '}') d--; else if (!d && SEP(c)) a = i + 1; }
+    d = 0; let b = a; for (; b < G.b1; b++){ const c = v[b]; if (c === '{') d++; else if (c === '}'){ if (--d < 0) break; } else if (!d && SEP(c)) break; }
+    for (;;){ while (a < b && /\s/.test(v[a])) a++; const m = /^(?:محاذاة|مقاس)\{[^{}]*\}/.exec(v.slice(a, b)); if (!m) break; a += m[0].length; }
+    while (b > a && /\s/.test(v[b - 1])) b--; return [a, b]; }
   function gridAt(v, p){ GRC.lastIndex = 0; let m, out = null;
     while ((m = GRC.exec(v))){ if (/[ء-ي.]/.test(v[m.index - 1] || '')) continue;
       const o = m.index + m[0].length - 1; let d = 0, k = o; for (; k < v.length; k++){ if (v[k] === '{') d++; else if (v[k] === '}' && --d === 0) break; }
