@@ -74,6 +74,14 @@
         if (m){ const a = h.o0 + seg.indexOf('{') + 1, L = m[1].length;
           for (let k = 0; k <= L; k++) put(a + k, h.x + h.w * (1 - (L ? k / L : .5)), h.y, h.h, r - 1); } }
     }
+    // an empty cell of a table / matrix has nothing drawn: its caret place is made from its row and column (Zaher 2026-12-20: «الخلية فارغة لا أستطيع أن أضع المؤشر فيها»)
+    for (const g of H){ const m = !g.ph && GRC1.exec(text.slice(g.o0, g.o0 + 40)); if (!m) continue; const G0 = gridAt(text, g.o0 + m[0].length); if (!G0 || G0.s !== g.o0) continue;
+      const cells = gridCells(text, G0), box = new Map();
+      for (const x of cells){ let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const h of H) if (!h.ph && h.o0 >= x.a && h.o1 <= x.b && h.o1 > h.o0){ x0 = Math.min(x0, h.x); x1 = Math.max(x1, h.x + h.w); y0 = Math.min(y0, h.y); y1 = Math.max(y1, h.y + h.h); }
+        if (x1 > x0) box.set(x, {x0, x1, y0, y1}); }
+      for (const x of cells){ if (box.has(x)) continue; const col = cells.filter(y => y.c === x.c && box.has(y)).map(y => box.get(y)), row = cells.filter(y => y.r === x.r && box.has(y)).map(y => box.get(y));
+        if (!col.length || !row.length) continue; const cx = col.reduce((t, b) => t + (b.x0 + b.x1) / 2, 0) / col.length, y0 = Math.min(...row.map(b => b.y0)), y1 = Math.max(...row.map(b => b.y1));
+        put(x.a, cx, y0, y1 - y0, 1e12); } }
     const stops = [...best.keys()].sort((a, b) => a - b);
     S = {H, best, stops};
   }
@@ -164,7 +172,7 @@
       const d = Math.abs(c.x - px) + cy * 3; if (d < bd){ bd = d; bestP = p; } }
     return bestP;
   }
-  let dragA = null;
+  let dragA = null, lastDn = {t: 0, x: 0, y: 0, dbl: false};
   box.addEventListener('mousedown', e => {
     if (e.button !== 0) return; e.preventDefault(); src.focus({preventScroll:true});
     if (S){ const r = cv.getBoundingClientRect(), kz = r.width ? cv.offsetWidth / r.width : 1, px = (e.clientX - r.left) * kz / zoom, py = (e.clientY - r.top) * kz / zoom; /* kz: the page may be scaled (fixed layout) */
@@ -172,7 +180,10 @@
       for (const h of under){ const blk = blockAtStart(src.value, h.o0); if (blk){ const n = linesOf(src.value.slice(blk.b0, blk.b1)).length;
           const row = VERT.test(blk.cmd) ? Math.floor((py - h.y) / h.h * n) : 0; src.setSelectionRange(blk.b0 + 1, blk.b0 + 1); openBlock(blk, row, true); return; } } }
     const p = posAt(e);
-    if (e.detail === 2){ selectPiece(p); return; }
+    // double click: counted here too (Zaher 2026-12-20: in the Office pane on Mac e.detail did not always reach 2), by time and place
+    const now = Date.now(), dbl = e.detail === 2 || (now - lastDn.t < 500 && Math.abs(e.clientX - lastDn.x) < 6 && Math.abs(e.clientY - lastDn.y) < 6 && !lastDn.dbl);
+    lastDn = {t: now, x: e.clientX, y: e.clientY, dbl};
+    if (dbl){ selectPiece(p); dirty = true; return; }
     if (e.shiftKey){ const a0 = src.selectionDirection === 'backward' ? src.selectionEnd : src.selectionStart; if (cellsSpan(a0, p)) return; src.setSelectionRange(Math.min(src.selectionStart, p), Math.max(src.selectionEnd, p)); }
     else { cellSel = null; src.setSelectionRange(p, p); dragA = p; const h = S && S.H.find(h => h.hint && p >= h.o0 && p <= h.o1); if (h){ src.setSelectionRange(h.o0, h.o1); dragA = null; } }
     dirty = true; blinkT = Date.now();
@@ -947,3 +958,11 @@
   let f = false; try { f = localStorage.getItem(K) === '1'; } catch(e){} set(f);
   document.addEventListener('click', e => { const h = e.target.closest && e.target.closest('.p2head[data-sec="syms"]'); if (!h) return;
     e.preventDefault(); e.stopPropagation(); set(!B.classList.contains('vis-symfold')); window.dispatchEvent(new Event('resize')); }, true); })();
+// the insert button acts on the press itself (Zaher 2026-12-20: «زر الإدراج أحيانًا لا يشتغل إلا بضغطة ثانية»): in the Office pane on Mac the press
+// could leave the writing box (blur), close an editor or move the row before the click arrived, so the click was lost. The press keeps the focus where
+// it is and inserts at once; the click that follows it is not counted twice. Enter / ⌘ Enter / keyboard clicks still work as before.
+(() => { let downAt = 0, own = false;
+  document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('#insertDoc'); if (!b || e.button !== 0 || b.disabled) return;
+    e.preventDefault(); downAt = Date.now(); own = true; try { b.click(); } finally { own = false; } }, true);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#insertDoc'); if (!b || own) return;
+    if (e.detail > 0 && Date.now() - downAt < 2000){ downAt = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true); })();

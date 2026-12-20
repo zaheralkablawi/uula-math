@@ -3771,8 +3771,9 @@ function tableBox(n, sz){
     { g.save(); let yf=T; rowH.forEach((h,i)=>{ g.fillStyle = HR&&!i ? '#CBD0D7' : (i%2 ? '#FFFFFF' : '#F1F1F1'); g.fillRect(L, yf, W, h); yf+=h; });
       if (HC){ g.fillStyle='#DAE0E9'; g.fillRect(R-colW[0], T+(HR?rowH[0]:0), colW[0], H-(HR?rowH[0]:0)); } g.restore(); }
     { let y0=T; n.rows.forEach((r,i)=>{ let xr=R; for (let j=0;j<ncol;j++){ const k=span[i]&&span[i][j]||1, cw=colW.slice(j,j+k).reduce((a,b)=>a+b,0);
-        if (r[j] && isHatch(r[j]) && span[i][j]){ const x0=xr-cw, x1=xr, y1=y0+rowH[i], st=sz*.3; g.save(); g.fillStyle='#FFFFFF'; g.fillRect(x0, y0, cw, rowH[i]); g.fillStyle='#D0D0D0';
-          stroke(g, sz*.07, ()=>{ for (let c=x0+y0+st/2; c<x1+y1; c+=st){ const a=Math.max(x0, c-y1), b=Math.min(x1, c-y0); if (b>a){ g.moveTo(a, c-a); g.lineTo(b, c-b); } } }); g.restore(); }
+        if (r[j] && isHatch(r[j]) && span[i][j]){ const x0=xr-cw, x1=xr, y1=y0+rowH[i], st=sz*.6; g.save(); g.fillStyle='#FFFFFF'; g.fillRect(x0, y0, cw, rowH[i]); g.strokeStyle='#D9D9D9'; // wide upward diagonal stripes, as in Zaher's slide (2026-12-20), cut at the cell's edges
+          g.beginPath(); g.rect(x0, y0, cw, rowH[i]); g.clip(); g.lineWidth=sz*.17; g.lineCap='butt'; g.beginPath();
+          for (let c=x0+y0+st/2-st; c<x1+y1+st; c+=st){ g.moveTo(c-y1-sz, y1+sz); g.lineTo(c-y0+sz, y0-sz); } g.stroke(); g.restore(); }
         xr-=colW[j]; } y0+=rowH[i]; }); }
     let yy=T;
     cells.forEach((r,i)=>{ const base=yy+py+rowA[i]; let cx=R; // first column on the right
