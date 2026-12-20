@@ -6129,7 +6129,13 @@ function alignLines(v){ const val=src.value; let a=src.selectionStart, e=src.sel
   if (rest.length>1 && !/^\n\s*محاذاة\{/.test(rest)) rest='\nمحاذاة{'+ALNAME[prevA]+'} '+rest.slice(1);
   src.focus(); src.setRangeText(block+rest, ls, val.length, 'preserve'); src.setSelectionRange(ls, ls+block.length); snap(true); schedule(); flash('طُبّقت المحاذاة على الأسطر المحددة.'); }
 document.querySelectorAll('#align button').forEach(b=>b.addEventListener('mousedown',e=>{ if (document.activeElement===src && src.selectionStart!==src.selectionEnd){ e.preventDefault(); b.dataset.sel='1'; alignLines(b.dataset.v); } }));
-document.querySelectorAll('#align button').forEach(b=>b.addEventListener('click',()=>{ if (b.dataset.sel){ delete b.dataset.sel; return; } setAlign(b.dataset.v); }));
+// the whole equation's alignment also clears line alignments written earlier at the start of its lines (Zaher 2026-12-20: an old picture opened with ✎ kept «محاذاة{…}» from
+// aligning chosen lines, so the button seemed to do nothing); alignments inside table cells stay
+function clearLineAligns(){ const v=src.value; let out='', d=0, i=0;
+  while (i<v.length){ if ((i===0 || v[i-1]==='\n') && d===0){ const m=/^[ \t]*محاذاة\{[^{}]*\}[ \t]?/.exec(v.slice(i)); if (m){ i+=m[0].length; continue; } }
+    const c=v[i]; if (c==='{') d++; else if (c==='}') d=Math.max(0,d-1); out+=c; i++; }
+  if (out!==v){ src.value=out; snap(true); } }
+document.querySelectorAll('#align button').forEach(b=>b.addEventListener('click',()=>{ if (b.dataset.sel){ delete b.dataset.sel; return; } clearLineAligns(); setAlign(b.dataset.v); }));
 // compact toolbar (Zaher 2026-12-09: no wasted space): one wrapping flow of button groups and format controls; ✨ icon only; alignment in one button with a small menu
 (() => {
   const head=document.querySelector('.panel .symhead'), set=document.querySelector('.settings.fmt'), seg=$('align'); if (!head || !set || !seg) return;
