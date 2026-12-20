@@ -5159,7 +5159,10 @@ function updateSugg(){
       b.addEventListener('mousedown',ev=>{ ev.preventDefault(); acceptSugg(i); }); sugg.appendChild(b); });
     sugg.hidden=false; return; }
   const w=m[0], tools=CMDLIST.filter(x=>x[0].startsWith(w) && x[0]!==w || x[0]===w), syms=window.__symSugg ? window.__symSugg(w) : [];
-  suggList=[...tools.slice(0, syms.length ? 4 : 6), ...syms.slice(0, tools.length ? 4 : 6)]; suggFrom=c-w.length;
+  // a symbol named exactly as typed comes first (Zaher 2026-12-20: «ضرب» = × by default, not ضرب رأسي), unless a tool has that exact name
+  const exactSym=!tools.some(x=>x[0]===w) && syms.some(x=>(x.label||'').trim()===w || ((x.sym&&x.sym.name)||'').trim().split(' ')[0]===w);
+  const T6=tools.slice(0, syms.length ? 4 : 6), S6=syms.slice(0, tools.length ? 4 : 6);
+  suggList=exactSym ? [...S6, ...T6] : [...T6, ...S6]; suggFrom=c-w.length;
   if (!suggList.length){ sugg.hidden=true; return; }
   sugg.innerHTML=''; suggList.forEach((x,i)=>{ const b=document.createElement('button'); b.type='button';
     if (x.sym){ const g=document.createElement('span'); g.className='sgl'; if (x.sym.ch==='Q') g.innerHTML='<span style="font:950 1em \'UULA Sans\',sans-serif;color:#ff0000">Q</span>'; else g.textContent=x.sym.ch; b.append(g, ' '+x.label+(i===0?'  ⇥':'')); }
