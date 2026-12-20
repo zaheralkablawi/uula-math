@@ -52,7 +52,7 @@
 | `grid` | `kind` (sys\|cases\|mat\|det\|arr)، `rows` (صفوف ← خلايا ← عقد) | نظام، مصفوفة … |
 | `table` | `kind`، `rows`، (`h`، `v`، `inner`) | جدول… |
 | `vert`, `ldiv2` | `rows` (نص خام) | العمليات الرأسية، قسمة |
-| `factor`, `ftree`, `ptree` | `rows` / `root` | تحليل.أعمدة، تحليل.شجرة، شجرة.احتمالات |
+| `factor`, `ftree`, `ptree` | `rows` / `root` (`brace`: `on` / `pow` من سطر `أقواس` / `أقواس أس`) | تحليل.أعمدة، تحليل.شجرة، شجرة.احتمالات |
 | `venn` | `sets`، `reg`، `U`، `out`، `shade`، `lay` … | فن |
 | `arrows`, `arrows2` | `pts` / `A`، `B`، `rel` | مخطط.سهمي |
 | `nline` | `lo`، `hi`، `sol`، `pts`، `div` … | خط.أعداد |

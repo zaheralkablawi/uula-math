@@ -60,6 +60,10 @@ test('§3 atom order: named forms, then commands, then tokens', () => {
   assert.deepEqual(one('محاذاة{وسط}س')[0], { t: 'align', v: 'center' });
   assert.equal(one('محاذاة{أي}')[0].v, 'right');
   assert.deepEqual(one('مقاس{عرض ٢ ، صفوف متساوية}س')[0], { t: 'csize', v: 'عرض ٢ ، صفوف متساوية' });
+  const fb = one('تحليل.رأسي{٨ | ٢ ; ٤ | ٢ ; ٢ | ٢ ; ١ ; أقواس}')[0];
+  assert.equal(fb.t, 'factor'); assert.equal(fb.brace, 'on'); assert.equal(fb.rows.length, 4);
+  assert.equal(one('تحليل.رأسي{٤ | ٢ ; ٢ | ٢ ; ١ ; أقواس أس}')[0].brace, 'pow');
+  assert.equal(one('تحليل.رأسي{٤ | ٢ ; ٢ | ٢ ; ١}')[0].brace, undefined);
   assert.equal(one('مجموعة{س}')[0].k, 'set'); // named form, before the command table
 });
 

@@ -187,6 +187,7 @@ window.__aeqGrid = (function(){
   ['dragstart', 'dragover', 'drop'].forEach(t => el.addEventListener(t, e => { if (e.target.closest && e.target.closest('input.vgc')){ e.preventDefault(); e.stopPropagation(); } }, true)); // dragging only selects boxes: a digit is never dragged into another box (Zaher 2026-12-14)
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const g = G, a = b.dataset.a;
     if (a === 'x'){ onClose && onClose(); return; }
+    if (a === 'br'){ g.brace = g.brace === 'on' ? 'pow' : g.brace === 'pow' ? null : 'on'; b.classList.toggle('on', !!g.brace); b.innerHTML = g.brace === 'pow' ? '{ⁿ' : '{'; commit(); return; } // { braces round equal factors: off → { → {ⁿ (with the power) → off
     if (a === 'dn'){ g.down = !g.down; b.classList.toggle('on', g.down); commit(); return; } // ↓ bring-down arrows on/off
     if (g.kind === 'ladder'){ if (a === 'r+') g.rows.push(['', '']); if (a === 'r-' && g.rows.length > 1) g.rows.pop(); renderLadder(lastK); commit(); return; }
     if (g.kind === 'graph'){ const t = b.dataset.gi; if (t == null) return; if (t === '+'){ g.items.push({t: 'fn', v: ''}); renderGraph('it' + (g.items.length - 1)); }
@@ -215,10 +216,12 @@ window.__aeqGrid = (function(){
 
 
   // ---------- factor ladder (تحليل.رأسي) and factor tree (تحليل.شجرة): boxes too ----------
-  function ladderFrom(body){ const rows = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n|[;؛]/).map(x => x.trim()).filter(Boolean)
+  const BRL = /^أقواس(\s+(أس|اس|أسس))?$/; // the line «أقواس» / «أقواس أس»: braces round equal factors (Zaher 2026-12-20)
+  function ladderFrom(body){ let brace = null; const rows = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n|[;؛]/).map(x => x.trim()).filter(Boolean)
+      .filter(r => { const m = BRL.exec(r); if (m){ brace = m[1] ? 'pow' : 'on'; return false; } return true; })
       .map(r => { const k = r.search(/[|│]/); const [a, b] = k < 0 ? [r, ''] : [r.slice(0, k), r.slice(k + 1)]; return [a, b].map(t => isHint(t) ? '' : t.trim()); });
-    return {kind: 'ladder', rows: rows.length ? rows : [['', ''], ['', '']]}; }
-  const ladderCode = g => '\n' + g.rows.map(r => (r[0] || '') + ' | ' + (r[1] || '')).join('\n') + '\n';
+    return {kind: 'ladder', rows: rows.length ? rows : [['', ''], ['', '']], brace}; }
+  const ladderCode = g => '\n' + g.rows.map(r => (r[0] || '') + ' | ' + (r[1] || '')).join('\n') + (g.brace ? '\n' + (g.brace === 'pow' ? 'أقواس أس' : 'أقواس') : '') + '\n';
   function treeFrom(body){ const L = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n/).map(x => x.trim()).filter(Boolean);
     let s, k; const node = () => { while (s[k] === ' ') k++; let v = ''; while (k < s.length && !/[()*×∗·]/.test(s[k])) v += s[k++]; v = v.trim(); const n = {v: isHint(v) ? '' : v, k: []};
       while (s[k] === ' ') k++; if (s[k] === '('){ k++; for (;;){ n.k.push(node()); while (s[k] === ' ') k++; if (/[*×∗·]/.test(s[k])){ k++; continue; } if (s[k] === ')') k++; break; } } return n; };
@@ -230,7 +233,7 @@ window.__aeqGrid = (function(){
   const ar = v => v.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   function renderLadder(fk){ const g = G; el.innerHTML = ''; sideSync();
     const head = document.createElement('div'); head.className = 'vgh';
-    head.innerHTML = '<span class="vgtip">العامل يمينًا والعدد يسارًا، مثل الرسم</span><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+    head.innerHTML = '<span class="vgtip">العامل يمينًا والعدد يسارًا، مثل الرسم</span><button class="vgdn' + (g.brace ? ' on' : '') + '" data-a="br" dir="ltr" title="{ أقواس حول العوامل المتساوية · مرة ثانية: بالأس · ثالثة: بلا">' + (g.brace === 'pow' ? '{ⁿ' : '{') + '</button><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head); const box = document.createElement('div'); box.className = 'vgl'; el.append(rowsCtl(box));
     g.rows.forEach((r, i) => { const row = document.createElement('div'); row.className = 'vglr';
       [1, 0].map(j => [r[j], j]).forEach(([v, j]) => { const inp = document.createElement('input'); inp.className = 'vgn ' + (j ? 'fac' : 'num'); inp.value = v; inp.dataset.k = 'l' + i + ':' + j; inp.dir = 'ltr'; inp.title = j ? 'العامل' : 'العدد'; row.append(inp); });

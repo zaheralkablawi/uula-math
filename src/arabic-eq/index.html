@@ -1746,7 +1746,15 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
     factor() {
       this.i += 10;
       const body = this.raw();
-      const rows = body.split(/[;؛]/).map((r) => r.trim()).filter(Boolean).map((r) => {
+      let brace = null;
+      const rows = body.split(/[;؛]/).map((r) => r.trim()).filter(Boolean).filter((r) => {
+        const m = /^أقواس(\s+(أس|اس|أسس))?$/.exec(r);
+        if (m) {
+          brace = m[1] ? "pow" : "on";
+          return false;
+        }
+        return true;
+      }).map((r) => {
         const k = r.search(/[|│]/);
         const [a, b] = k < 0 ? [r, ""] : [r.slice(0, k), r.slice(k + 1)];
         const cell = (t) => {
@@ -1756,7 +1764,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
         };
         return [cell(a), cell(b)];
       });
-      return { t: "factor", rows };
+      return brace ? { t: "factor", rows, brace } : { t: "factor", rows };
     }
   };
   var trees_default = methods5;
@@ -3950,12 +3958,24 @@ function factorBox(n, sz){ // تحليل.رأسي: numbers on the right of a ver
   const B=n.rows.map(r=>r.map(c=>c?rowBox(c, sz):null)), gap=sz*.4, t=lw(sz);
   const wR=Math.max(sz*.6,...B.map(r=>r[0]?r[0].w:0)), wL=Math.max(sz*.6,...B.map(r=>r[1]?r[1].w:0));
   const A=Math.max(sz*.75,...B.flat().filter(Boolean).map(b=>b.a)), D=Math.max(sz*.25,...B.flat().filter(Boolean).map(b=>b.d)), rh=A+D+sz*.3;
-  const pad=sz*.15, H=Math.max(1,B.length)*rh+pad+sz*.45, W=wL+wR+gap*2+sz*.2, ax=AXIS(sz);
+  // سطر «أقواس» (Zaher 2026-12-20): equal factors one under the other get a brace on the left, tip to the left, with the factor (أقواس أس: its power) beside the tip
+  const key=c=>c ? JSON.stringify(c, (k,v)=>/^(o0|o1|pos|at)$/.test(k) ? undefined : v) : null, G=[];
+  if (n.brace){ const K=n.rows.map(r=>{ const c=r[1]; if (!c || !c.length || c.every(x=>x&&x.t==='txt'&&(x.k==='hint'||x.s==='عدد'))) return null; return key(c); });
+    for (let i=0;i<K.length;){ let j=i; while (j+1<K.length && K[i]!=null && K[j+1]===K[i]) j++; if (K[i]!=null && j>i){
+        const cnt=j-i+1, lab=n.brace==='pow' ? rowBox([{t:'scr', base:n.rows[i][1], sup:[{t:'txt', s:String(cnt).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]), k:'num'}]}], sz) : rowBox(n.rows[i][1], sz); G.push({i, j, lab}); } i=j+1; } }
+  const bg=sz*.3, bh=sz*.3, lg=sz*.25, wB=G.length ? bg+bh+lg+Math.max(...G.map(g=>g.lab.w)) : 0;
+  const pad=sz*.15, H=Math.max(1,B.length)*rh+pad+sz*.45, W=wB+wL+wR+gap*2+sz*.2, ax=AXIS(sz);
   return { w:W, a:ax+H/2, d:H/2-ax, draw(g,x,y){
-    const T0=y-ax-H/2, lx=x+sz*.1+wL+gap;
+    const T0=y-ax-H/2, lx=x+wB+sz*.1+wL+gap;
     stroke(g,t*1.1,()=>{ g.moveTo(lx,T0); g.lineTo(lx,T0+H); });
     B.forEach((r,i)=>{ const by=T0+pad+i*rh+sz*.15+A;
-      if (r[0]) r[0].draw(g, lx+gap, by); if (r[1]) r[1].draw(g, lx-gap-r[1].w, by); }); } };
+      if (r[0]) r[0].draw(g, lx+gap, by); if (r[1]) r[1].draw(g, lx-gap-r[1].w, by); });
+    const X0=G.length ? Math.min(...G.flatMap(q=>B.slice(q.i,q.j+1).map(r=>lx-gap-r[1].w)))-bg : 0; // all the braces in one column
+    for (const q of G){ const x0=X0, yt=T0+pad+q.i*rh+sz*.15+sz*.02, yb=T0+pad+q.j*rh+sz*.15+A+D-sz*.02, L=yb-yt, m=L/2, r_=Math.min(bh*.9, L*.12);
+      const P=(u,v)=>[x0-v, yt+u]; // along the rows from (x0, yt), the tip to the left
+      stroke(g, t*1.1, ()=>{ const qd=(a,b)=>g.quadraticCurveTo(...P(...a), ...P(...b));
+        g.moveTo(...P(0,0)); qd([0,bh/2],[r_,bh/2]); g.lineTo(...P(m-r_,bh/2)); qd([m,bh/2],[m,bh]); qd([m,bh/2],[m+r_,bh/2]); g.lineTo(...P(L-r_,bh/2)); qd([L,bh/2],[L,0]); });
+      q.lab.draw(g, x0-bh-lg-q.lab.w, yt+m+(q.lab.a-q.lab.d)/2); } } };
 }
 function plotBox(n, sz){
   const {x0,x1,y0,y1}=n, sx=x1-x0, sy=y1-y0, t=lw(sz), ext=sz*.6, ah=sz*.22;
@@ -4819,7 +4839,7 @@ src.addEventListener('input', schedule);
 
 // tables, matrices, systems: inserted with one row per line
 function rowsTemplate(tpl, hasSel){
-  if (tpl.startsWith('تحليل.رأسي{')) return 'تحليل.رأسي{\n|عدد | عدد\nعدد | عدد\nعدد | عدد\n}';
+  if (tpl.startsWith('تحليل.رأسي{')) return 'تحليل.رأسي{\n|عدد | عدد\nعدد | عدد\nعدد | عدد\nأقواس\n}'; // braces round equal factors from the start (Zaher 2026-12-20)
   if (tpl.startsWith('ضرب.رأسي{')) return 'ضرب.رأسي{\nعدد\n×عدد\n=\nعدد\n+عدد\n=\nالناتج\n}';
   if (tpl.startsWith('عمودي{')) return tpl.includes('−') ? 'عمودي{\nعدد\n−عدد\n=الناتج\n}' : 'عمودي{\nعدد\n+عدد\n=الناتج\n}'; // first number, + second number, = result
   if (tpl.startsWith('قسمة{')) return 'قسمة{\nالناتج\nالمقسوم & المقسوم.عليه\n−عدد\n=عدد\n}'; // quotient, dividend & divisor, then the steps
@@ -5762,7 +5782,7 @@ Syntax (commands; inside V: lines everything follows the left-to-right rule abov
 - system of equations with a brace: نظام{row1 ; row2}; piecewise: قواعد{expr & condition ; expr & condition}; matrix: مصفوفة{١ & ٢ ; ٣ & ٤}; determinant: محدد{...}; table with borders: جدول{a & b ; c & d} (also جدول.عنوان shaded header row, جدول.قيم shaded first column, جدول.داخلي inner lines only); in a circle: دائرة{أ} (outline) or دائرة{١٥ & أزرق} (filled, colour by name)
 - multi-line tools (each item on its own line inside the braces; ⏎ below means a line break):
   vertical add: جمع.رأسي{⏎١٢⏎+٢٥⏎=٣٧⏎}, vertical subtract: طرح.رأسي{⏎٣٧⏎−٢٥⏎=١٢⏎}; vertical multiply: ضرب.رأسي{⏎٢٥⏎×١٣⏎=⏎٧٥⏎+٢٥٠⏎=⏎٣٢٥⏎} (every = is a rule line; a small carry digit over a digit: {٢}↑{١}); long division: قسمة{⏎quotient⏎dividend & divisor⏎−٧⏎=٢٥⏎…⏎}
-  prime factorization with a vertical line: تحليل.رأسي{⏎١٥ | ٣⏎٥ | ٥⏎١⏎} (number | factor); factor tree: تحليل.شجرة{⏎٣٦⏎٩ (٣ * ٣)⏎٤ (٢ * ٢)⏎} (first branch = right side; nest like ٨ (٢ * ٤ (٢ * ٢)))
+  prime factorization with a vertical line: تحليل.رأسي{⏎١٥ | ٣⏎٥ | ٥⏎١⏎} (number | factor; if the picture has braces { grouping equal factors on the left, add a last line أقواس, or أقواس أس when a power like ٢^٣ is written beside them); factor tree: تحليل.شجرة{⏎٣٦⏎٩ (٣ * ٣)⏎٤ (٢ * ٢)⏎} (first branch = right side; nest like ٨ (٢ * ٤ (٢ * ٢)))
   function graph: تمثيل.بياني{⏎ص = س^٢ − ٣⏎شبكة⏎−٤ ≤ س ≤ ٤⏎−٤ ≤ ص ≤ ٨⏎أرقام⏎} (omit the شبكة line for axes only, omit أرقام for no numbers; the word between the limits is the axis name, leave it empty for none); first quadrant: تمثيل.بياني.ربع.أول{…}
   grid without a function: شبكة{⏎شبكة⏎−٥ ≤ س ≤ ٥⏎−٥ ≤ ص ≤ ٥⏎أرقام⏎} or شبكة.ربع.أول{…}; number line: خط.أعداد{⏎−٢ < س < ٨⏎أرقام⏎علامات⏎} (omit أرقام / علامات when absent)
 - number-line solution: add a line inside خط.أعداد{…}: الحل −٢ < س ≤ ٣ (or الحل س > ١, الحل س = ٢, parts joined with أو); < open dot, ≤ closed
