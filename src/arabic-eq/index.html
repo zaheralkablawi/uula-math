@@ -4244,7 +4244,12 @@ function pieChartBox(n, sz){
 function boxPlotBox(n, sz){
   const t=lw(sz), ns=sz*.62, ah=sz*.2, ext=sz*.6, bh=sz*1.1, gap=sz*.5;
   const BX=n.boxes.length ? n.boxes : [{lab:'', v:n.vals.length>=5 ? n.vals : [1,2,3,4,5]}];
-  for (const b of BX) b.q=b.v.slice(0,5).sort((p,q)=>p-q);
+  // five values = the summary (min, Q1, median, Q3, max); any other count = the raw data, summarised here (Zaher 2026-12-20: eight values gave 22 and 23 instead of 22.5 and 24.5).
+  // Q1 / Q3 = the medians of the lower / upper half, the median itself left out when the count is odd (as in the books)
+  const med=a=>{ const m=a.length>>1; return a.length%2 ? a[m] : (a[m-1]+a[m])/2; };
+  for (const b of BX){ const d=b.v.filter(Number.isFinite).sort((p,q)=>p-q);
+    if (d.length===5 || d.length<2) b.q=d.length===5 ? d : [1,2,3,4,5];
+    else { const h=d.length>>1; b.q=[d[0], med(d.slice(0,h)), med(d), med(d.slice(d.length-h)), d[d.length-1]].map(v=>Math.round(v*1e6)/1e6); } }
   const lo=n.lo!=null ? n.lo : Math.min(...BX.map(b=>b.q[0])), hi=n.hi!=null ? n.hi : Math.max(...BX.map(b=>b.q[4]));
   const xa=chartAxis(lo, hi, n.xs, false); if (n.lo==null && xa.lo>=lo-1e-9 && xa.ticks.length<40){ xa.lo-=xa.s; xa.ticks.unshift(Math.round(xa.lo*1e6)/1e6); } if (n.hi==null){ xa.hi+=xa.s; xa.ticks.push(Math.round(xa.hi*1e6)/1e6); }
   const nb=v=>chartTxt(chartFmt(v), ns), xL=xa.ticks.map(nb), u=Math.max(sz*1.0, ...xL.map(b=>b?b.w+sz*.25:0)), PW=(xa.hi-xa.lo)/xa.s*u;
@@ -4261,7 +4266,11 @@ function boxPlotBox(n, sz){
       g.save(); g.fillStyle=n.col||'#bcd7f5'; g.beginPath(); g.moveTo(X(q[1]),y1); g.lineTo(X(q[3]),y1); g.lineTo(X(q[3]),y2); g.lineTo(X(q[1]),y2); g.closePath(); g.fill(); g.restore();
       stroke(g,t*1.2,()=>{ g.moveTo(X(q[1]),y1); g.lineTo(X(q[3]),y1); g.lineTo(X(q[3]),y2); g.lineTo(X(q[1]),y2); g.closePath(); g.moveTo(X(q[2]),y1); g.lineTo(X(q[2]),y2);
         g.moveTo(X(q[0]),cy); g.lineTo(X(q[1]),cy); g.moveTo(X(q[3]),cy); g.lineTo(X(q[4]),cy); g.moveTo(X(q[0]),cy-bh*.25); g.lineTo(X(q[0]),cy+bh*.25); g.moveTo(X(q[4]),cy-bh*.25); g.lineTo(X(q[4]),cy+bh*.25); });
-      if (n.opt['ارقام']) q.forEach((v,i)=>{ const c=nb(v); c.draw(g, X(v)-c.w/2, (i===0||i===4 ? cy-bh*.25 : y1)-sz*.12-c.d); });
+      if (n.opt['ارقام']){ // close values are pushed apart from the median outward, so no two numbers overlap (Zaher 2026-12-20: ٢٤٫٥ over ٢٥)
+        const cs=q.map(v=>nb(v)), xs=q.map((v,i)=>X(v)-cs[i].w/2), gp=sz*.12;
+        for (let i=3;i<5;i++) xs[i]=Math.max(xs[i], xs[i-1]+cs[i-1].w+gp);
+        for (let i=1;i>=0;i--) xs[i]=Math.min(xs[i], xs[i+1]-cs[i].w-gp);
+        cs.forEach((c,i)=>c.draw(g, xs[i], (i===0||i===4 ? cy-bh*.25 : y1)-sz*.12-c.d)); }
       if (labs[k]) labs[k].draw(g, x0+PW+ext+(xl?xl.w+sz*.2:0)+sz*.25, cy+(labs[k].a-labs[k].d)/2); });
   }};
 }
