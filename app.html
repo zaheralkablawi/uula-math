@@ -1035,7 +1035,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
     const key = (w) => w.replace(/\s+/g, "").replace(/[أإآ]/g, "ا").replace(/^ال(?=..)/, "");
     for (const it of body.split(/[;؛\n]/).map((x) => x.trim()).filter(Boolean)) {
       const ci = it.search(/[:：]/), k = key(ci < 0 ? it : it.slice(0, ci)), v = ci < 0 ? "" : it.slice(ci + 1).trim();
-      if (ci < 0 && /^(مضلع|منحنى|نازل|صاعد|صاعدونازل|وسيط|شبكة|ارقام|خط|نسب|بلاالوان|خطوط)$/.test(k)) {
+      if (ci < 0 && /^(مضلع|منحنى|نازل|صاعد|صاعدونازل|وسيط|شبكة|ارقام|خط|نسب|بلاالوان|خطوط|لونان)$/.test(k)) {
         if (k === "صاعدونازل") {
           n.opt["صاعد"] = n.opt["نازل"] = true;
         } else n.opt[k] = true;
@@ -1084,8 +1084,13 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
         n.lo = L[0];
         n.hi = L[1];
         if (L[2]) n.xs = L[2];
-      } else if (/^لون$/.test(k)) n.col = colorOf(v) || (/^#[0-9a-f]{3,6}$/i.test(v) ? v : null);
-      else if (/^مؤشر$/.test(k)) n.ptr = chartNum(v);
+      } else if (/^لون$/.test(k)) {
+        const cl = (w) => colorOf(w) || (/^#[0-9a-f]{3,6}$/i.test(w) ? w : null), L = v.split(/\s*[،,]\s*/).filter(Boolean);
+        if (L.length > 1) {
+          n.col = cl(L[0]);
+          n.col2 = cl(L[1]);
+        } else n.col = cl(v);
+      } else if (/^مؤشر$/.test(k)) n.ptr = chartNum(v);
       else if (/^(ميو|متوسط|وسط|μ)$/.test(k)) n.mu = chartNum(v);
       else if (/^(سيجما|انحراف|انحرافمعياري|σ)$/.test(k)) n.sg = chartNum(v);
       else if (/^تظليل$/.test(k)) {
@@ -4654,7 +4659,8 @@ function boxPlotBox(n, sz){
     xa.ticks.forEach((v,i)=>{ const b=xL[i]; if (b) b.draw(g, X(v)-b.w/2, ly+sz*.22+b.a); });
     if (xl) xl.draw(g, xe+sz*.15, ly+(xl.a-xl.d)/2);
     BX.forEach((b,k)=>{ const q=b.q, cy=T+sz*.2+vtop+k*(bh+gap+vtop)+bh/2, y1=cy-bh/2, y2=cy+bh/2;
-      g.save(); g.fillStyle=n.col||'#bcd7f5'; g.beginPath(); g.moveTo(X(q[1]),y1); g.lineTo(X(q[3]),y1); g.lineTo(X(q[3]),y2); g.lineTo(X(q[1]),y2); g.closePath(); g.fill(); g.restore();
+      const c2=n.col2||(n.opt['لونان'] ? '#f9d7a8' : null); // the two halves in two colours (Zaher 2026-12-20): Q1→median, median→Q3
+      g.save(); g.fillStyle=n.col||'#bcd7f5'; g.beginPath(); g.rect(X(q[1]),y1,(c2 ? X(q[2]) : X(q[3]))-X(q[1]),bh); g.fill(); if (c2){ g.fillStyle=c2; g.beginPath(); g.rect(X(q[2]),y1,X(q[3])-X(q[2]),bh); g.fill(); } g.restore();
       stroke(g,t*1.2,()=>{ g.moveTo(X(q[1]),y1); g.lineTo(X(q[3]),y1); g.lineTo(X(q[3]),y2); g.lineTo(X(q[1]),y2); g.closePath(); g.moveTo(X(q[2]),y1); g.lineTo(X(q[2]),y2);
         g.moveTo(X(q[0]),cy); g.lineTo(X(q[1]),cy); g.moveTo(X(q[3]),cy); g.lineTo(X(q[4]),cy); g.moveTo(X(q[0]),cy-bh*.25); g.lineTo(X(q[0]),cy+bh*.25); g.moveTo(X(q[4]),cy-bh*.25); g.lineTo(X(q[4]),cy+bh*.25); });
       if (n.opt['ارقام']){ // close values are pushed apart from the median outward, so no two numbers overlap (Zaher 2026-12-20: ٢٤٫٥ over ٢٥)
@@ -8510,7 +8516,7 @@ window.__aeqGrid = (function(){
   // on/off lines of the drawings are check boxes, not typed lines (Zaher 2026-12-14)
   const OPTS = [[/^مخطط\.سهمي/, ['عكس الأسهم']], [/^خط\.أعداد/, ['أرقام', 'علامات']], [/^(شبكة|تمثيل\.بياني)/, ['شبكة', 'أرقام']],
     [/^مدرج/, ['مضلع', 'منحنى', 'أرقام', 'شبكة']], [/^مضلع/, ['أرقام', 'شبكة']], [/^منحنى\.متجمع/, ['صاعد', 'نازل', 'وسيط', 'منحنى', 'شبكة']], [/^منحنى\.طبيعي/, ['نسب']],
-    [/^أعمدة/, ['أرقام', 'شبكة']], [/^خط\.منكسر/, ['أرقام', 'منحنى', 'شبكة']], [/^انتشار/, ['خط', 'شبكة']], [/^صندوق/, ['أرقام']], [/^قطاعات/, ['أرقام', 'بلا ألوان']]];
+    [/^أعمدة/, ['أرقام', 'شبكة']], [/^خط\.منكسر/, ['أرقام', 'منحنى', 'شبكة']], [/^انتشار/, ['خط', 'شبكة']], [/^صندوق/, ['أرقام', 'لونان']], [/^قطاعات/, ['أرقام', 'بلا ألوان']]];
   const optKey = w => w.replace(/\s+/g, '').replace(/[أإآ]/g, 'ا').replace(/^ال/, '');
   const optsOf = cmd => (OPTS.find(([r]) => r.test(cmd)) || [0, []])[1];
   const hintRe = () => window.__aeqIn ? new RegExp('(' + [...window.__aeqIn.HINTW].sort((a, b) => b.length - a.length).map(w => w.replace(/\./g, '\\.')).join('|') + ')', 'g') : /$^/g;
