@@ -379,3 +379,4 @@ body.vis-symfold .p2head[data-sec="syms"] svg{transform:rotate(90deg)}
 body.vis-symfold .p2sec[data-sec="syms"]{height:auto!important;min-height:0!important}
 body.vis-symfold .p2sec[data-sec="syms"] .p2items,body.vis-symfold .p2sec[data-sec="syms"] .p2chip{display:none!important}
 body.vis-symfold .p2sec[data-sec="syms"] .p2strip{margin-bottom:0}
+#visRC .vtwv{color:#555;padding:0 4px;white-space:nowrap}

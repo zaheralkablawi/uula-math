@@ -407,6 +407,7 @@
     + '<span class="vrcg vrct"><b>خلايا</b><button data-rc="mj" title="دمج هذه الخلية مع التي يمينها (مرة ثانية = فصل)">⇥ دمج</button><button data-rc="dg" title="أول خلية مقسومة بخط مائل: صفوف \\ أعمدة (مرة ثانية = إلغاء)">◸</button><button data-rc="hz" title="▨ خلية غير مستخدمة: تظليل بخطوط مائلة (مرة ثانية = إلغاء)">▨</button></span>'
     + '<span class="vrcg vrcsz vrcal"><b>محاذاة</b><button data-cal="right" title="⇥ يمين الخلية (الخلايا المحددة أو التي فيها المؤشر)">⇥ يمين</button><button data-cal="center" title="↔ وسط الخلية">↔ وسط</button><button data-cal="left" title="⇤ يسار الخلية">⇤ يسار</button></span>'
     + '<span class="vrcg vrcsz"><b>مقاس</b><button data-sz="w-" title="↔ − أضيق: عرض هذا العمود">↔−</button><button data-sz="w+" title="↔ ＋ أعرض: عرض هذا العمود">↔＋</button><button data-sz="h-" title="↕ − أقصر: ارتفاع هذا الصف">↕−</button><button data-sz="h+" title="↕ ＋ أطول: ارتفاع هذا الصف">↕＋</button><button data-sz="eqc" title="⇔ أعمدة متساوية: كل الأعمدة بعرض واحد">⇔</button><button data-sz="eqr" title="⇕ صفوف متساوية: كل الصفوف بارتفاع واحد">⇕</button><button data-sz="clr" title="↺ المقاس التلقائي">↺</button><span class="vszv"></span></span>'
+    + '<span class="vrcg vrcsz vrctw"><b>عرض الجدول</b><button data-tw="-" title="↔ − الجدول كله أضيق (١ سم)">↔−</button><button data-tw="+" title="↔ ＋ الجدول كله أعرض (١ سم، حتى عرض الشريحة ١٦٫٤ سم)">↔＋</button><button data-tw="max" title="▭ بعرض الشريحة كاملًا: ١٦٫٤ سم">▭ ١٦٫٤</button><button data-tw="clr" title="↺ عرض الجدول التلقائي">↺</button><span class="vtwv"></span></span>'
     + '<span class="vrco"><label><input type="checkbox" data-tf="h"> صف عنوان</label><label><input type="checkbox" data-tf="v"> عمود عنوان</label><label><input type="checkbox" data-tf="o"> إطار خارجي</label></span>';
   // one table tool (Zaher 2026-12-14): the table's kind is three check boxes; the command name follows them
   const tflags = cmd => ({h: /عنوان/.test(cmd), v: /قيم/.test(cmd), o: !/داخلي/.test(cmd)});
@@ -520,7 +521,7 @@
   const ALN = {right: 'يمين', center: 'وسط', left: 'يسار'}, ALSTRIP = /\s*محاذاة\{[^{}]*\}\s*/;
   // ---- the size of rows, columns and cells (Zaher 2026-12-20): مقاس{عرض n ، ارتفاع n ، أعمدة متساوية ، صفوف متساوية} ----
   //  a column's width lives in its top cell, a row's height in its first cell, the «equal» switches in the grid's first cell; n in cm, 0.25 a step
-  const SZRE = /\s*مقاس\{([^{}]*)\}\s*/, CMPX = 96 / 2.54, AD = '٠١٢٣٤٥٦٧٨٩';
+  const SZRE = /\s*مقاس\{([^{}]*)\}\s*/, CMPX = 96 / 2.54, AD = '٠١٢٣٤٥٦٧٨٩', TWK = 'العرض الكلي', TWMAX = 16.4;
   const szOpts = t => { const m = SZRE.exec(t); return m ? m[1].split(/[،,]/).map(x => x.trim()).filter(Boolean) : []; };
   const szSet = (t, f) => { const o = f(szOpts(t)), b = t.replace(SZRE, ' ').trim(); return (o.length ? 'مقاس{' + o.join(' ، ') + '} ' : '') + b; };
   const szNum = (o, k) => { const x = o.find(w => w.startsWith(k)); if (!x) return null; const v = parseFloat(x.slice(k.length).trim().replace(/[٠-٩]/g, d => AD.indexOf(d)).replace('٫', '.')); return isFinite(v) ? v : null; };
@@ -557,10 +558,19 @@
     if (k === 'Backspace' || k === 'Delete'){ e.preventDefault(); e.stopImmediatePropagation(); const ch = chosen(); if (ch) editCells(ch.cells, t => [ALSTRIP.exec(t), SZRE.exec(t)].filter(Boolean).map(m => m[0].trim()).join(' ')); return; }
     if (k === 'Escape'){ e.preventDefault(); e.stopImmediatePropagation(); cellSel = null; dirty = true; return; }
     if (!/^(Shift|Alt|Control|Meta)$/.test(k)){ cellSel = null; dirty = true; } }, true);
-  { const rcS1 = rcSync; rcSync = function(){ rcS1(); const g = rc.querySelector('.vrcsz:not(.vrcal)'); if (!g || g.hidden) return; const G0 = gridAt(src.value, src.selectionStart); if (!G0) return;
+  { const rcS1 = rcSync; rcSync = function(){ rcS1(); const g = rc.querySelector('.vrcsz:not(.vrcal):not(.vrctw)'); if (!g || g.hidden) return; const G0 = gridAt(src.value, src.selectionStart); if (!G0) return;
+    { const tv = rc.querySelector('.vtwv'), w = szNum(gridCells(src.value, G0).flatMap(x => szOpts(src.value.slice(x.a, x.b))), TWK); tv.textContent = w != null ? szFmt(w) + ' سم' : 'تلقائي'; }
     const body = src.value.slice(G0.b0, G0.b1); g.querySelector('[data-sz="eqc"]').classList.toggle('on', /مقاس\{[^{}]*أعمدة\s*متساوية/.test(body)); g.querySelector('[data-sz="eqr"]').classList.toggle('on', /مقاس\{[^{}]*صفوف\s*متساوية/.test(body)); }; }
   rc.addEventListener('mousedown', e => { if (e.target.closest('button[data-cal]')) e.preventDefault(); }, true); // keep the cells chosen
   rc.addEventListener('click', e => { const b = e.target.closest('button[data-cal]'); if (!b) return; e.stopImmediatePropagation(); alignCells(b.dataset.cal); }, true); // alignment buttons in the strip (Zaher 2026-12-20)
+  // the whole table's width (Zaher 2026-12-20: «زيادة عرض الجدول كاملًا، كحد أقصى بحجم الشريحة 16.4»): مقاس{العرض الكلي n} in the grid's first cell
+  function tableWidth(a){ const G0 = gridAt(src.value, src.selectionStart); if (!G0) return; const all = gridCells(src.value, G0); if (!all.length) return;
+    let cur = null; for (const x of all){ const v = szNum(szOpts(src.value.slice(x.a, x.b)), TWK); if (v != null) cur = v; }
+    if (cur == null){ const h = S && S.H.filter(h => h.o0 === G0.s && h.o1 >= G0.b1).sort((p, q) => q.w - p.w)[0]; cur = h ? Math.ceil(h.w / CMPX * 2) / 2 : 8; if (a === '+') cur -= 1; }
+    let nv = a === 'max' ? TWMAX : a === 'clr' ? 0 : cur + (a === '+' ? 1 : -1); nv = Math.min(TWMAX, Math.round(nv * 10) / 10); if (nv < 1) nv = 0;
+    const fs = new Map(all.map((x, i) => [x, t => szSet(t, o => { o = o.filter(k => !k.startsWith(TWK)); return !i && nv ? o.concat(TWK + ' ' + szFmt(nv)) : o; })]));
+    editCells(all, null, fs); }
+  rc.addEventListener('click', e => { const b = e.target.closest('button[data-tw]'); if (!b) return; e.stopImmediatePropagation(); tableWidth(b.dataset.tw); }, true);
   rc.addEventListener('click', e => { const b = e.target.closest('button[data-sz]'); if (!b) return; e.stopImmediatePropagation(); sizeCells(b.dataset.sz); }, true);
   src.addEventListener('input', () => { if (cellSel && !gridAt(src.value, cellSel.s + 1 + Math.max(0, src.value.slice(cellSel.s).indexOf('{')))) cellSel = null; });
 
