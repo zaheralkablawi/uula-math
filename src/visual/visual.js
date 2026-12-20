@@ -911,3 +911,10 @@
     const w = Math.min(h.offsetWidth, innerWidth - 8); h.style.width = w + 'px'; h.style.top = (r.bottom + 4) + 'px';
     h.style.left = Math.max(4, Math.min(innerWidth - w - 4, r.left + r.width / 2 - w / 2)) + 'px'; h.style.right = 'auto'; };
   hb.addEventListener('click', () => setTimeout(fit, 0)); window.addEventListener('resize', fit); })();
+// ▾ beside «الرموز»: a click hides the symbols list, again shows it; kept for the next opening (Zaher 2026-12-20)
+(function(){ const K = 'aeqv-symfold', B = document.body;
+  const set = f => { B.classList.toggle('vis-symfold', f); try { localStorage.setItem(K, f ? '1' : '0'); } catch(e){}
+    document.querySelectorAll('.p2head[data-sec="syms"]').forEach(h => { h.setAttribute('aria-expanded', String(!f)); h.title = f ? '▸ إظهار الرموز' : '▾ إخفاء الرموز'; }); };
+  let f = false; try { f = localStorage.getItem(K) === '1'; } catch(e){} set(f);
+  document.addEventListener('click', e => { const h = e.target.closest && e.target.closest('.p2head[data-sec="syms"]'); if (!h) return;
+    e.preventDefault(); e.stopPropagation(); set(!B.classList.contains('vis-symfold')); window.dispatchEvent(new Event('resize')); }, true); })();
