@@ -109,11 +109,12 @@
     { const h = (st.color || '#000').replace('#', ''), L = .299 * parseInt(h.slice(0, 2), 16) + .587 * parseInt(h.slice(2, 4), 16) + .114 * parseInt(h.slice(4, 6), 16);
       const sh = document.getElementById('sheet'); box.classList.toggle('dark', L > 200 || !!(sh && (sh.classList.contains('dark') || sh.classList.contains('dark2')))); } // dark background: as the preview had it // white writing: a dark box, as in the preview
     const a = src.selectionStart, b = src.selectionEnd;
-    // selection: the biggest pieces fully inside it
-    if (S && a !== b && text === src.value){
+    // selection: the biggest pieces fully inside it. It is painted OVER the picture with «multiply» (Zaher 2026-12-20: a table's cells are filled
+    // white / grey, so a band drawn under the picture was hidden and a chosen cell looked unchosen); the writing stays dark, the paper turns blue
+    const paintSel = () => { if (S && a !== b && text === src.value){ g.save(); g.globalCompositeOperation = 'multiply';
       const ins = S.H.filter(h => !h.ph && h.o0 >= a && h.o1 <= b && h.o1 > h.o0);
       const top = ins.filter(h => !ins.some(o => o !== h && o.o0 <= h.o0 && o.o1 >= h.o1 && (o.o1 - o.o0) > (h.o1 - h.o0)));
-      g.fillStyle = focused ? 'rgba(31,113,222,.22)' : 'rgba(120,130,145,.18)';
+      g.fillStyle = focused ? '#c9dcf6' : '#e2e5ea';
       // one smooth band per line (Zaher 2026-12-16: selecting was patchy): from the first to the last caret stop of the selection on that line,
       // so parts of words and the spaces between them are covered too
       const bands = [];
@@ -125,8 +126,9 @@
       let drawn = 0; for (const q of bands) if (q.x1 - q.x0 > .5){ g.fillRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0); drawn++; }
       // a placeholder word (عدد، بسط…) chosen by a tool: the pieces drawn there
       if (!top.length && !drawn){ const ph2 = S.H.filter(h => h.o0 < b && h.o1 > a && h.leaf); for (const h of ph2) g.fillRect(h.x, h.y, h.w, h.h); }
-    }
+      g.restore(); } };
     g.drawImage(pv, 0, 0, st.lastW, st.lastH);
+    paintSel();
     if (cellSel && S && text === src.value) drawCells(g); // over the picture: a table's cells are filled
     if (S && focused && a === b && text === src.value && (Date.now() - blinkT) % 1060 < 600){
       const c = caretAt(a);
@@ -435,6 +437,10 @@
     d = 0; let b = a; for (; b < G.b1; b++){ const c = v[b]; if (c === '{') d++; else if (c === '}'){ if (--d < 0) break; } else if (!d && SEP(c)) break; }
     for (;;){ while (a < b && /\s/.test(v[a])) a++; const m = /^(?:محاذاة|مقاس)\{[^{}]*\}/.exec(v.slice(a, b)); if (!m) break; a += m[0].length; }
     while (b > a && /\s/.test(v[b - 1])) b--; return [a, b]; }
+  // ⌘A / Ctrl+A in a cell: the cell's writing first, a second time everything (like a PowerPoint table)
+  src.addEventListener('keydown', e => { if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || (e.key || '').toLowerCase() !== 'a' || !document.body.classList.contains('vis-on')) return;
+    const c = cellRange(src.value, src.selectionStart); if (!c || (src.selectionStart === c[0] && src.selectionEnd === c[1])) return;
+    e.preventDefault(); e.stopImmediatePropagation(); src.setSelectionRange(c[0], c[1]); dirty = true; }, true);
   function gridAt(v, p){ GRC.lastIndex = 0; let m, out = null;
     while ((m = GRC.exec(v))){ if (/[ء-ي.]/.test(v[m.index - 1] || '')) continue;
       const o = m.index + m[0].length - 1; let d = 0, k = o; for (; k < v.length; k++){ if (v[k] === '{') d++; else if (v[k] === '}' && --d === 0) break; }
