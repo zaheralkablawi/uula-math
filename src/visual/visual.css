@@ -367,3 +367,8 @@ body.vis-lay .p2sec button.ico.vpop-on{outline:2px solid #1f71de;outline-offset:
 /* ↓ optional bring-down arrows in long division (Zaher 2026-12-16) */
 #visGrid .vgdn{min-width:26px;height:24px;border:1px solid var(--line);background:#fff;border-radius:5px;cursor:pointer;font:600 14px system-ui,sans-serif;padding:0 3px;color:#555}
 #visGrid .vgdn.on{background:#1f71de;color:#fff;border-color:#1f71de}
+
+/* مقاس: the size of rows, columns and cells (Zaher 2026-12-20): its own line under the other groups */
+#visRC .vrcsz{flex-basis:100%;box-sizing:border-box;flex-wrap:nowrap}
+#visRC .vrcsz button{width:auto;min-width:26px;padding:0 5px;white-space:nowrap}
+#visRC .vrcsz button.on{background:#1f71de;color:#fff;border-color:#1f71de}

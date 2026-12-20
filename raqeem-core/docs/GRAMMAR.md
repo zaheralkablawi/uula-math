@@ -68,6 +68,7 @@ atom      = named-form | command | token ;      (* بهذا الترتيب: name
 named-form= red-q | align | special-block | dotted-name ;   (* القسم ٤ *)
 red-q     = "Q" (* لا يليه حرف لاتيني *) | U+E3A0 ;
 align     = "محاذاة{" , ( "يمين" | "يسار" | "وسط" | "يساوي" | "=" ) , "}" ;
+csize     = "مقاس{" , raw , "}" ;   (* عرض n ، ارتفاع n ، أعمدة متساوية ، صفوف متساوية *)
 token     = spaces | bracket | drawn-brace | tally | math-letter | number | hint-word | word | operator ;
 bracket   = "(" , sequence , [ ")" ] | "[" , sequence , [ "]" ]    (* بلا قوس إغلاق: يُرسم القوس الفاتح رمزًا ويكمل *)
           | "{" , sequence , "}" , [ small-over ]                   (* بلا } خطأ E_UNCLOSED_BRACE *)

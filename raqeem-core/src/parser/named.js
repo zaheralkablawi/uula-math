@@ -16,6 +16,7 @@ const methods = {
   named(){ const s=this.s;
     if (s[this.i]==='Q' && !/[a-zA-Z]/.test(s[this.i+1]||'')){ this.i++; return {t:'qmark'}; } // red Q of the booklet questions
     if (s.startsWith('محاذاة{', this.i)){ this.i+=6; const v=this.raw().trim(); return {t:'align', v:ALIGN[v]||'right'}; } // alignment of this line and the next ones
+    if (s.startsWith('مقاس{', this.i)){ this.i+=4; return {t:'csize', v:this.raw().trim()}; } // the size of a table / matrix cell: عرض n ، ارتفاع n (cm), أعمدة متساوية ، صفوف متساوية (draws nothing itself)
     if (s.startsWith('مخطط.سهمي', this.i) && /^مخطط\.سهمي(\.مستطيل)?\{/.test(s.slice(this.i, this.i+20))) return this.arrows();
     if (s.startsWith('فن{', this.i) || s.startsWith('فن.ثلاثي{', this.i)) return this.venn();
     if (s.startsWith('شجرة.احتمالات{', this.i)) return this.ptree();

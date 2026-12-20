@@ -402,6 +402,7 @@
     + '<span class="vrcg vrcc"><b>أعمدة</b><button data-rc="c+" title="＋ عمود يسار هذا العمود">＋</button><button data-rc="c-" title="− حذف هذا العمود">−</button><button data-rc="cr" title="⇄ عكس ترتيب الكتابة في هذا العمود">⇄</button></span>'
     + '<span class="vrcg vrck"><b>النوع</b><button data-mk="مصفوفة" title="مصفوفة [ ]">[ ] مصفوفة</button><button data-mk="محدد" title="محدد | |">| | محدد</button><button data-mk="ترتيب" title="أعداد مرتبة بلا أقواس">ترتيب</button></span>'
     + '<span class="vrcg vrct"><b>خلايا</b><button data-rc="mj" title="دمج هذه الخلية مع التي يمينها (مرة ثانية = فصل)">⇥ دمج</button><button data-rc="dg" title="أول خلية مقسومة بخط مائل: صفوف \\ أعمدة (مرة ثانية = إلغاء)">◸</button></span>'
+    + '<span class="vrcg vrcsz"><b>مقاس</b><button data-sz="w-" title="↔ − أضيق: عرض هذا العمود">↔−</button><button data-sz="w+" title="↔ ＋ أعرض: عرض هذا العمود">↔＋</button><button data-sz="h-" title="↕ − أقصر: ارتفاع هذا الصف">↕−</button><button data-sz="h+" title="↕ ＋ أطول: ارتفاع هذا الصف">↕＋</button><button data-sz="eqc" title="⇔ أعمدة متساوية: كل الأعمدة بعرض واحد">⇔</button><button data-sz="eqr" title="⇕ صفوف متساوية: كل الصفوف بارتفاع واحد">⇕</button><button data-sz="clr" title="↺ المقاس التلقائي">↺</button><span class="vszv"></span></span>'
     + '<span class="vrco"><label><input type="checkbox" data-tf="h"> صف عنوان</label><label><input type="checkbox" data-tf="v"> عمود عنوان</label><label><input type="checkbox" data-tf="o"> إطار خارجي</label></span>';
   // one table tool (Zaher 2026-12-14): the table's kind is three check boxes; the command name follows them
   const tflags = cmd => ({h: /عنوان/.test(cmd), v: /قيم/.test(cmd), o: !/داخلي/.test(cmd)});
@@ -499,21 +500,49 @@
     for (const x of all) for (const h of S.H) if (!h.ph && h.o1 > h.o0 && h.o0 >= x.a && h.o1 <= x.b){ const cx = X[x.c] = X[x.c] || [1e9, -1e9], ry = Y[x.r] = Y[x.r] || [1e9, -1e9];
       cx[0] = Math.min(cx[0], h.x); cx[1] = Math.max(cx[1], h.x + h.w); ry[0] = Math.min(ry[0], h.y); ry[1] = Math.max(ry[1], h.y + h.h); }
     g.save(); g.fillStyle = 'rgba(31,113,222,.2)'; for (const x of ch.cells){ const cx = X[x.c], ry = Y[x.r]; if (cx && ry) g.fillRect(cx[0] - 3, ry[0] - 2, cx[1] - cx[0] + 6, ry[1] - ry[0] + 4); } g.restore(); }
-  const ALN = {right: 'يمين', center: 'وسط', left: 'يسار'}, ALSTRIP = /^\s*محاذاة\{[^{}]*\}\s*/;
-  function editCells(cells, f){ const v = src.value, p = src.selectionStart; let out = v, shift = 0;
-    for (const x of [...cells].sort((m, n) => n.a - m.a)){ const t = f(v.slice(x.a, x.b)); out = out.slice(0, x.a) + t + out.slice(x.b); if (x.a < p) shift += t.length - (x.b - x.a); }
+  const ALN = {right: 'يمين', center: 'وسط', left: 'يسار'}, ALSTRIP = /\s*محاذاة\{[^{}]*\}\s*/;
+  // ---- the size of rows, columns and cells (Zaher 2026-12-20): مقاس{عرض n ، ارتفاع n ، أعمدة متساوية ، صفوف متساوية} ----
+  //  a column's width lives in its top cell, a row's height in its first cell, the «equal» switches in the grid's first cell; n in cm, 0.25 a step
+  const SZRE = /\s*مقاس\{([^{}]*)\}\s*/, CMPX = 96 / 2.54, AD = '٠١٢٣٤٥٦٧٨٩';
+  const szOpts = t => { const m = SZRE.exec(t); return m ? m[1].split(/[،,]/).map(x => x.trim()).filter(Boolean) : []; };
+  const szSet = (t, f) => { const o = f(szOpts(t)), b = t.replace(SZRE, ' ').trim(); return (o.length ? 'مقاس{' + o.join(' ، ') + '} ' : '') + b; };
+  const szNum = (o, k) => { const x = o.find(w => w.startsWith(k)); if (!x) return null; const v = parseFloat(x.slice(k.length).trim().replace(/[٠-٩]/g, d => AD.indexOf(d)).replace('٫', '.')); return isFinite(v) ? v : null; };
+  const szFmt = v => String(+v.toFixed(2)).replace('.', '٫').replace(/\d/g, d => AD[d]);
+  function szMeasure(ch, all, axis, idx){ // the drawn size (cm) of a column / row, from its pieces, with the cell's own room
+    let lo = 1e9, hi = -1e9; for (const x of all) if ((axis === 'c' ? x.c : x.r) === idx) for (const h of S.H) if (!h.ph && h.o1 > h.o0 && h.o0 >= x.a && h.o1 <= x.b){ lo = Math.min(lo, axis === 'c' ? h.x : h.y); hi = Math.max(hi, axis === 'c' ? h.x + h.w : h.y + h.h); }
+    const sz = st.pt * 96 / 72, isT = /^جدول/.test(ch.G0.cmd), room = axis === 'c' ? (isT ? sz * .64 : sz * .7) : (isT ? sz * .4 : sz * .32);
+    return hi > lo ? (hi - lo + room) / CMPX : .5; }
+  function sizeCells(a){ const ch = chosen(); if (!ch) return; const all = gridCells(src.value, ch.G0), edits = new Map();
+    const at = (r, c) => all.find(x => x.r === r && x.c === c), put = (x, f) => { if (!x) return; const g = edits.get(x) || (t => t); edits.set(x, t => f(g(t))); };
+    if (a === 'eqc' || a === 'eqr'){ const w = a === 'eqc' ? 'أعمدة متساوية' : 'صفوف متساوية', on = all.some(x => szOpts(src.value.slice(x.a, x.b)).includes(w));
+      for (const x of all) put(x, t => szSet(t, o => o.filter(k => k !== w))); if (!on) put(all[0], t => szSet(t, o => o.concat(w))); }
+    else if (a === 'clr'){ for (const x of all) put(x, t => szSet(t, () => [])); }
+    else { const isW = a[0] === 'w', key = isW ? 'عرض' : 'ارتفاع', d = a[1] === '+' ? .25 : -.25;
+      const idxs = [...new Set(ch.cells.map(x => isW ? x.c : x.r))];
+      for (const i of idxs){ const home = isW ? at(Math.min(...all.filter(x => x.c === i).map(x => x.r)), i) : at(i, Math.min(...all.filter(x => x.r === i).map(x => x.c)));
+        let cur = null; for (const x of all) if ((isW ? x.c : x.r) === i){ const v = szNum(szOpts(src.value.slice(x.a, x.b)), key); if (v != null) cur = Math.max(cur || 0, v); }
+        const nat = szMeasure(ch, all, isW ? 'c' : 'r', i), base = cur != null ? cur : Math.ceil(nat * 4) / 4, nv = Math.round((base + d) * 4) / 4;
+        for (const x of all) if ((isW ? x.c : x.r) === i) put(x, t => szSet(t, o => o.filter(k => !k.startsWith(key))));
+        if (nv > nat - .01) put(home, t => szSet(t, o => o.concat(key + ' ' + szFmt(nv)))); } }
+    const list = [...edits.keys()]; if (!list.length) return; const fs = new Map(list.map(x => [x, edits.get(x)]));
+    editCells(list, null, fs); }
+  function editCells(cells, f, fs){ const v = src.value, p = src.selectionStart; let out = v, shift = 0;
+    for (const x of [...cells].sort((m, n) => n.a - m.a)){ const t = (fs ? fs.get(x) : f)(v.slice(x.a, x.b)); out = out.slice(0, x.a) + t + out.slice(x.b); if (x.a < p) shift += t.length - (x.b - x.a); }
     if (out === v) return; src.focus(); src.setRangeText(out, 0, v.length, 'end'); const q = Math.max(0, Math.min(out.length, p + shift)); src.setSelectionRange(q, q);
     const keep = cellSel; src.dispatchEvent(new Event('input', {bubbles: true})); cellSel = keep; dirty = true; }
   function alignCells(val){ const ch = chosen(); if (!ch) return false; const def = /^(نظام|قواعد)$/.test(ch.G0.cmd) ? 'right' : 'center';
-    editCells(ch.cells, t => { const b = t.replace(ALSTRIP, ''); return val === def ? b : 'محاذاة{' + ALN[val] + '} ' + b; }); return true; }
+    editCells(ch.cells, t => { const b = t.replace(ALSTRIP, ' ').trim(); return val === def ? b : 'محاذاة{' + ALN[val] + '} ' + b; }); return true; }
   { const seg = document.getElementById('align'); if (seg){
     const vOf = e => { const b = e.target.closest('button[data-v]'); return b && b.dataset.v !== 'eq' && on && chosen() ? b.dataset.v : null; };
     seg.addEventListener('mousedown', e => { if (vOf(e)){ e.preventDefault(); e.stopPropagation(); } }, true);
     seg.addEventListener('click', e => { const v = vOf(e); if (!v) return; e.preventDefault(); e.stopPropagation(); if (seg.classList.contains('alpop')) seg.hidden = true; alignCells(v); }, true); } }
   src.addEventListener('keydown', e => { if (!cellSel || e.isComposing) return; const k = e.key;
-    if (k === 'Backspace' || k === 'Delete'){ e.preventDefault(); e.stopImmediatePropagation(); const ch = chosen(); if (ch) editCells(ch.cells, t => { const m = ALSTRIP.exec(t); return m ? m[0].trim() : ''; }); return; }
+    if (k === 'Backspace' || k === 'Delete'){ e.preventDefault(); e.stopImmediatePropagation(); const ch = chosen(); if (ch) editCells(ch.cells, t => [ALSTRIP.exec(t), SZRE.exec(t)].filter(Boolean).map(m => m[0].trim()).join(' ')); return; }
     if (k === 'Escape'){ e.preventDefault(); e.stopImmediatePropagation(); cellSel = null; dirty = true; return; }
     if (!/^(Shift|Alt|Control|Meta)$/.test(k)){ cellSel = null; dirty = true; } }, true);
+  { const rcS1 = rcSync; rcSync = function(){ rcS1(); const g = rc.querySelector('.vrcsz'); if (!g || g.hidden) return; const G0 = gridAt(src.value, src.selectionStart); if (!G0) return;
+    const body = src.value.slice(G0.b0, G0.b1); g.querySelector('[data-sz="eqc"]').classList.toggle('on', /مقاس\{[^{}]*أعمدة\s*متساوية/.test(body)); g.querySelector('[data-sz="eqr"]').classList.toggle('on', /مقاس\{[^{}]*صفوف\s*متساوية/.test(body)); }; }
+  rc.addEventListener('click', e => { const b = e.target.closest('button[data-sz]'); if (!b) return; e.stopImmediatePropagation(); sizeCells(b.dataset.sz); }, true);
   src.addEventListener('input', () => { if (cellSel && !gridAt(src.value, cellSel.s + 1 + Math.max(0, src.value.slice(cellSel.s).indexOf('{')))) cellSel = null; });
 
   // one strike tool (Zaher 2026-12-14): it strikes the whole number (٢٥, not one digit), the small result goes above in a numerator

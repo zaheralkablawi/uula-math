@@ -804,6 +804,10 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
         const v = this.raw().trim();
         return { t: "align", v: ALIGN[v] || "right" };
       }
+      if (s.startsWith("مقاس{", this.i)) {
+        this.i += 4;
+        return { t: "csize", v: this.raw().trim() };
+      }
       if (s.startsWith("مخطط.سهمي", this.i) && /^مخطط\.سهمي(\.مستطيل)?\{/.test(s.slice(this.i, this.i + 20))) return this.arrows();
       if (s.startsWith("فن{", this.i) || s.startsWith("فن.ثلاثي{", this.i)) return this.venn();
       if (s.startsWith("شجرة.احتمالات{", this.i)) return this.ptree();
@@ -3083,7 +3087,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
   }
 
   // src/validate.js
-  var NAMES = [...new Set(CMDS.map((c) => c[0]).filter((c) => !c.startsWith("\\")))].concat(["أقواس", "رسم", "تمييز", "تحقق", "قبعة", "تكرار", "مجموعة", "محاذاة", "قيمة.معيارية"]);
+  var NAMES = [...new Set(CMDS.map((c) => c[0]).filter((c) => !c.startsWith("\\")))].concat(["أقواس", "رسم", "تمييز", "تحقق", "قبعة", "تكرار", "مجموعة", "محاذاة", "مقاس", "قيمة.معيارية"]);
   var NAME_SET = new Set(NAMES);
 
   // src/limits.js
@@ -3686,6 +3690,17 @@ function braceR(g, x0, yt, yb, dw, t){ // right-side brace, tip pointing right
 }
 // a cell's own alignment (Zaher 2026-12-20): محاذاة{يمين|وسط|يسار} anywhere in the cell; else the table's own way
 const cellAl=c=>{ const m=c&&c.find&&c.find(x=>x&&x.t==='align'); return m ? (m.v==='left'||m.v==='center' ? m.v : 'right') : null; };
+// the sizes of a table's / matrix's cells (Zaher 2026-12-20): مقاس{عرض n ، ارتفاع n ، أعمدة متساوية ، صفوف متساوية} in any cell (n in cm)
+function gridSize(rows){ const o={eqC:false, eqR:false, cw:{}, rh:{}}, num=t=>parseFloat(toLatinDigits(t).replace(/٫/g,'.'));
+  (rows||[]).forEach((r,i)=>(r||[]).forEach((c,j)=>{ const v=(c&&c.filter ? c.filter(x=>x&&x.t==='csize').map(x=>x.v) : []).join(' ، '); if (!v) return;
+    if (/أعمدة\s*متساوية/.test(v)) o.eqC=true; if (/صفوف\s*متساوية/.test(v)) o.eqR=true;
+    let m=/عرض\s*([0-9٠-٩.٫]+)/.exec(v); if (m){ const x=num(m[1])*CM_PX; if (x>0) o.cw[j]=Math.max(o.cw[j]||0, x); }
+    m=/ارتفاع\s*([0-9٠-٩.٫]+)/.exec(v); if (m){ const x=num(m[1])*CM_PX; if (x>0) o.rh[i]=Math.max(o.rh[i]||0, x); } }));
+  return o; }
+// rows taller: the writing stays in the middle (A: above the baseline, D: below; F: the row's own room)
+function growRows(A, D, rh, eq, F){ const h=i=>A[i]+D[i]+F, grow=(i,to)=>{ const e=to-h(i); if (e>0){ A[i]+=e/2; D[i]+=e/2; } };
+  for (const i in rh) if (A[i]!=null) grow(+i, rh[i]); if (eq){ const mx=Math.max(...A.map((_,i)=>h(i))); A.forEach((_,i)=>grow(i, mx)); } }
+function growCols(W, cw, eq){ for (const j in cw) if (W[j]!=null) W[j]=Math.max(W[j], cw[j]); if (eq){ const mx=Math.max(...W); W.forEach((_,j)=>W[j]=mx); } }
 const HINTCELL=c=>{ const x=c.filter(n=>n.t!=='space'); return x.length===1 && x[0].t==='txt' && x[0].s==='عدد'; };
 const greyIf=(b,on)=>{ if (on){ const d0=b.draw; b.draw=(g,x,y)=>{ g.save(); g.globalAlpha=.4; d0(g,x,y); g.restore(); }; } return b; };
 function gridBox(n, sz){
@@ -3695,6 +3710,7 @@ function gridBox(n, sz){
   const colW=[...Array(ncol)].map((_,j)=>Math.max(0,...cells.map(r=>r[j]?r[j].w:0)));
   const rowA=cells.map(r=>Math.max(sz*.62,...r.map(c=>c.a))), rowD=cells.map(r=>Math.max(sz*.2,...r.map(c=>c.d)));
   const rgap = k==='sys'||k==='cases' ? sz*.28 : sz*.32, cgap = k==='cases' ? sz*.9 : sz*.7;
+  { const S=gridSize(n.rows); growCols(colW, S.cw, S.eqC); growRows(rowA, rowD, S.rh, S.eqR, 0); }
   const H=rowA.reduce((s,v,i)=>s+v+rowD[i],0)+rgap*(cells.length-1);
   const innerW=colW.reduce((s,v)=>s+v,0)+cgap*(ncol-1);
   const dl = k==='arr' ? 0 : k==='sys'||k==='cases' ? sz*.38 : sz*.22, pad=k==='arr' ? sz*.04 : sz*.12;
@@ -3731,6 +3747,7 @@ function tableBox(n, sz){
   cells.forEach((r,i)=>r.forEach((c,j)=>{ const k=span[i][j]; if (k>1){ const have=colW.slice(j,j+k).reduce((a,b)=>a+b,0), need=c.w+2*px; if (need>have) for (let q=j;q<j+k;q++) colW[q]+= (need-have)/k; } }));
   if (diag){ const need=(diag.A.w+diag.B.w)*.8+2*px; if (colW[0]<need) colW[0]=need; }
   const rowA=cells.map(r=>Math.max(sz*.62,...r.map(c=>c.a))), rowD=cells.map(r=>Math.max(sz*.22,...r.map(c=>c.d)));
+  { const S=gridSize(n.rows); growCols(colW, S.cw, S.eqC); growRows(rowA, rowD, S.rh, S.eqR, 2*py); }
   const rowH=rowA.map((a,i)=>a+rowD[i]+2*py);
   if (diag){ const need=diag.A.a+diag.A.d+diag.B.a+diag.B.d+py*2.2; if (rowH[0]<need){ rowA[0]+=need-rowH[0]; rowH[0]=need; } }
   const W=colW.reduce((s,v)=>s+v,0), H=rowH.reduce((s,v)=>s+v,0), ax=AXIS(sz), m=t/2;

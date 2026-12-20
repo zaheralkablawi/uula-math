@@ -5,7 +5,7 @@ import { CMDS, LEGACY, LEGACY_TOKENS, AMBIGUOUS, EXPLICIT, legacyRoleOf, vertica
 import { walk } from './ast.js';
 
 const NAMES = [...new Set(CMDS.map(c => c[0]).filter(c => !c.startsWith('\\')))]
-  .concat(['أقواس', 'رسم', 'تمييز', 'تحقق', 'قبعة', 'تكرار', 'مجموعة', 'محاذاة', 'قيمة.معيارية']);
+  .concat(['أقواس', 'رسم', 'تمييز', 'تحقق', 'قبعة', 'تكرار', 'مجموعة', 'محاذاة', 'مقاس', 'قيمة.معيارية']);
 
 function editDistance(a, b) {
   const d = [...Array(b.length + 1).keys()];

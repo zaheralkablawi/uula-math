@@ -59,6 +59,7 @@ test('§3 atom order: named forms, then commands, then tokens', () => {
   assert.equal(one('Q س')[0].t, 'qmark'); assert.equal(one('Qx')[0].k, 'word'); assert.equal(one('')[0].t, 'qmark');
   assert.deepEqual(one('محاذاة{وسط}س')[0], { t: 'align', v: 'center' });
   assert.equal(one('محاذاة{أي}')[0].v, 'right');
+  assert.deepEqual(one('مقاس{عرض ٢ ، صفوف متساوية}س')[0], { t: 'csize', v: 'عرض ٢ ، صفوف متساوية' });
   assert.equal(one('مجموعة{س}')[0].k, 'set'); // named form, before the command table
 });
 
