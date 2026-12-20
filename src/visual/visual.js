@@ -117,6 +117,7 @@
       if (!top.length && !drawn){ const ph2 = S.H.filter(h => h.o0 < b && h.o1 > a && h.leaf); for (const h of ph2) g.fillRect(h.x, h.y, h.w, h.h); }
     }
     g.drawImage(pv, 0, 0, st.lastW, st.lastH);
+    if (cellSel && S && text === src.value) drawCells(g); // over the picture: a table's cells are filled
     if (S && focused && a === b && text === src.value && (Date.now() - blinkT) % 1060 < 600){
       const c = caretAt(a);
       if (c){ g.fillStyle = '#1f71de'; const t = 1.6 / zoom; g.fillRect(c.x - t/2, c.y - 1/zoom, t, c.h + 2/zoom); const kv = a + ':' + zoom + ':' + src.value; if (kv !== kvKey){ kvKey = kv; keepInView(c); } } // only when the caret moves or the text changes: the mouse wheel scrolls freely (Zaher 2026-12-16)
@@ -154,7 +155,10 @@
     const r = cv.getBoundingClientRect(), kz = r.width ? cv.offsetWidth / r.width : 1, px = (e.clientX - r.left) * kz / zoom, py = (e.clientY - r.top) * kz / zoom; /* kz: the page may be scaled (fixed layout) */
     // the smallest piece under the pointer decides the line; then the closest caret stop
     let bestP = null, bd = Infinity;
-    for (const p of S.stops){ const c = S.best.get(p); const cy = py < c.y ? c.y - py : py > c.y + c.h ? py - c.y - c.h : 0;
+    // inside a table, matrix or system the pointer is in one of its cells: the structure's own outer edges (before / after it) are not candidates
+    // (Zaher 2026-12-20: a click near a cell's edge put the caret before the whole table, so its writing could not be chosen)
+    const edge = new Set(); for (const h of S.H) if (!h.ph && h.o1 > h.o0 && px > h.x + 2 && px < h.x + h.w - 2 && py > h.y + 2 && py < h.y + h.h - 2 && GRC1.test(src.value.slice(h.o0, h.o0 + 24))){ edge.add(h.o0); edge.add(h.o1); }
+    for (const p of S.stops){ if (edge.has(p)) continue; const c = S.best.get(p); const cy = py < c.y ? c.y - py : py > c.y + c.h ? py - c.y - c.h : 0;
       const d = Math.abs(c.x - px) + cy * 3; if (d < bd){ bd = d; bestP = p; } }
     return bestP;
   }
@@ -167,11 +171,11 @@
           const row = VERT.test(blk.cmd) ? Math.floor((py - h.y) / h.h * n) : 0; src.setSelectionRange(blk.b0 + 1, blk.b0 + 1); openBlock(blk, row, true); return; } } }
     const p = posAt(e);
     if (e.detail === 2){ selectPiece(p); return; }
-    if (e.shiftKey){ src.setSelectionRange(Math.min(src.selectionStart, p), Math.max(src.selectionEnd, p)); }
-    else { src.setSelectionRange(p, p); dragA = p; const h = S && S.H.find(h => h.hint && p >= h.o0 && p <= h.o1); if (h){ src.setSelectionRange(h.o0, h.o1); dragA = null; } }
+    if (e.shiftKey){ const a0 = src.selectionDirection === 'backward' ? src.selectionEnd : src.selectionStart; if (cellsSpan(a0, p)) return; src.setSelectionRange(Math.min(src.selectionStart, p), Math.max(src.selectionEnd, p)); }
+    else { cellSel = null; src.setSelectionRange(p, p); dragA = p; const h = S && S.H.find(h => h.hint && p >= h.o0 && p <= h.o1); if (h){ src.setSelectionRange(h.o0, h.o1); dragA = null; } }
     dirty = true; blinkT = Date.now();
   });
-  window.addEventListener('mousemove', e => { if (dragA == null) return; const p = posAt(e); src.setSelectionRange(Math.min(dragA, p), Math.max(dragA, p), p < dragA ? 'backward' : 'forward'); });
+  window.addEventListener('mousemove', e => { if (dragA == null) return; const p = posAt(e); if (cellsSpan(dragA, p)) return; src.setSelectionRange(Math.min(dragA, p), Math.max(dragA, p), p < dragA ? 'backward' : 'forward'); });
   window.addEventListener('mouseup', () => { dragA = null; });
   function selectPiece(p){ // double click: the smallest structure around the caret, or the piece itself
     if (!S) return;
@@ -461,6 +465,52 @@
     const cur = (rows[nr] || [])[ncur] || ''; src.focus(); src.setRangeText(body, G0.b0, G0.b1, 'end');
     if (cmd !== G0.cmd){ src.setRangeText(cmd, G0.s, G0.s + G0.cmd.length, 'end'); pos += cmd.length - G0.cmd.length; } src.setSelectionRange(pos, pos + (isHint(cur) ? cur.length : 0)); // the grey word is selected: typing replaces it
     src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
+
+  // ---------- cells of a table, matrix or ترتيب, as in a PowerPoint table (Zaher 2026-12-20) ----------
+  //  drag from one cell to another (or ⇧ click) chooses whole cells: rows and columns at once · Delete empties them · Esc
+  //  the alignment ⫶ in the top bar acts on the chosen cells, or on the cell of the caret: محاذاة{يمين|وسط|يسار} at the cell's start
+  const GRC1 = /^(مصفوفة|محدد|جدول(?:\.[ء-ي]+)*|جدولداخلي|جدولعنوان|جدولقيم|نظام|قواعد|ترتيب)\{/;
+  let cellSel = null; // {s: the grid's start, r0, c0, r1, c1}
+  function gridCells(v, G0){ // every cell with its place in the code (trimmed) and its row / column
+    const out = []; let d = 0, c0 = G0.b0, r = 0, c = 0, rowHas = false;
+    const end = (i, nl) => { let a = c0, b = i; while (a < b && /\s/.test(v[a])) a++; while (b > a && /\s/.test(v[b - 1])) b--;
+      if (!(nl || i === G0.b1) || rowHas || a < b || c){ out.push({r, c, a, b}); rowHas = true; c++; }
+      if (nl && rowHas){ r++; c = 0; rowHas = false; } c0 = i + 1; };
+    for (let i = G0.b0; i < G0.b1; i++){ const ch = v[i]; if (ch === '{' || ch === '(') d++; else if (ch === '}' || ch === ')') d--;
+      else if (!d && ch === '&') end(i, false); else if (!d && (ch === '\n' || ch === ';' || ch === '؛')) end(i, true); }
+    end(G0.b1, false); return out.filter(x => !(x.a === x.b && !out.some(y => y.r === x.r && y !== x))); } // an empty line is no row
+  const cellAtP = (cells, p) => cells.find(x => p >= x.a && p <= x.b) || cells.find(x => p >= x.a - 1 && p <= x.b + 1);
+  function cellsSpan(a, p){ // the two places in two cells of one grid: choose the cells between them
+    const v = src.value, G0 = gridAt(v, a); if (!G0 || p <= G0.b0 - 1 || p > G0.b1){ if (cellSel){ cellSel = null; dirty = true; } return false; }
+    const cells = gridCells(v, G0), A = cellAtP(cells, a), P = cellAtP(cells, p);
+    if (!A || !P || A === P){ if (cellSel){ cellSel = null; dirty = true; } return false; }
+    cellSel = {s: G0.s, r0: A.r, c0: A.c, r1: P.r, c1: P.c}; src.setSelectionRange(a, a); dirty = true; return true; }
+  function chosen(){ // the chosen cells now, or the caret's cell
+    const v = src.value, p = src.selectionStart;
+    if (cellSel){ const G0 = gridAt(v, cellSel.s + 1 + v.slice(cellSel.s).indexOf('{')); if (G0 && G0.s === cellSel.s){ const r0 = Math.min(cellSel.r0, cellSel.r1), r1 = Math.max(cellSel.r0, cellSel.r1), c0 = Math.min(cellSel.c0, cellSel.c1), c1 = Math.max(cellSel.c0, cellSel.c1);
+      return {G0, cells: gridCells(v, G0).filter(x => x.r >= r0 && x.r <= r1 && x.c >= c0 && x.c <= c1)}; } cellSel = null; }
+    const G0 = gridAt(v, p); if (!G0) return null; const all = gridCells(v, G0), a = cellAtP(all, p), b = cellAtP(all, src.selectionEnd);
+    return a && a === b ? {G0, cells: [a]} : null; }
+  function drawCells(g){ const ch = chosen(); if (!ch) return; const all = gridCells(src.value, ch.G0), X = {}, Y = {};
+    for (const x of all) for (const h of S.H) if (!h.ph && h.o1 > h.o0 && h.o0 >= x.a && h.o1 <= x.b){ const cx = X[x.c] = X[x.c] || [1e9, -1e9], ry = Y[x.r] = Y[x.r] || [1e9, -1e9];
+      cx[0] = Math.min(cx[0], h.x); cx[1] = Math.max(cx[1], h.x + h.w); ry[0] = Math.min(ry[0], h.y); ry[1] = Math.max(ry[1], h.y + h.h); }
+    g.save(); g.fillStyle = 'rgba(31,113,222,.2)'; for (const x of ch.cells){ const cx = X[x.c], ry = Y[x.r]; if (cx && ry) g.fillRect(cx[0] - 3, ry[0] - 2, cx[1] - cx[0] + 6, ry[1] - ry[0] + 4); } g.restore(); }
+  const ALN = {right: 'يمين', center: 'وسط', left: 'يسار'}, ALSTRIP = /^\s*محاذاة\{[^{}]*\}\s*/;
+  function editCells(cells, f){ const v = src.value, p = src.selectionStart; let out = v, shift = 0;
+    for (const x of [...cells].sort((m, n) => n.a - m.a)){ const t = f(v.slice(x.a, x.b)); out = out.slice(0, x.a) + t + out.slice(x.b); if (x.a < p) shift += t.length - (x.b - x.a); }
+    if (out === v) return; src.focus(); src.setRangeText(out, 0, v.length, 'end'); const q = Math.max(0, Math.min(out.length, p + shift)); src.setSelectionRange(q, q);
+    const keep = cellSel; src.dispatchEvent(new Event('input', {bubbles: true})); cellSel = keep; dirty = true; }
+  function alignCells(val){ const ch = chosen(); if (!ch) return false; const def = /^(نظام|قواعد)$/.test(ch.G0.cmd) ? 'right' : 'center';
+    editCells(ch.cells, t => { const b = t.replace(ALSTRIP, ''); return val === def ? b : 'محاذاة{' + ALN[val] + '} ' + b; }); return true; }
+  { const seg = document.getElementById('align'); if (seg){
+    const vOf = e => { const b = e.target.closest('button[data-v]'); return b && b.dataset.v !== 'eq' && on && chosen() ? b.dataset.v : null; };
+    seg.addEventListener('mousedown', e => { if (vOf(e)){ e.preventDefault(); e.stopPropagation(); } }, true);
+    seg.addEventListener('click', e => { const v = vOf(e); if (!v) return; e.preventDefault(); e.stopPropagation(); if (seg.classList.contains('alpop')) seg.hidden = true; alignCells(v); }, true); } }
+  src.addEventListener('keydown', e => { if (!cellSel || e.isComposing) return; const k = e.key;
+    if (k === 'Backspace' || k === 'Delete'){ e.preventDefault(); e.stopImmediatePropagation(); const ch = chosen(); if (ch) editCells(ch.cells, t => { const m = ALSTRIP.exec(t); return m ? m[0].trim() : ''; }); return; }
+    if (k === 'Escape'){ e.preventDefault(); e.stopImmediatePropagation(); cellSel = null; dirty = true; return; }
+    if (!/^(Shift|Alt|Control|Meta)$/.test(k)){ cellSel = null; dirty = true; } }, true);
+  src.addEventListener('input', () => { if (cellSel && !gridAt(src.value, cellSel.s + 1 + Math.max(0, src.value.slice(cellSel.s).indexOf('{')))) cellSel = null; });
 
   // one strike tool (Zaher 2026-12-14): it strikes the whole number (٢٥, not one digit), the small result goes above in a numerator
   // and below in a denominator (شطب / شطب.تحت), and ↑ فوق / ↓ تحت in the bar under the box switch it by hand

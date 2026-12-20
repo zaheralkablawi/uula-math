@@ -3417,7 +3417,7 @@ function rowBox(list, sz){
     const kb=box(node, sz); kids.push(kb);
     if (eqx===null && kb.eqx!=null && (n.t==='color'||n.t==='wt'||n.t==='lfont'||n.t==='size'||n.t==='row')) eqx=acc+kb.eqx; // '=' inside a colored/sized part
     acc+=kb.w;
-    prevOpLike = (n.t==='txt' && (n.k==='bin'||n.k==='rel'||n.k==='comma'));
+    prevOpLike = n.t==='align' ? prevOpLike : (n.t==='txt' && (n.k==='bin'||n.k==='rel'||n.k==='comma')) || n.t==='qmark' || !!afterQ; // after the red Q (or a list mark) − is a sign: Q −٥ (Zaher 2026-12-20)
   }
   const w=kids.reduce((s,k)=>s+k.w,0)||sz*.3;
   const a=Math.max(sz*.62,...kids.map(k=>k.a)), d=Math.max(sz*.12,...kids.map(k=>k.d));
@@ -3682,6 +3682,8 @@ function braceR(g, x0, yt, yb, dw, t){ // right-side brace, tip pointing right
   stroke(g,t,()=>{ g.moveTo(xi,yt); g.quadraticCurveTo(xm,yt,xm,yt+(ym-yt)*.25); g.lineTo(xm,ym-(ym-yt)*.25); g.quadraticCurveTo(xm,ym,xo,ym);
     g.quadraticCurveTo(xm,ym,xm,ym+(yb-ym)*.25); g.lineTo(xm,yb-(yb-ym)*.25); g.quadraticCurveTo(xm,yb,xi,yb); });
 }
+// a cell's own alignment (Zaher 2026-12-20): محاذاة{يمين|وسط|يسار} anywhere in the cell; else the table's own way
+const cellAl=c=>{ const m=c&&c.find&&c.find(x=>x&&x.t==='align'); return m ? (m.v==='left'||m.v==='center' ? m.v : 'right') : null; };
 const HINTCELL=c=>{ const x=c.filter(n=>n.t!=='space'); return x.length===1 && x[0].t==='txt' && x[0].s==='عدد'; };
 const greyIf=(b,on)=>{ if (on){ const d0=b.draw; b.draw=(g,x,y)=>{ g.save(); g.globalAlpha=.4; d0(g,x,y); g.restore(); }; } return b; };
 function gridBox(n, sz){
@@ -3701,7 +3703,7 @@ function gridBox(n, sz){
     let yy=yt;
     cells.forEach((r,i)=>{ yy+=rowA[i]; let cx=inR;
       for (let j=0;j<ncol;j++){ const c=r[j];
-        if (c){ const center = k==='mat'||k==='det'||k==='arr'; c.draw(g, center ? cx-colW[j]+(colW[j]-c.w)/2 : cx-c.w, yy); }
+        if (c){ const al = cellAl(n.rows[i][j]) || (k==='mat'||k==='det'||k==='arr' ? 'center' : 'right'); c.draw(g, al==='center' ? cx-colW[j]+(colW[j]-c.w)/2 : al==='left' ? cx-colW[j] : cx-c.w, yy); }
         cx-=colW[j]+cgap; }
       yy+=rowD[i]+rgap; });
     if (k==='arr'){} // numbers in rows and columns, no brackets
@@ -3738,7 +3740,7 @@ function tableBox(n, sz){
       if (HC){ g.fillStyle='#DAE0E9'; g.fillRect(R-colW[0], T+(HR?rowH[0]:0), colW[0], H-(HR?rowH[0]:0)); } g.restore(); }
     let yy=T;
     cells.forEach((r,i)=>{ const base=yy+py+rowA[i]; let cx=R; // first column on the right
-      for (let j=0;j<ncol;j++){ const c=r[j], k=span[i][j]||1, cw=colW.slice(j,j+k).reduce((a,b)=>a+b,0); if (c && c.w) c.draw(g, cx-cw+(cw-c.w)/2, base); cx-=colW[j]; }
+      for (let j=0;j<ncol;j++){ const c=r[j], k=span[i][j]||1, cw=colW.slice(j,j+k).reduce((a,b)=>a+b,0); if (c && c.w){ const al = cellAl(n.rows[i][j]); c.draw(g, al==='right' ? cx-px-c.w : al==='left' ? cx-cw+px : cx-cw+(cw-c.w)/2, base); } cx-=colW[j]; }
       yy+=rowH[i]; });
     if (diag){ const cr=R, cl=R-colW[0], ct=T, cb=T+rowH[0]; // row title under the line (right), column title above it (left)
       diag.B.draw(g, cl+px*.5, ct+py*.6+diag.B.a); diag.A.draw(g, cr-px*.5-diag.A.w, cb-py*.6-diag.A.d);
