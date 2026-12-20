@@ -3694,7 +3694,9 @@ function txtBox(n, sz, ctx){
     const C=String.fromCharCode(0xE02C), lead = !TABULAR && s[0]===C ? fs*.19 : 0; // a comma touching an over/underlined part keeps its space
     const W=lead+parts.reduce((t,p)=>t+p.w+p.gap,0)-(parts.length && !(s[s.length-1]===C && !TABULAR)?parts[parts.length-1].gap:0);
     const A=Math.max(sz*.62,...parts.map(p=>p.a)), D=Math.max(sz*.12,...parts.map(p=>p.d));
-    return { w:W, a:A, d:D, draw(g,x,y){ g.font=NF; g.direction='ltr'; g.textAlign='left'; g.textBaseline='alphabetic';
+    // xs: where the caret stands between the digits, from the left (Zaher 2026-12-20: clicking inside ٠٫٠٠٩٥ landed on the wrong digit)
+    const xs=[0]; { let cx=lead; parts.forEach((p,i)=>{ cx+=p.w; xs.push(i===parts.length-1 ? W : cx+p.gap/2); cx+=p.gap; }); }
+    return { w:W, a:A, d:D, xs, draw(g,x,y){ g.font=NF; g.direction='ltr'; g.textAlign='left'; g.textBaseline='alphabetic';
       let cx=x+lead; for (const p of parts){ g.fillText(p.ch, cx+p.l, y); cx+=p.w+p.gap; } } };
   }
   const isLet = n.k==='word' && !n.plain && /^[\u0621-\u064A]ـ?$/.test(s), isAWord = n.k==='word' && /[\u0621-\u064A]/.test(s);
@@ -4843,7 +4845,7 @@ function brkBox(n, sz){ // أقواس{…}: the right and the left bracket each 
 }
 function box(n, sz){
   const b=box0(n, sz);
-  if (n.o1!=null){ const d0=b.draw; b.draw=(g,x,y)=>{ d0(g,x,y); if (HITS) HITS.push({x, y:y-b.a, w:b.w, h:b.a+b.d, o0:n.o0, o1:n.o1, area:b.w*(b.a+b.d)}); }; }
+  if (n.o1!=null){ const d0=b.draw; b.draw=(g,x,y)=>{ d0(g,x,y); if (HITS) HITS.push({x, y:y-b.a, w:b.w, h:b.a+b.d, o0:n.o0, o1:n.o1, area:b.w*(b.a+b.d), xs:b.xs}); }; }
   return b;
 }
 function box0(n, sz){
@@ -8177,11 +8179,13 @@ window.__aeqGrid = (function(){
       if (h.ph){ put(h.o0, h.x + h.w/2, h.y, h.h, -1); continue; }
       const r = (h.leaf ? 0 : 1e9) + area;
       const seg = text.slice(h.o0, h.o1), n = seg.length, ltr = h.leaf && n > 1 && NUM.test(seg); // a number reads left to right, its edges too (Zaher 2026-12-16: selecting ٤ in ٢,٤ took ٢)
-      put(h.o0, ltr ? h.x : h.x + h.w, h.y, h.h, r);   // right to left: the start of a piece is its right edge
-      put(h.o1, ltr ? h.x + h.w : h.x, h.y, h.h, r + .5);
+      // a very narrow glyph (١ in a numerator, ٫): its two caret places are set a little apart, so one digit can be clicked and chosen (Zaher 2026-12-20)
+      const nar = h.leaf && n === 1 && h.w < st.pt * .45 ? (st.pt * .45 - h.w) / 2 : 0;
+      put(h.o0, ltr ? h.x - nar : h.x + h.w + nar, h.y, h.h, r);   // right to left: the start of a piece is its right edge
+      put(h.o1, ltr ? h.x + h.w + nar : h.x - nar, h.y, h.h, r + .5);
       if (!h.leaf) continue;
       if (isHint(seg)){ h.hint = true; continue; }
-      if (n > 1 && NUM.test(seg)) for (let k = 1; k < n; k++) put(h.o0 + k, h.x + h.w * k / n, h.y, h.h, r);       // numbers read left to right
+      if (n > 1 && NUM.test(seg)) for (let k = 1; k < n; k++) put(h.o0 + k, h.x + (h.xs && h.xs.length === n + 1 ? h.xs[k] : h.w * k / n), h.y, h.h, r); // numbers read left to right; each digit's real place (xs), a narrow ٠ or ٫ too
       else if (n > 1 && WORD.test(seg)) for (let k = 1; k < n; k++) put(h.o0 + k, h.x + h.w * (1 - k / n), h.y, h.h, r);
       else { const m = /^(?:نص|رمز)\{([^{}]*)\}$/.exec(seg); // نص{…}: the caret walks through the words
         if (m){ const a = h.o0 + seg.indexOf('{') + 1, L = m[1].length;
@@ -8550,7 +8554,9 @@ window.__aeqGrid = (function(){
     const up = () => { document.removeEventListener('pointermove', mv); grip.classList.remove('on'); localStorage.setItem(H_KEY, Math.round(box.getBoundingClientRect().height)); setH(+localStorage.getItem(H_KEY)); src.focus(); };
     document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up, {once: true}); });
   grip.addEventListener('dblclick', () => { localStorage.removeItem(H_KEY); setH(0); });
-  let rcSync = function(){ if (src.nextElementSibling !== grip) src.after(grip); if (grip.nextElementSibling !== rc) grip.after(rc); /* after the (hidden) writing code, so right under the box */ const show = on && document.activeElement === src && !B; const G0 = show ? gridAt(src.value, src.selectionStart) : null;
+  // the bar under the box stays while a button is pressed (Zaher 2026-12-20: it vanished on the mousedown of «إدراج», the button jumped up and the click missed)
+  const rcFocus = () => { const a = document.activeElement; return a === src || !a || a === document.body || a.tagName === 'BUTTON'; };
+  let rcSync = function(){ if (src.nextElementSibling !== grip) src.after(grip); if (grip.nextElementSibling !== rc) grip.after(rc); /* after the (hidden) writing code, so right under the box */ const show = on && rcFocus() && !B; const G0 = show ? gridAt(src.value, src.selectionStart) : null;
     const S0 = show ? strikeAt(src.value, src.selectionStart) : null; rc.hidden = !G0 && !S0; stb.hidden = !S0;
     rc.querySelectorAll(':scope > .vrcg:not(.vrcst)').forEach(x => x.hidden = !G0); if (!G0) rc.querySelector('.vrco').hidden = true;
     if (S0){ stb.querySelector('[data-st="up"]').classList.toggle('on', !S0.below); stb.querySelector('[data-st="dn"]').classList.toggle('on', S0.below); }
@@ -8673,7 +8679,7 @@ window.__aeqGrid = (function(){
   const ovb = document.createElement('span'); ovb.className = 'vrcg vrcst vrcov'; ovb.hidden = true; ovb.innerHTML = '<b>العدد الصغير</b><button data-ov="↑" title="الصغير فوق الكبير">↑ فوق</button><button data-ov="↓" title="الصغير تحت الكبير">↓ تحت</button>'; rc.appendChild(ovb);
   ovb.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const p = src.selectionStart, q = src.selectionEnd, O = ovAt(src.value, p); if (!O || src.value[O.k] === b.dataset.ov) return;
     src.focus(); src.setRangeText(b.dataset.ov, O.k, O.k + 1, 'preserve'); src.setSelectionRange(p, q); src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
-  { const rcSyncO = rcSync; rcSync = function(){ rcSyncO(); const show = on && document.activeElement === src && !B, O = show ? ovAt(src.value, src.selectionStart) : null; ovb.hidden = !O;
+  { const rcSyncO = rcSync; rcSync = function(){ rcSyncO(); const show = on && rcFocus() && !B, O = show ? ovAt(src.value, src.selectionStart) : null; ovb.hidden = !O;
       if (O){ rc.hidden = false; ovb.querySelector('[data-ov="↑"]').classList.toggle('on', !O.down); ovb.querySelector('[data-ov="↓"]').classList.toggle('on', O.down); } }; }
   // ✎ beside «الأدوات» and «الرموز» (Zaher 2026-12-14): hide the tools / symbols never used — hidden, not deleted; ✎ again shows them all to bring one back
   (function hideEdit(){ const KEY = 'aeqv-hide', H = (() => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return {tools: new Set(o.tools || []), syms: new Set(o.syms || [])}; } catch(e){ return {tools: new Set(), syms: new Set()}; } })();
@@ -8763,7 +8769,7 @@ window.__aeqGrid = (function(){
   vb.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const p = src.selectionStart, q = src.selectionEnd, V0 = varAt(src.value, p); if (!V0) return;
     const key = V0.f.of[V0.name].slice(); key[+b.dataset.vi] = b.dataset.vk; const nm = V0.f.names[key.join(',')]; if (!nm || nm === V0.name) return; const d = nm.length - V0.name.length;
     src.focus(); src.setRangeText(nm, V0.s, V0.s + V0.name.length, 'preserve'); src.setSelectionRange(p + d, q + d); src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; });
-  const rcSync0 = rcSync; rcSync = function(){ rcSync0(); const show = on && document.activeElement === src && !B, V0 = show ? varAt(src.value, src.selectionStart) : null; vbSync(V0); if (V0) rc.hidden = false; };
+  const rcSync0 = rcSync; rcSync = function(){ rcSync0(); const show = on && rcFocus() && !B, V0 = show ? varAt(src.value, src.selectionStart) : null; vbSync(V0); if (V0) rc.hidden = false; };
   for (const [v, t] of [['خط{|}', 'علامة فوق الحروف أو تحتها: خط، مستقيم، سهم، قوس، زاوية، مثلث (النوع والمكان تحت المربع)'], ['سهم{|}', 'سهم بكتابة: الاتجاه ومكان الكتابة تحت المربع'], ['حاصرة.فوق{|}{}', 'حاصرة بكتابة: المكان فوق، تحت، يمين، يسار (تحت المربع)'], ['توافيق{|}{}', 'توافيق وتباديل: النوع تحت المربع (ق، ل، أقواس)']])
     document.querySelectorAll('[data-ins="' + v + '"]').forEach(x => { x.title = t; x.dataset.tip = t; });
   (function rcTick(){ rcSync(); requestAnimationFrame(rcTick); })();

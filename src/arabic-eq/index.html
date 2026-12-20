@@ -3316,7 +3316,9 @@ function txtBox(n, sz, ctx){
     const C=String.fromCharCode(0xE02C), lead = !TABULAR && s[0]===C ? fs*.19 : 0; // a comma touching an over/underlined part keeps its space
     const W=lead+parts.reduce((t,p)=>t+p.w+p.gap,0)-(parts.length && !(s[s.length-1]===C && !TABULAR)?parts[parts.length-1].gap:0);
     const A=Math.max(sz*.62,...parts.map(p=>p.a)), D=Math.max(sz*.12,...parts.map(p=>p.d));
-    return { w:W, a:A, d:D, draw(g,x,y){ g.font=NF; g.direction='ltr'; g.textAlign='left'; g.textBaseline='alphabetic';
+    // xs: where the caret stands between the digits, from the left (Zaher 2026-12-20: clicking inside ٠٫٠٠٩٥ landed on the wrong digit)
+    const xs=[0]; { let cx=lead; parts.forEach((p,i)=>{ cx+=p.w; xs.push(i===parts.length-1 ? W : cx+p.gap/2); cx+=p.gap; }); }
+    return { w:W, a:A, d:D, xs, draw(g,x,y){ g.font=NF; g.direction='ltr'; g.textAlign='left'; g.textBaseline='alphabetic';
       let cx=x+lead; for (const p of parts){ g.fillText(p.ch, cx+p.l, y); cx+=p.w+p.gap; } } };
   }
   const isLet = n.k==='word' && !n.plain && /^[\u0621-\u064A]ـ?$/.test(s), isAWord = n.k==='word' && /[\u0621-\u064A]/.test(s);
@@ -4465,7 +4467,7 @@ function brkBox(n, sz){ // أقواس{…}: the right and the left bracket each 
 }
 function box(n, sz){
   const b=box0(n, sz);
-  if (n.o1!=null){ const d0=b.draw; b.draw=(g,x,y)=>{ d0(g,x,y); if (HITS) HITS.push({x, y:y-b.a, w:b.w, h:b.a+b.d, o0:n.o0, o1:n.o1, area:b.w*(b.a+b.d)}); }; }
+  if (n.o1!=null){ const d0=b.draw; b.draw=(g,x,y)=>{ d0(g,x,y); if (HITS) HITS.push({x, y:y-b.a, w:b.w, h:b.a+b.d, o0:n.o0, o1:n.o1, area:b.w*(b.a+b.d), xs:b.xs}); }; }
   return b;
 }
 function box0(n, sz){
