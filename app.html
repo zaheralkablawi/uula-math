@@ -8414,6 +8414,7 @@ window.__aeqGrid = (function(){
       const inLine = S.stops.filter(s => s >= ls && s <= le); if (inLine.length) return go(k === 'Home' ? inLine[0] : inLine[inLine.length - 1]); return; }
     if ((k === 'Backspace' || k === 'Delete') && a === b){
       const back = k === 'Backspace';
+      if (cellEdge(v, a, back)){ e.preventDefault(); e.stopImmediatePropagation(); return; } // at the start (end) of a table / matrix cell: nothing, as in PowerPoint (Zaher 2026-12-20: it deleted the whole table)
       const ch = back ? v[a - 1] : v[a];
       // the piece just behind (or ahead of) the caret is a whole structure: select it first, the next press deletes it
       const H = S.H.filter(h => !h.ph && h.o1 > h.o0 && (back ? h.o1 === a : h.o0 === a)).sort((x, y) => (y.o1 - y.o0) - (x.o1 - x.o0));
@@ -8592,6 +8593,13 @@ window.__aeqGrid = (function(){
   // one table tool (Zaher 2026-12-14): the table's kind is three check boxes; the command name follows them
   const tflags = cmd => ({h: /عنوان/.test(cmd), v: /قيم/.test(cmd), o: !/داخلي/.test(cmd)});
   const tname = f => 'جدول' + (f.h ? '.عنوان' : '') + (f.v ? '.قيم' : '') + (f.o ? '' : '.داخلي');
+  // the caret at the very start (back) or end of a grid cell: whitespace only between it and the cell's edge (& or a new line at the cell's own level, or the grid's brace)
+  function cellEdge(v, p, back){ const G = gridAt(v, p); if (!G) return false; let d = 0, last = G.b0 - 1;
+    for (let i = G.b0; i < p; i++){ const c = v[i]; if (c === '{') d++; else if (c === '}') d--; else if (!d && (c === '&' || c === '\n' || c === ';' || c === '؛')) last = i; }
+    if (d) return false;
+    if (back) return !v.slice(last + 1, p).trim();
+    let i = p; for (; i < G.b1; i++){ const c = v[i]; if (c === '{') d++; else if (c === '}') d--; else if (!d && (c === '&' || c === '\n' || c === ';' || c === '؛')) break; if (d < 0) break; }
+    return !v.slice(p, i).trim(); }
   function gridAt(v, p){ GRC.lastIndex = 0; let m, out = null;
     while ((m = GRC.exec(v))){ if (/[ء-ي.]/.test(v[m.index - 1] || '')) continue;
       const o = m.index + m[0].length - 1; let d = 0, k = o; for (; k < v.length; k++){ if (v[k] === '{') d++; else if (v[k] === '}' && --d === 0) break; }
