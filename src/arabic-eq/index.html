@@ -1746,11 +1746,12 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
     factor() {
       this.i += 10;
       const body = this.raw();
-      let brace = null;
+      let brace = null, bn = 0;
       const rows = body.split(/[;؛]/).map((r) => r.trim()).filter(Boolean).filter((r) => {
-        const m = /^أقواس(\s+(أس|اس|أسس))?$/.exec(r);
+        const m = /^أقواس(\s+(أس|اس|أسس))?(\s+([0-9٠-٩]+))?$/.exec(r);
         if (m) {
-          brace = m[1] ? "pow" : "on";
+          brace = m[2] ? "pow" : "on";
+          if (m[4]) bn = +m[4].replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
           return false;
         }
         return true;
@@ -1764,7 +1765,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
         };
         return [cell(a), cell(b)];
       });
-      return brace ? { t: "factor", rows, brace } : { t: "factor", rows };
+      return brace ? bn > 1 ? { t: "factor", rows, brace, bn } : { t: "factor", rows, brace } : { t: "factor", rows };
     }
   };
   var trees_default = methods5;
@@ -3961,7 +3962,8 @@ function factorBox(n, sz){ // تحليل.رأسي: numbers on the right of a ver
   // سطر «أقواس» (Zaher 2026-12-20): equal factors one under the other get a brace on the left, tip to the left, with the factor (أقواس أس: its power) beside the tip
   const key=c=>c ? JSON.stringify(c, (k,v)=>/^(o0|o1|pos|at)$/.test(k) ? undefined : v) : null, G=[];
   if (n.brace){ const K=n.rows.map(r=>{ const c=r[1]; if (!c || !c.length || c.every(x=>x&&x.t==='txt'&&(x.k==='hint'||x.s==='عدد'))) return null; return key(c); });
-    for (let i=0;i<K.length;){ let j=i; while (j+1<K.length && K[i]!=null && K[j+1]===K[i]) j++; if (K[i]!=null && j>i){
+    const bn=+n.bn>1 ? +n.bn : 0; // «أقواس ٢» / «٣»: a brace for every pair / three of a run (square / cube roots); the rest of the run has none
+    for (let i=0;i<K.length;){ let j=i; while (j+1<K.length && K[i]!=null && K[j+1]===K[i] && (!bn || j-i+1<bn)) j++; if (K[i]!=null && j>i && (!bn || j-i+1===bn)){
         const cnt=j-i+1, lab=n.brace==='pow' ? rowBox([{t:'scr', base:n.rows[i][1], sup:[{t:'txt', s:String(cnt).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]), k:'num'}]}], sz) : rowBox(n.rows[i][1], sz); G.push({i, j, lab}); } i=j+1; } }
   const bg=sz*.3, bh=sz*.3, lg=sz*.25, wB=G.length ? bg+bh+lg+Math.max(...G.map(g=>g.lab.w)) : 0;
   const pad=sz*.15, H=Math.max(1,B.length)*rh+pad+sz*.45, W=wB+wL+wR+gap*2+sz*.2, ax=AXIS(sz);
@@ -5782,7 +5784,7 @@ Syntax (commands; inside V: lines everything follows the left-to-right rule abov
 - system of equations with a brace: نظام{row1 ; row2}; piecewise: قواعد{expr & condition ; expr & condition}; matrix: مصفوفة{١ & ٢ ; ٣ & ٤}; determinant: محدد{...}; table with borders: جدول{a & b ; c & d} (also جدول.عنوان shaded header row, جدول.قيم shaded first column, جدول.داخلي inner lines only); in a circle: دائرة{أ} (outline) or دائرة{١٥ & أزرق} (filled, colour by name)
 - multi-line tools (each item on its own line inside the braces; ⏎ below means a line break):
   vertical add: جمع.رأسي{⏎١٢⏎+٢٥⏎=٣٧⏎}, vertical subtract: طرح.رأسي{⏎٣٧⏎−٢٥⏎=١٢⏎}; vertical multiply: ضرب.رأسي{⏎٢٥⏎×١٣⏎=⏎٧٥⏎+٢٥٠⏎=⏎٣٢٥⏎} (every = is a rule line; a small carry digit over a digit: {٢}↑{١}); long division: قسمة{⏎quotient⏎dividend & divisor⏎−٧⏎=٢٥⏎…⏎}
-  prime factorization with a vertical line: تحليل.رأسي{⏎١٥ | ٣⏎٥ | ٥⏎١⏎} (number | factor; if the picture has braces { grouping equal factors on the left, add a last line أقواس, or أقواس أس when a power like ٢^٣ is written beside them); factor tree: تحليل.شجرة{⏎٣٦⏎٩ (٣ * ٣)⏎٤ (٢ * ٢)⏎} (first branch = right side; nest like ٨ (٢ * ٤ (٢ * ٢)))
+  prime factorization with a vertical line: تحليل.رأسي{⏎١٥ | ٣⏎٥ | ٥⏎١⏎} (number | factor; if the picture has braces { grouping equal factors on the left, add a last line أقواس, or أقواس أس when a power like ٢^٣ is written beside them, or أقواس ٢ / أقواس ٣ when each brace holds only a pair / three); factor tree: تحليل.شجرة{⏎٣٦⏎٩ (٣ * ٣)⏎٤ (٢ * ٢)⏎} (first branch = right side; nest like ٨ (٢ * ٤ (٢ * ٢)))
   function graph: تمثيل.بياني{⏎ص = س^٢ − ٣⏎شبكة⏎−٤ ≤ س ≤ ٤⏎−٤ ≤ ص ≤ ٨⏎أرقام⏎} (omit the شبكة line for axes only, omit أرقام for no numbers; the word between the limits is the axis name, leave it empty for none); first quadrant: تمثيل.بياني.ربع.أول{…}
   grid without a function: شبكة{⏎شبكة⏎−٥ ≤ س ≤ ٥⏎−٥ ≤ ص ≤ ٥⏎أرقام⏎} or شبكة.ربع.أول{…}; number line: خط.أعداد{⏎−٢ < س < ٨⏎أرقام⏎علامات⏎} (omit أرقام / علامات when absent)
 - number-line solution: add a line inside خط.أعداد{…}: الحل −٢ < س ≤ ٣ (or الحل س > ١, الحل س = ٢, parts joined with أو); < open dot, ≤ closed

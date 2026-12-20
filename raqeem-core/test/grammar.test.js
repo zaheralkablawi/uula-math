@@ -63,6 +63,7 @@ test('§3 atom order: named forms, then commands, then tokens', () => {
   const fb = one('تحليل.رأسي{٨ | ٢ ; ٤ | ٢ ; ٢ | ٢ ; ١ ; أقواس}')[0];
   assert.equal(fb.t, 'factor'); assert.equal(fb.brace, 'on'); assert.equal(fb.rows.length, 4);
   assert.equal(one('تحليل.رأسي{٤ | ٢ ; ٢ | ٢ ; ١ ; أقواس أس}')[0].brace, 'pow');
+  assert.equal(one('تحليل.رأسي{٤ | ٢ ; ٢ | ٢ ; ١ ; أقواس ٢}')[0].bn, 2);
   assert.equal(one('تحليل.رأسي{٤ | ٢ ; ٢ | ٢ ; ١}')[0].brace, undefined);
   assert.equal(one('مجموعة{س}')[0].k, 'set'); // named form, before the command table
 });

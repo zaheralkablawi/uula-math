@@ -2136,11 +2136,12 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
     factor() {
       this.i += 10;
       const body = this.raw();
-      let brace = null;
+      let brace = null, bn = 0;
       const rows = body.split(/[;؛]/).map((r) => r.trim()).filter(Boolean).filter((r) => {
-        const m = /^أقواس(\s+(أس|اس|أسس))?$/.exec(r);
+        const m = /^أقواس(\s+(أس|اس|أسس))?(\s+([0-9٠-٩]+))?$/.exec(r);
         if (m) {
-          brace = m[1] ? "pow" : "on";
+          brace = m[2] ? "pow" : "on";
+          if (m[4]) bn = +m[4].replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
           return false;
         }
         return true;
@@ -2154,7 +2155,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
         };
         return [cell(a), cell(b)];
       });
-      return brace ? { t: "factor", rows, brace } : { t: "factor", rows };
+      return brace ? bn > 1 ? { t: "factor", rows, brace, bn } : { t: "factor", rows, brace } : { t: "factor", rows };
     }
   };
   var trees_default = methods5;
@@ -4351,7 +4352,8 @@ function factorBox(n, sz){ // تحليل.رأسي: numbers on the right of a ver
   // سطر «أقواس» (Zaher 2026-12-20): equal factors one under the other get a brace on the left, tip to the left, with the factor (أقواس أس: its power) beside the tip
   const key=c=>c ? JSON.stringify(c, (k,v)=>/^(o0|o1|pos|at)$/.test(k) ? undefined : v) : null, G=[];
   if (n.brace){ const K=n.rows.map(r=>{ const c=r[1]; if (!c || !c.length || c.every(x=>x&&x.t==='txt'&&(x.k==='hint'||x.s==='عدد'))) return null; return key(c); });
-    for (let i=0;i<K.length;){ let j=i; while (j+1<K.length && K[i]!=null && K[j+1]===K[i]) j++; if (K[i]!=null && j>i){
+    const bn=+n.bn>1 ? +n.bn : 0; // «أقواس ٢» / «٣»: a brace for every pair / three of a run (square / cube roots); the rest of the run has none
+    for (let i=0;i<K.length;){ let j=i; while (j+1<K.length && K[i]!=null && K[j+1]===K[i] && (!bn || j-i+1<bn)) j++; if (K[i]!=null && j>i && (!bn || j-i+1===bn)){
         const cnt=j-i+1, lab=n.brace==='pow' ? rowBox([{t:'scr', base:n.rows[i][1], sup:[{t:'txt', s:String(cnt).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]), k:'num'}]}], sz) : rowBox(n.rows[i][1], sz); G.push({i, j, lab}); } i=j+1; } }
   const bg=sz*.3, bh=sz*.3, lg=sz*.25, wB=G.length ? bg+bh+lg+Math.max(...G.map(g=>g.lab.w)) : 0;
   const pad=sz*.15, H=Math.max(1,B.length)*rh+pad+sz*.45, W=wB+wL+wR+gap*2+sz*.2, ax=AXIS(sz);
@@ -6172,7 +6174,7 @@ Syntax (commands; inside V: lines everything follows the left-to-right rule abov
 - system of equations with a brace: نظام{row1 ; row2}; piecewise: قواعد{expr & condition ; expr & condition}; matrix: مصفوفة{١ & ٢ ; ٣ & ٤}; determinant: محدد{...}; table with borders: جدول{a & b ; c & d} (also جدول.عنوان shaded header row, جدول.قيم shaded first column, جدول.داخلي inner lines only); in a circle: دائرة{أ} (outline) or دائرة{١٥ & أزرق} (filled, colour by name)
 - multi-line tools (each item on its own line inside the braces; ⏎ below means a line break):
   vertical add: جمع.رأسي{⏎١٢⏎+٢٥⏎=٣٧⏎}, vertical subtract: طرح.رأسي{⏎٣٧⏎−٢٥⏎=١٢⏎}; vertical multiply: ضرب.رأسي{⏎٢٥⏎×١٣⏎=⏎٧٥⏎+٢٥٠⏎=⏎٣٢٥⏎} (every = is a rule line; a small carry digit over a digit: {٢}↑{١}); long division: قسمة{⏎quotient⏎dividend & divisor⏎−٧⏎=٢٥⏎…⏎}
-  prime factorization with a vertical line: تحليل.رأسي{⏎١٥ | ٣⏎٥ | ٥⏎١⏎} (number | factor; if the picture has braces { grouping equal factors on the left, add a last line أقواس, or أقواس أس when a power like ٢^٣ is written beside them); factor tree: تحليل.شجرة{⏎٣٦⏎٩ (٣ * ٣)⏎٤ (٢ * ٢)⏎} (first branch = right side; nest like ٨ (٢ * ٤ (٢ * ٢)))
+  prime factorization with a vertical line: تحليل.رأسي{⏎١٥ | ٣⏎٥ | ٥⏎١⏎} (number | factor; if the picture has braces { grouping equal factors on the left, add a last line أقواس, or أقواس أس when a power like ٢^٣ is written beside them, or أقواس ٢ / أقواس ٣ when each brace holds only a pair / three); factor tree: تحليل.شجرة{⏎٣٦⏎٩ (٣ * ٣)⏎٤ (٢ * ٢)⏎} (first branch = right side; nest like ٨ (٢ * ٤ (٢ * ٢)))
   function graph: تمثيل.بياني{⏎ص = س^٢ − ٣⏎شبكة⏎−٤ ≤ س ≤ ٤⏎−٤ ≤ ص ≤ ٨⏎أرقام⏎} (omit the شبكة line for axes only, omit أرقام for no numbers; the word between the limits is the axis name, leave it empty for none); first quadrant: تمثيل.بياني.ربع.أول{…}
   grid without a function: شبكة{⏎شبكة⏎−٥ ≤ س ≤ ٥⏎−٥ ≤ ص ≤ ٥⏎أرقام⏎} or شبكة.ربع.أول{…}; number line: خط.أعداد{⏎−٢ < س < ٨⏎أرقام⏎علامات⏎} (omit أرقام / علامات when absent)
 - number-line solution: add a line inside خط.أعداد{…}: الحل −٢ < س ≤ ٣ (or الحل س > ١, الحل س = ٢, parts joined with أو); < open dot, ≤ closed
@@ -7991,7 +7993,7 @@ window.__aeqGrid = (function(){
   ['dragstart', 'dragover', 'drop'].forEach(t => el.addEventListener(t, e => { if (e.target.closest && e.target.closest('input.vgc')){ e.preventDefault(); e.stopPropagation(); } }, true)); // dragging only selects boxes: a digit is never dragged into another box (Zaher 2026-12-14)
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const g = G, a = b.dataset.a;
     if (a === 'x'){ onClose && onClose(); return; }
-    if (a === 'br'){ g.brace = g.brace === 'on' ? 'pow' : g.brace === 'pow' ? null : 'on'; b.classList.toggle('on', !!g.brace); b.innerHTML = g.brace === 'pow' ? '{ⁿ' : '{'; commit(); return; } // { braces round equal factors: off → { → {ⁿ (with the power) → off
+    if (a === 'br'){ const C = ['on', 'n2', 'n3', 'pow', null]; g.brace = C[(C.indexOf(g.brace || null) + 1) % C.length]; b.classList.toggle('on', !!g.brace); b.innerHTML = brLab(g.brace); commit(); return; } // { braces: all equal factors → every pair (√) → every three (∛) → with the power → off
     if (a === 'dn'){ g.down = !g.down; b.classList.toggle('on', g.down); commit(); return; } // ↓ bring-down arrows on/off
     if (g.kind === 'ladder'){ if (a === 'r+') g.rows.push(['', '']); if (a === 'r-' && g.rows.length > 1) g.rows.pop(); renderLadder(lastK); commit(); return; }
     if (g.kind === 'graph'){ const t = b.dataset.gi; if (t == null) return; if (t === '+'){ g.items.push({t: 'fn', v: ''}); renderGraph('it' + (g.items.length - 1)); }
@@ -8020,12 +8022,13 @@ window.__aeqGrid = (function(){
 
 
   // ---------- factor ladder (تحليل.رأسي) and factor tree (تحليل.شجرة): boxes too ----------
-  const BRL = /^أقواس(\s+(أس|اس|أسس))?$/; // the line «أقواس» / «أقواس أس»: braces round equal factors (Zaher 2026-12-20)
+  const BRL = /^أقواس(\s+(أس|اس|أسس))?(\s+([0-9٠-٩]+))?$/; // the line «أقواس» / «أقواس أس»: braces round equal factors (Zaher 2026-12-20)
   function ladderFrom(body){ let brace = null; const rows = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n|[;؛]/).map(x => x.trim()).filter(Boolean)
-      .filter(r => { const m = BRL.exec(r); if (m){ brace = m[1] ? 'pow' : 'on'; return false; } return true; })
+      .filter(r => { const m = BRL.exec(r); if (m){ brace = m[2] ? 'pow' : m[4] ? 'n' + m[4].replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)) : 'on'; return false; } return true; })
       .map(r => { const k = r.search(/[|│]/); const [a, b] = k < 0 ? [r, ''] : [r.slice(0, k), r.slice(k + 1)]; return [a, b].map(t => isHint(t) ? '' : t.trim()); });
     return {kind: 'ladder', rows: rows.length ? rows : [['', ''], ['', '']], brace}; }
-  const ladderCode = g => '\n' + g.rows.map(r => (r[0] || '') + ' | ' + (r[1] || '')).join('\n') + (g.brace ? '\n' + (g.brace === 'pow' ? 'أقواس أس' : 'أقواس') : '') + '\n';
+  const brLab = b => b === 'pow' ? '{ⁿ' : b === 'n2' ? '{²' : b === 'n3' ? '{³' : '{';
+  const ladderCode = g => '\n' + g.rows.map(r => (r[0] || '') + ' | ' + (r[1] || '')).join('\n') + (g.brace ? '\n' + (g.brace === 'pow' ? 'أقواس أس' : /^n\d/.test(g.brace) ? 'أقواس ' + ar(g.brace.slice(1)) : 'أقواس') : '') + '\n';
   function treeFrom(body){ const L = body.replace(/^\s*\n|\n\s*$/g, '').split(/\n/).map(x => x.trim()).filter(Boolean);
     let s, k; const node = () => { while (s[k] === ' ') k++; let v = ''; while (k < s.length && !/[()*×∗·]/.test(s[k])) v += s[k++]; v = v.trim(); const n = {v: isHint(v) ? '' : v, k: []};
       while (s[k] === ' ') k++; if (s[k] === '('){ k++; for (;;){ n.k.push(node()); while (s[k] === ' ') k++; if (/[*×∗·]/.test(s[k])){ k++; continue; } if (s[k] === ')') k++; break; } } return n; };
@@ -8037,7 +8040,7 @@ window.__aeqGrid = (function(){
   const ar = v => v.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   function renderLadder(fk){ const g = G; el.innerHTML = ''; sideSync();
     const head = document.createElement('div'); head.className = 'vgh';
-    head.innerHTML = '<span class="vgtip">العامل يمينًا والعدد يسارًا، مثل الرسم</span><button class="vgdn' + (g.brace ? ' on' : '') + '" data-a="br" dir="ltr" title="{ أقواس حول العوامل المتساوية · مرة ثانية: بالأس · ثالثة: بلا">' + (g.brace === 'pow' ? '{ⁿ' : '{') + '</button><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
+    head.innerHTML = '<span class="vgtip">العامل يمينًا والعدد يسارًا، مثل الرسم</span><button class="vgdn' + (g.brace ? ' on' : '') + '" data-a="br" dir="ltr" title="{ أقواس العوامل المتساوية: كلها ← كل زوج ٢ ← كل ثلاثة ٣ ← بالأس ← بلا">' + brLab(g.brace) + '</button><button class="vbx" data-a="x" title="تم ✓ (Esc)">✓</button>';
     el.append(head); const box = document.createElement('div'); box.className = 'vgl'; el.append(rowsCtl(box));
     g.rows.forEach((r, i) => { const row = document.createElement('div'); row.className = 'vglr';
       [1, 0].map(j => [r[j], j]).forEach(([v, j]) => { const inp = document.createElement('input'); inp.className = 'vgn ' + (j ? 'fac' : 'num'); inp.value = v; inp.dataset.k = 'l' + i + ':' + j; inp.dir = 'ltr'; inp.title = j ? 'العامل' : 'العدد'; row.append(inp); });

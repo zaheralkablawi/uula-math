@@ -29,10 +29,10 @@ const methods = {
   },
   factor(){
     this.i+=10; const body=this.raw(); // prime factorization: one row per line, number | factor
-    let brace=null; // a line «أقواس» (or «أقواس أس»): equal factors in a row get a brace on the left with their factor (or its power) beside it
-    const rows=body.split(/[;؛]/).map(r=>r.trim()).filter(Boolean).filter(r=>{ const m=/^أقواس(\s+(أس|اس|أسس))?$/.exec(r); if (m){ brace=m[1] ? 'pow' : 'on'; return false; } return true; }).map(r=>{ const k=r.search(/[|│]/); const [a,b]=k<0?[r,'']:[r.slice(0,k),r.slice(k+1)];
+    let brace=null, bn=0; // a line «أقواس» (or «أقواس أس»): equal factors in a row get a brace on the left with their factor (or its power) beside it; «أقواس ٢» / «أقواس ٣»: a brace for every pair / three (square, cube roots)
+    const rows=body.split(/[;؛]/).map(r=>r.trim()).filter(Boolean).filter(r=>{ const m=/^أقواس(\s+(أس|اس|أسس))?(\s+([0-9٠-٩]+))?$/.exec(r); if (m){ brace=m[2] ? 'pow' : 'on'; if (m[4]) bn=+m[4].replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); return false; } return true; }).map(r=>{ const k=r.search(/[|│]/); const [a,b]=k<0?[r,'']:[r.slice(0,k),r.slice(k+1)];
       const cell=t=>{ t=t.trim(); if (!t) return null; return this.label(t); }; return [cell(a), cell(b)]; });
-    return brace ? {t:'factor', rows, brace} : {t:'factor', rows}; 
+    return brace ? (bn>1 ? {t:'factor', rows, brace, bn} : {t:'factor', rows, brace}) : {t:'factor', rows}; 
   },
 };
 
