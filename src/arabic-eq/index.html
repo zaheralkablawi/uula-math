@@ -5719,6 +5719,7 @@ document.querySelectorAll('#align button').forEach(b=>b.addEventListener('click'
   const ab=document.createElement('button'); ab.type='button'; ab.className='ib'; ab.id='alignBtn'; ab.dataset.tip='المحاذاة'; ab.setAttribute('aria-label','المحاذاة'); ab.setAttribute('aria-haspopup','true');
   seg.parentNode.replaceChild(aw, seg); aw.append(ab, seg); seg.classList.add('alpop'); seg.hidden=true;
   const sync=()=>{ const on=seg.querySelector('button[aria-pressed="true"]')||seg.querySelector('button'); ab.innerHTML=on.innerHTML; };
+  ab.addEventListener('mousedown', e=>e.preventDefault()); // keep the chosen lines in the writing box
   ab.addEventListener('click', e=>{ e.stopPropagation(); seg.hidden=!seg.hidden; });
   seg.addEventListener('click', ()=>{ seg.hidden=true; setTimeout(sync); });
   document.addEventListener('click', e=>{ if (!aw.contains(e.target)) seg.hidden=true; });

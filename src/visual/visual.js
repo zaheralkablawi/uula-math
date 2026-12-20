@@ -994,3 +994,8 @@
     e.preventDefault(); downAt = Date.now(); own = true; try { b.click(); } finally { own = false; } }, true);
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#insertDoc'); if (!b || own) return;
     if (e.detail > 0 && Date.now() - downAt < 2000){ downAt = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true); })();
+// the alignment / numbering menus open toward the inside of the pane (Zaher 2026-12-20: «المحاذاة لا تعمل» — the menu opened past the right edge, out of sight)
+(function(){ const fit = p => { if (p.hidden) return; p.style.left = p.style.right = ''; const w = p.parentNode.getBoundingClientRect(), mid = (w.left + w.right) / 2;
+    if (mid > innerWidth / 2){ p.style.left = 'auto'; p.style.right = '0'; } else { p.style.left = '0'; p.style.right = 'auto'; }
+    const r = p.getBoundingClientRect(); if (r.left < 2) p.style.right = (parseFloat(p.style.right) || 0) + r.left - 2 + 'px'; };
+  for (const p of document.querySelectorAll('.alpop')) new MutationObserver(() => fit(p)).observe(p, {attributes: true, attributeFilter: ['hidden']}); })();
