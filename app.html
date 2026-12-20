@@ -8409,6 +8409,21 @@ window.__aeqGrid = (function(){
   function hintSel(p, dir){ // a grey placeholder word (بسط، مقام، عدد…) next to the caret is chosen whole, so typing replaces it
     if (!S) return; const h = S.H.find(h => h.hint && (dir > 0 ? h.o0 === p : h.o1 === p)) || S.H.find(h => h.hint && (h.o0 === p || h.o1 === p));
     if (h) src.setSelectionRange(h.o0, h.o1); }
+  // a chosen range never cuts a {…} group in half (Zaher 2026-12-20: dragging over «(١٠٠ + ١)^٢» ended before the last } and Delete left a broken equation, so nothing seemed deleted)
+  function balRange(v, a, b){
+    for (let n = 0; n < 40; n++){ let na = a, nb = b; const st = []; let lo = 0;
+      for (let i = a; i < b; i++){ if (v[i] === '{') st.push(i); else if (v[i] === '}'){ if (st.length) st.pop(); else lo++; } }
+      if (lo){ let d = lo, i = a - 1; for (; i >= 0; i--){ if (v[i] === '}') d++; else if (v[i] === '{' && --d === 0) break; } if (i >= 0) na = i; }
+      if (st.length){ let d = st.length, i = b; for (; i < v.length; i++){ if (v[i] === '{') d++; else if (v[i] === '}' && --d === 0) break; } if (i < v.length) nb = i + 1; }
+      if (na < a){ // the group's owner goes with it: ^ _ , earlier arguments {…}{…} and the command's name
+        for (;;){ if (/[_^]/.test(v[na - 1] || '')) na--; else if (v[na - 1] === '}' && v[na] === '{'){ let d = 0, i = na - 1; for (; i >= 0; i--){ if (v[i] === '}') d++; else if (v[i] === '{' && --d === 0) break; } if (i < 0) break; na = i; } else break; }
+        const m = /[\u0621-\u064Aa-zA-Z.]+$/.exec(v.slice(Math.max(0, na - 30), na)); if (m && v[na] === '{') na -= m[0].length; }
+      while (nb > b && v[nb] === '{' && v[nb - 1] === '}'){ let d = 0, i = nb; for (; i < v.length; i++){ if (v[i] === '{') d++; else if (v[i] === '}' && --d === 0) break; } if (i >= v.length) break; nb = i + 1; } // later arguments
+      if (na === a && nb === b) return [a, b]; a = na; b = nb; }
+    return [a, b]; }
+  src.addEventListener('keydown', e => { if (!on || e.isComposing || e.altKey) return; const a = src.selectionStart, b = src.selectionEnd; if (a === b) return;
+    const k = e.key, mod = e.metaKey || e.ctrlKey; if (!(k === 'Backspace' || k === 'Delete' || (!mod && k.length === 1) || (mod && /^[xc]$/i.test(k)))) return;
+    const [na, nb] = balRange(src.value, a, b); if (na !== a || nb !== b) src.setSelectionRange(na, nb, src.selectionDirection); });
   const SYN = /[{}\[\]()|^_]/;
   src.addEventListener('keydown', e => {
     if (!on || e.isComposing || e.metaKey || e.ctrlKey) return;
