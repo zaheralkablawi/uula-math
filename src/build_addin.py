@@ -62,6 +62,7 @@ let matchedVal = null, matchedPt = false; // the size was taken from a text box 
 const oldSpaces = (code, pt) => String(code).replace(/مسافة\{([^{}]*)\}/g, (m0, v) => { const n = parseFloat(String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫،,]/g, '.'));
   if (!isFinite(n)) return m0; const cm = Math.round(n * .25 * pt / 72 * 2.54 * 100) / 100; return 'مسافة{' + String(cm).replace('.', ',').replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) + '}'; });
 const eqMeta = code => encodeURIComponent(JSON.stringify({ v:1, sp:'cm', c:code, color:st.color, align:st.align, ls:st.lsp||1, pt:st.pt, weight:st.weight, m:matchedPt }));
+let insAt=null; // جدول الموضوعي beside a selected picture: {right, top} on the slide instead of its middle
 let insSize=null; // جدول اختيارات: the table's own size (px), not the last equation's
 const SLIDE_W=540; // UULA booklet slides are 540 pt wide; «outside on the right» starts just after that
 function officeInsert(data, type, place, fallback, meta){ return new Promise(done => officeInsert0(data, type, place, fallback ? () => fallback().then(done) : null, meta, done)); }
@@ -71,6 +72,7 @@ async function officeInsert0(data, type, place, fallback, meta, done){
   const before = (window.PowerPoint && typeof hasPPT==='function' && hasPPT()) ? await slideIds() : null; // the new picture = the shape that was not there before
   const w=(insSize?insSize.w:st.lastW)*.75, h=(insSize?insSize.h:st.lastH)*.75; insSize=null; // points, so the size matches the font size (on a 540 pt wide booklet slide)
   const opts = { coercionType: type, imageWidth: w, imageHeight: h };
+  const at = insAt; insAt = null; // taken once, by this insertion only
   const info = place && place.info, outside = place && place.outside, keepId = place && place.center ? place.refId : null;
   if (place && !outside && typeof place.left !== 'number') place = null;
   const ppt = window.PowerPoint && typeof hasPPT==='function' && hasPPT();
@@ -80,7 +82,7 @@ async function officeInsert0(data, type, place, fallback, meta, done){
       if (fallback){ flash('أُدرجت PNG بدل SVG.', false); return fallback(); }
       flash('تعذّر الإدراج: ' + (r.error && r.error.message || ''), false); return done(false); }
     let ok = true;
-    if (ppt) ok = await placeNew({ w, h, place, outside, oldId: place ? (outside ? place.refId : place.id) : keepId, meta, noScale: matchedPt, before, ink: place && (place.old || place.text) ? inkBox() : null });
+    if (ppt) ok = await placeNew({ w, h, at, place, outside, oldId: place ? (outside ? place.refId : place.id) : keepId, meta, noScale: matchedPt, before, ink: place && (place.old || place.text) ? inkBox() : null });
     if (place && !outside){ const gone = await deleteOld(place.id); for (const x of (place.extra || [])) await deleteOld(x); if (place.old) await deleteMarkers(place);
       flash(gone ? (place.old ? 'وُضعت المعادلة مكان القديمة وحُذف الكائن القديم.' : 'وُضعت المعادلة مكان القديمة وحُذفت القديمة.') : 'وُضعت المعادلة مكانها، لكن تعذّر حذف القديمة فنُقلت خارج الشريحة.', gone); }
     else if (outside) flash(ok && ok.side ? 'أُدرجت المعادلة خارج الشريحة على ' + (ok.side==='left' ? 'اليسار' : 'اليمين') + '.' : 'أُدرجت المعادلة.', true);
@@ -159,6 +161,7 @@ async function placeNew(o){
     else if (o.place && o.place.text && o.ink){ const k = o.ink; // a text box: the writing's right edge where its text ended, the writing's middle on the box's middle
       sh.left = o.place.left + o.place.width - (o.place.rIn || 0) - W*k.r; sh.top = o.place.top + o.place.height/2 - H*(k.t + k.b)/2; }
     else if (o.place){ sh.left = o.place.left + o.place.width - W; sh.top = o.place.top; } // same right edge and top as the old one
+    else if (o.at){ sh.left = o.at.right - W; sh.top = o.at.top; } // beside (or under) the selected picture
     else { sh.left = (slideW - W)/2; sh.top = (slideH - H)/2; }
     await ctx.sync();
     if (o.meta && sh.tags){ try { // long codes are split over several tags (a tag holds a limited length)
@@ -863,7 +866,8 @@ if (window.Office) Office.onReady(info => {
       for (const it of items){ const c = cellAt(it.left + it.width/2, it.top + it.height/2); if (it.mark){ ar = ar == null ? isAr(it.mark) : ar; continue; } if (it.img){ if (c) c.img = it.img; continue; } if (c) c.code = c.code ? (rtl ? c.code + ' ' + it.code : it.code + ' ' + c.code) : it.code; }
       const order = cs => cs.slice().sort((a,b) => rtl ? b.x - a.x : a.x - b.x);
       const lt2 = r => { const k = r.cells.filter(c => LETTERS.test(c.code.trim())).length; return k >= 2 && k < r.cells.length; }; // a statement and its letter cells
-      const tf = t.ncol >= 3 && t.rows.some(lt2) && t.rows.every(r => lt2(r) || !r.cells.some(c => c.code.trim() || c.img));
+      const susRow = r => { const f = r.cells.filter(c => c.code.trim() || c.img); return f.length === 1 && window.__tbl.isSus(stripNum(f[0].code).code); }; // «معلق»: a suspended question or statement
+      const tf = t.ncol >= 3 && t.rows.some(lt2) && t.rows.every(r => lt2(r) || susRow(r) || !r.cells.some(c => c.code.trim() || c.img));
       const img = {};
       if (tf){ const stm = [], num = [];
         for (const r of t.rows){ const main = r.cells.slice().sort((a,b) => b.w - a.w)[0]; if (!main || !(main.code.trim() || main.img || r.cells.some(c => c !== main && LETTERS.test(c.code.trim())))) continue;
@@ -872,13 +876,13 @@ if (window.Office) Office.onReady(info => {
         if (stm.length) d = { kind: 'tf', img, tf: stm.slice(0, 20), tn: Math.min(20, stm.length), rtl, ar: ar == null ? rtl : ar, num: num[0] || undefined }; }
       else { const full = c => c.code.trim() || c.img, blank = !t.rows.some(r => r.cells.some(full)); // an empty table: its size comes from its cells
         const rows = blank ? t.rows : t.rows.filter(r => r.cells.some(full)); let q = '', num = null, first = 0;
-        if (rows.length > 1 && (blank ? rows[0].cells.length === 1 || rows[0].cells[0].span === t.ncol : rows[0].cells.filter(full).length === 1 && (rows[0].cells.length === 1 || rows[1].cells.length > 1 || rows[0].cells[0].span === t.ncol))){
+        if (rows.length === 1 && !blank && susRow(rows[0]) || rows.length > 1 && (blank ? rows[0].cells.length === 1 || rows[0].cells[0].span === t.ncol : rows[0].cells.filter(full).length === 1 && (rows[0].cells.length === 1 || rows[1].cells.length > 1 || rows[0].cells[0].span === t.ncol))){
           const c = rows[0].cells.find(full) || rows[0].cells[0], s = stripNum(c.code); q = s.code; if (c.img) img.q = c.img; num = c.bu && c.bu.num || s.num || null; first = 1; }
         const ch = [], per = [];
         for (const r of rows.slice(first)){ const cs = order(r.cells); per.push(cs.length); // empty cells count too: the table's size stays
           for (const c of cs){ const s = stripMark(c.code); if (c.img) img['c' + ch.length] = c.img; ch.push(s.code); if (s.en) ar = false; else if (s.ar && ar == null) ar = true; if (c.bu && c.bu.alpha && ar == null) ar = !c.bu.en; } }
         if (ch.length || q){ const mx = Math.max(0, ...per); d = { kind: 'mcq', img, q, ch: ch.slice(0, 6), n: Math.max(2, Math.min(6, ch.length)), lay: mx >= 3 ? 'row' : mx === 2 ? 'grid' : 'col', rtl, ar: ar == null ? rtl : ar, num: num || undefined }; } }
-      if (d){ const f = t.g.width / 468; d.wf = [4, 6, 8, 10, 12, 14, 16.5].map(c => c / 16.5).reduce((a, b) => Math.abs(b - f) < Math.abs(a - f) ? b : a); } // its width
+      if (d){ const f = t.g.width / 468; d.wf = [4, 6, 8, 10, 12, 14, 14.75, 16.5].map(c => c / 16.5).reduce((a, b) => Math.abs(b - f) < Math.abs(a - f) ? b : a); } // its width
       // the letter circles drawn over the table go with it
       const tb = t.g, inT = s => { const cx = s.left + s.width/2, cy = s.top + s.height/2; return cx > tb.left && cx < tb.left + tb.width && cy > tb.top && cy < tb.top + tb.height; };
       for (const s of info.all) if (!ids.includes(s.id) && s.width < 24 && s.height < 24 && /choice circle|oval|ellipse|بيضاوي/i.test(s.name || '') && inT(s)) out.ids.push(s.id);
@@ -964,8 +968,21 @@ if (window.Office) Office.onReady(info => {
     try { return await PowerPoint.run(async ctx => { const sl = ctx.presentation.getSelectedSlides(); sl.load('items/id'); await ctx.sync();
       const r = sl.items[0].shapes.getItem(id).getImageAsBase64({ format: 'Png', width: Math.round(w*4) }); await ctx.sync(); return r.value ? 'data:image/png;base64,' + r.value : null; }); } catch(e){ return null; } }
   window.__tblClosed = () => { if (editTarget && editTarget.tbl){ editTarget = null; showMode(); } };
+  // a new table with a picture (or a group: one picture) selected on the slide goes beside it (SG 4.4 p. 73–76): it fills the wider side
+  // between the booklet's margins and the picture, 127089 EMU away and level with its top; under 30% of the content width → under the picture.
+  // The picture itself never moves. Only on the 540 pt booklet slide, and never when the table already holds a picture (🖼 took the selected one).
+  async function besidePic(){
+    const t = window.__tbl.data(), M = 36, CW = 468, GAP = 127089/12700, G2 = 85040/12700; if (Object.keys(t.img || {}).length) return null;
+    const p = await readSelection(); if (!p.id || !/^(image|group|picture)$/i.test(p.type) || isOldEq(p) || p.width < 30 || p.height < 30) return null;
+    if ((await readTags([p.id]))[0]) return null; // an equation or a table of this tool
+    if (Office.context.requirements.isSetSupported('PowerPointApi','1.10')){ try { const w = await PowerPoint.run(async ctx => { const ps = ctx.presentation.pageSetup; ps.load('slideWidth'); await ctx.sync(); return ps.slideWidth; }); if (Math.abs(w - SLIDE_W) > 2) return null; } catch(e){} }
+    const R = M + CW, l = Math.min(CW, p.left - GAP - M), r = Math.min(CW, R - (p.left + p.width) - GAP), free = Math.max(l, r), own = +t.wf > .2 && +t.wf <= 1 ? +t.wf : 1;
+    if (free < CW * .3) return { wf: own, back: t.wf, right: R, top: p.top + p.height + G2 };
+    return { wf: Math.min(own, free / CW), back: t.wf, right: r >= l ? R : p.left - GAP, top: p.top }; }
   $('insertDoc').addEventListener('click', () => { doInsert(); });
   async function doInsert(){
+    const at = window.__tbl && window.__tbl.on && isPPT && hasPPT() && !editTarget ? await besidePic().catch(() => null) : null;
+    if (at) window.__tbl.width(at.wf);
     const tbl = window.__tbl && window.__tbl.on ? await window.__tbl.build() : null; // جدول اختيارات: the whole table as one picture
     const blob = tbl ? tbl.blob : await (curBlobPromise || Promise.resolve(st.lastPng));
     const b64 = await new Promise(res => { const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
@@ -985,10 +1002,10 @@ if (window.Office) Office.onReady(info => {
       if (now.id){ try { await PowerPoint.run(async ctx => { if (ctx.presentation.setSelectedShapes) ctx.presentation.setSelectedShapes([]); await ctx.sync(); }); } catch(e){} } } }
     if (tbl && place){ place.text = false; place.old = false; } // the old table / boxes: the new picture takes their right edge and top
     if (tbl){ const meta = encodeURIComponent(JSON.stringify({ v:1, tbl: window.__tbl.tagData() })), keepM = matchedPt; matchedPt = false; // drawn for the 540 pt booklet slide
-      const ins = (d, t, fb) => { insSize = { w: tbl.W, h: tbl.H }; return officeInsert(d, t, place, fb, meta); };
+      const ins = (d, t, fb) => { insSize = { w: tbl.W, h: tbl.H }; insAt = at; return officeInsert(d, t, place, fb, meta); };
       const png = () => ins(b64, Office.CoercionType.Image, null);
       const ok = svgOn && tbl.svg && Office.CoercionType.XmlSvg ? await ins(tbl.svg, Office.CoercionType.XmlSvg, png) : await png();
-      matchedPt = keepM; if (ok) window.__tbl.next(); return ok; }
+      matchedPt = keepM; if (at) window.__tbl.width(at.back); if (ok) window.__tbl.next(); return ok; }
     pushHistory(src.value);
     const meta = eqMeta(src.value);
     const png = () => officeInsert(b64, Office.CoercionType.Image, place, null, meta);
