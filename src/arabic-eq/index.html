@@ -3263,6 +3263,24 @@ const toAr = s => s.replace(/[0-9]/g, d => AR_DIG[+d]);
 const isLetter = c => /[ء-غف-يٱ-ۓـً-ٰٟa-zA-Z]/.test(c);
 const REL = new Set(['=','≠','<','>','≤','≥','≅','≈','≡','∈','∉','⊂','⊃','⊆','⊇','⊄','⊅','⊈','⊉','∋','∌','∩','∪',':','⟸','⟹','⟺','←','→','∴','∵','∼']);
 const MAZ = {m1:0xE000, m2:0xE200};
+// Every symbol in UULA Sans (Zaher 2026-12-27): old Mazeri glyphs are drawn with UULA's own glyph of the same symbol.
+// Only the drawing changes: the codes in old pictures stay as they are. Not in the table = keeps its glyph:
+// the hooked alef, ح خ ع غ (Zaher's list), ر ز (Naskh, 2026-12-16), and signs UULA Sans has no glyph for (∠ ⊥ ∥ ∧ ∨ ↔ mirrored ∑ and ∫ …).
+const TO_UULA=NP({}); {
+  const put=(base,o)=>{ for (const k in o) o[k].split(' ').forEach(h=>{ TO_UULA[String.fromCharCode(base+parseInt(h,16))]=k; }); };
+  put(MAZ.m1, {'ب':'42','ت':'43','ث':'44','جـ':'45','ج':'46','د':'49','ء':'4A','ذ':'4E','س':'4F','ش':'50','ص':'51','ض':'52','ط':'53','ظ':'54','ف':'57','ق':'58','ك':'59 71','ل':'5A 5B','م':'5C','ن':'5D','هـ':'5F 60','و':'61','ي':'62',
+    'جا':'65','جتا':'66','ظا':'67','ظتا':'68','قا':'69','قتا':'6A','\uF06B':'6B','نها':'6C 6E','لو':'6D 6F','المجاور':'F3','المقابل':'F4','الوتر':'F9', // U+F06B = UULA's own نق
+    '\u{1EE5D}':'5E','\u{1EE4E}':'73','\u{1EE54}':'74','\u{1EE51}':'75',
+    '!':'21','#':'23','$':'24','%':'25','&':'26','*':'2A','+':'2B','−':'2D','.':'2E','/':'2F',':':'3A',';':'3B','<':'3C 82','=':'3D','>':'3E 83','?':'3F','،':'40',
+    '←':'77','↑':'78','→':'79','↓':'7A','↗':'7B','↙':'7C','↘':'7E','↖':'80','≤':'84','≥':'85','≠':'88','≡':'89','≈':'8C','≃':'8D','≅':'8E','∩':'8F','∪':'90','⊃':'91','⊇':'92','⊅':'93','⊂':'94 99','⊆':'95 9A','∋':'96','∌':'97','⊄':'98','∈':'9B','∉':'9C',
+    '∞':'A6','∆':'A9 CD','∅':'AA','∴':'BC','∵':'BD','٪':'C4','∇':'CB','°':'D3','δ':'A0','Φ':'CE','Ω':'D6','α':'D9','β':'DA','ε':'DC','γ':'DE','η':'DF','φ':'E1','λ':'E3','μ':'E4','π':'E7','θ':'E8','ρ':'E9','σ':'EA','ω':'EE'});
+  put(MAZ.m2, {'س':'A0 A4 CB','ص':'A1 A7 CA','ش':'A5 C8 C9','ق':'99','و':'96','ك':'AF D8 ED','م':'CF','ل':'D0','ء':'D9','هـ':'B1 DA','جـ':'DC','\uF06B':'AE',
+    '\u{1EE4E}':'9E A3','\u{1EE54}':'9F A6','\u{1EE51}':'9D A8','\u{1EE5F}':'AD','\u{1EE5D}':'B0 E0',
+    '!':'21','#':'23','$':'24','٪':'25','&':'26','*':'2A','+':'2B','−':'2D','.':'2E','/':'2F',':':'3A',';':'3B','<':'3C','=':'3D','>':'3E',
+    '∀':'74','∪':'75','∩':'76','π':'86','≤':'89','≥':'8A','∌':'8D','∋':'8E','σ':'8F','Ω':'90','∝':'91','∞':'92','⊃':'95','⊇':'97','⊅':'98','≠':'9A','≡':'9B','≅':'9C','°':'CD','∇':'D1','∆':'D2'});
+  for (let i=0;i<10;i++) TO_UULA[String.fromCharCode(MAZ.m1+0x30+i)]=TO_UULA[String.fromCharCode(MAZ.m2+0x30+i)]='٠١٢٣٤٥٦٧٨٩'[i];
+}
+const shownSym = ch => TO_UULA[ch] || ch; // what a symbol button shows: the same as it is drawn
 // a letter used as a symbol: drawn in UULA Sans like everything else, except the hooked math alef (Mazeri glyph)
 const LG_KEEP = new Set(['أ','ا','إ','آ']);
 function LG(ch){ const c=MATHLETTER[ch]; if (c==null) return ch; if (LG_KEEP.has(ch)) return String.fromCharCode(0xE000+c); /* the booklet's hooked math alef (Mazeri glyph), Zaher's choice */ return ch==='\u0001' ? 'جـ' : ch==='ه' ? 'هـ' : ch; }
@@ -3298,7 +3316,7 @@ const toLatinDigits = v => String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧�
 let CURLF=null; // font chosen with بخط{…}{…} for the part being laid out
 const fontStr = (sz) => `${curW()} ${sz}px "UULA Sans", "UULA Maz1", "UULA Maz2", sans-serif`;
 // the Mazeri math fonts have a single weight: thicken their glyphs so symbols, letters and digits follow the text weight
-const PUA_RE=/[\uE000-\uE2FF]/;
+const PUA_RE=/[\uE000-\uE2FF\uF06B\u{1EE00}-\u{1EEFF}]/u; // glyphs with one weight: Mazeri's, and UULA's own نق and tailed letters (the same outline in every UULA weight)
 function boldify(g){
   if (g.__fb || !g.strokeText) return g; g.__fb=true; const fill=g.fillText.bind(g);
   g.fillText=function(t,x,y){ fill(t,x,y); const w=curW(); if (w<=420 || !PUA_RE.test(t)) return;
@@ -3323,7 +3341,8 @@ function txtBox(n, sz, ctx){
   if (n.k==='word' && !n.plain && HINTW.has(n.s)){ const b=txtBox({...n, s:n.s.replace(/\./g,' '), plain:true}, sz, ctx), d0=b.draw; b.draw=(g,x,y)=>{ g.save(); g.globalAlpha=.4; d0(g,x,y); g.restore(); }; return b; }
   let s=n.s, sym = n.k==='bin'||n.k==='rel'||n.k==='sym'||n.k==='comma';
   if (MIRROR[s] && (n.k==='rel'||n.k==='sym')) s=MIRROR[s];
-  const isWord = n.k==='word';
+  const old = n.k!=='num' && CURLF!=='maz' && TO_UULA[s]; if (old) s=old; // after MIRROR: the old glyph is already in its drawn direction
+  const isWord = n.k==='word' && !(old && !/[\u0621-\u064A\uF06B\u{1EE00}-\u{1EEFF}]/u.test(s)); // a sign is never mirrored by rtl
   const drawn = drawnSym(s, sz, n.k);
   if (drawn) return drawn;
   if (n.k==='num'){ // digits always in the booklet font (UULA Sans); the decimal comma stays the math one
@@ -3343,7 +3362,7 @@ function txtBox(n, sz, ctx){
     return { w:W, a:A, d:D, xs, draw(g,x,y){ g.font=NF; g.direction='ltr'; g.textAlign='left'; g.textBaseline='alphabetic';
       let cx=x+lead; for (const p of parts){ g.fillText(p.ch, cx+p.l, y); cx+=p.w+p.gap; } } };
   }
-  const isLet = n.k==='word' && !n.plain && /^[\u0621-\u064A]ـ?$/.test(s), isAWord = n.k==='word' && /[\u0621-\u064A]/.test(s);
+  const isLet = n.k==='word' && !n.plain && !old && /^[\u0621-\u064A]ـ?$/.test(s), isAWord = n.k==='word' && /[\u0621-\u064A]/.test(s);
   const LF = CURLF || (isLet && /^[عغرز]/.test(s) ? 'naskh' : 'uula'); // everything in UULA by default (Zaher), except the symbols ع غ ر ز in Naskh (ر ز: Zaher 2026-12-16); unless بخط{نسخ|علا|رموز}{…}
   if (isLet && LF==='maz'){ const b0=s.replace('ـ',''), c=MATHLETTER[s.length>1 && b0==='ج' ? '\u0001' : b0]; if (c!=null) s=String.fromCharCode(0xE000+c); }
   const NK = isAWord && LF==='naskh';
@@ -3354,7 +3373,7 @@ function txtBox(n, sz, ctx){
   if (n.k==='bin'){ padL=padR=sz*.22; }
   if (n.k==='rel'){ padL=padR=sz*.28; }
   if (n.k==='comma'){ padL=sz*.28; padR=sz*.04; }
-  if (n.k==='word' && ((s.length===1 && s.charCodeAt(0)>=0xE000 && s.charCodeAt(0)<0xE100) || /^[\u0621-\u064A]ـ?$/.test(s))){ padL=padR=sz*.05; } // a letter symbol
+  if (n.k==='word' && ((n.s.length===1 && n.s.charCodeAt(0)>=0xE000 && n.s.charCodeAt(0)<0xE100) || (s.length===1 && s.charCodeAt(0)>=0xE000 && s.charCodeAt(0)<0xE100) || /^[\u0621-\u064A]ـ?$/.test(s))){ padL=padR=sz*.05; } // a letter symbol
   const a=Math.max(m.a, sz*.62), d=Math.max(m.d, sz*.12);
   return { w:m.w+padL+padR, a, d, draw(g,x,y){
     g.font=FN || fontStr(sz); g.direction = isWord?'rtl':'ltr'; g.textAlign='left'; g.textBaseline='alphabetic';
@@ -5174,7 +5193,7 @@ function selSugg(){ const a=src.selectionStart, b=src.selectionEnd, raw=src.valu
   suggList=list.slice(0,12); suggFrom=a2; suggTo=b2;
   if (!suggList.length){ sugg.hidden=true; return; }
   sugg.innerHTML=''; suggList.forEach((x,i)=>{ const bt=document.createElement('button'); bt.type='button'; bt.className='sglet'; if (x.sym.name || x.label) bt.title=x.sym.name || x.label;
-    const g=document.createElement('span'); g.className='sgl'; if (x.sym.ch==='Q') g.innerHTML='<span style="font:950 1em \'UULA Sans\',sans-serif;color:#ff0000">Q</span>'; else g.textContent=x.sym.ch||x.sym.s; bt.append(g);
+    const g=document.createElement('span'); g.className='sgl'; if (x.sym.ch==='Q') g.innerHTML='<span style="font:950 1em \'UULA Sans\',sans-serif;color:#ff0000">Q</span>'; else g.textContent=shownSym(x.sym.ch||x.sym.s); bt.append(g);
     bt.addEventListener('mousedown',ev=>{ ev.preventDefault(); acceptSugg(i); }); sugg.appendChild(bt); });
   sugg.hidden=false; }
 function updateSugg(){
@@ -5185,7 +5204,7 @@ function updateSugg(){
     suggList=(window.__letSugg ? window.__letSugg(m[0]) : []).slice(0,12); suggFrom=c-1;
     if (!suggList.length){ sugg.hidden=true; return; }
     sugg.innerHTML=''; suggList.forEach((x,i)=>{ const b=document.createElement('button'); b.type='button'; b.className='sglet'; if (x.sym.name) b.title=x.sym.name;
-      const g=document.createElement('span'); g.className='sgl'; g.textContent=x.sym.ch; b.append(g); if (i===0) b.append(' ⇥');
+      const g=document.createElement('span'); g.className='sgl'; g.textContent=shownSym(x.sym.ch); b.append(g); if (i===0) b.append(' ⇥');
       b.addEventListener('mousedown',ev=>{ ev.preventDefault(); acceptSugg(i); }); sugg.appendChild(b); });
     sugg.hidden=false; return; }
   const w=m[0], tools=CMDLIST.filter(x=>x[0].startsWith(w) && x[0]!==w || x[0]===w), syms=window.__symSugg ? window.__symSugg(w) : [];
@@ -5195,7 +5214,7 @@ function updateSugg(){
   suggList=exactSym ? [...S6, ...T6] : [...T6, ...S6]; suggFrom=c-w.length;
   if (!suggList.length){ sugg.hidden=true; return; }
   sugg.innerHTML=''; suggList.forEach((x,i)=>{ const b=document.createElement('button'); b.type='button';
-    if (x.sym){ const g=document.createElement('span'); g.className='sgl'; if (x.sym.ch==='Q') g.innerHTML='<span style="font:950 1em \'UULA Sans\',sans-serif;color:#ff0000">Q</span>'; else g.textContent=x.sym.ch; b.append(g, ' '+x.label+(i===0?'  ⇥':'')); }
+    if (x.sym){ const g=document.createElement('span'); g.className='sgl'; if (x.sym.ch==='Q') g.innerHTML='<span style="font:950 1em \'UULA Sans\',sans-serif;color:#ff0000">Q</span>'; else g.textContent=shownSym(x.sym.ch); b.append(g, ' '+x.label+(i===0?'  ⇥':'')); }
     else b.textContent=x[2]+(i===0?'  ⇥':'');
     b.addEventListener('mousedown',ev=>{ ev.preventDefault(); acceptSugg(i); }); sugg.appendChild(b); });
   sugg.hidden=false;
@@ -5227,10 +5246,10 @@ const MAZQ=[[1,0x41,'أ ملتفة'],[1,0x70,'حاء'],[1,0x72,'حاء بذيل'
  [1,0x8E,'يطابق'],[1,0x8B,'يشابه'],[1,0xBC,'إذن'],[1,0xBD,'لأن'],[2,0x74,'لكل'],[2,0x8C,'يوجد'],[2,0x91,'يتناسب'],[1,0xBA,'مجموع'],[2,0xBF,'تكامل'],[1,0x63,'صح'],[1,0x64,'خطأ'],[1,0x76,'سهم مزدوج'],[1,0xA2,'دوران مع عقارب الساعة'],[1,0xA3,'دوران عكس عقارب الساعة']];
 const MAZALL={"m1": [33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 243, 244, 245, 246, 247, 248, 249, 250, 252, 253, 254, 255, 256], "m2": [33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 237, 238, 239]};
 // ---- symbol palette: visible row + "more", user can move symbols between them ----
-const ALLSYM=[]; const seen=new Set();
+const ALLSYM=[]; const seen=new Set(), SYMTWIN=NP({}); // SYMTWIN: symbols that look the same now have one button (the first); shown glyph -> their codes
 // removed from the palette for good (Zaher 2026-12-14: he writes them as text): the radical pieces, المقابل المجاور الوتر, and جا جتا ظا ظتا قا قتا; old codes with them still draw
 const NOSYM=new Set([0xE065,0xE066,0xE067,0xE068,0xE069,0xE06A,0xE0AC,0xE0C3, 0xE09D,0xE09E,0xE09F,0xE0BF,0xE0D2,0xE0F3,0xE0F4,0xE0F5,0xE0F6,0xE0F7,0xE0F8,0xE0F9,0xE0FC,0xE0FD,0xE0FF,0xE100, 0xE277,0xE278,0xE279,0xE27A,0xE27B,0xE27C,0xE27D,0xE27E,0xE280,0xE281,0xE282,0xE283, 0xE06B,0xE06C,0xE06D,0xE06E,0xE06F,0xE2AE,0xE2DD,0xE2DE,0xE2A9,0xE041,0xE053].map(c=>String.fromCharCode(c)).concat(['جا','جتا','ظا','ظتا','قا','قتا','لو','لـن',"'"])); // second list (Zaher 2026-12-14): all the نها لو نق words and limit arrows, صن, the hooked alef, ط, the words لو لن and صَ; typing them still works
-const addSym=(ch,name)=>{ if(seen.has(ch) || NOSYM.has(ch)) return; seen.add(ch); ALLSYM.push({ch,name}); };
+const addSym=(ch,name)=>{ if(seen.has(ch) || NOSYM.has(ch)) return; const v=shownSym(ch); if (SYMTWIN[v]){ SYMTWIN[v].push(ch); return; } SYMTWIN[v]=[ch]; seen.add(ch); ALLSYM.push({ch,name}); };
 addSym('Q','Q سؤال'); // the red Q is the first symbol of «الكل» (Zaher 2026-12-14)
 addSym('∞',null); addSym('π',null); // ∞ and π right after Q (Zaher 2026-12-15)
 SYMS.forEach(c=>addSym(c, c==="'" ? 'َ المشتقة: بعد الحرف (ص\' = صَ)' : null));
@@ -5252,7 +5271,7 @@ function moveTo(ch, target, after){ // put ch next to target inside the visible 
   visOrder.splice(k,0,ch); saveVis(); renderSyms();
 }
 function symButton(ch, inVisible){
-  const b=document.createElement('button'); b.type='button'; b.className='sym'+(editSyms?' editing':''); b.textContent=ch; b.dataset.ch=ch;
+  const b=document.createElement('button'); b.type='button'; b.className='sym'+(editSyms?' editing':''); b.textContent=shownSym(ch); b.dataset.ch=ch;
   if (ch==='Q') b.innerHTML='<span style="font:950 16px \'UULA Sans\',sans-serif;color:#ff0000">Q</span>'; // the booklet's red Q
   if (ch==="'") b.textContent='\u0635\u064E'; // the derivative mark, shown as a fatha over a dotted circle
   const name=symName[ch]; if (name){ b.title=name; b.setAttribute('aria-label',name); }
@@ -5294,7 +5313,7 @@ function noteUse(ch){ if (!validSym.has(ch)) return; recent=[ch, ...recent.filte
 function renderRecent(){
   const rr=$('recentRow'); if (!rr) return; recentDirty=false; rr.innerHTML='';
   rr.hidden = editSyms || !recent.length; if (rr.hidden) return;
-  for (const ch of recent){ const b=document.createElement('button'); b.type='button'; b.className='sym'+(ch.length>1?' fn':''); b.textContent=ch; b.dataset.ch=ch; if (ch==='Q') b.innerHTML='<span style="font:950 16px \'UULA Sans\',sans-serif;color:#ff0000">Q</span>';
+  for (const ch of recent){ const b=document.createElement('button'); b.type='button'; b.className='sym'+(ch.length>1?' fn':''); b.textContent=shownSym(ch); b.dataset.ch=ch; if (ch==='Q') b.innerHTML='<span style="font:950 16px \'UULA Sans\',sans-serif;color:#ff0000">Q</span>';
     const name=symName[ch]; b.title = name ? name+' (الأكثر استخدامًا)' : 'الأكثر استخدامًا'; if (name) b.setAttribute('aria-label',name);
     b.addEventListener('click',()=>{ noteUse(ch); insert(ch===','?'، ':ch.length>1?ch+' ':ch); }); rr.appendChild(b); }
   requestAnimationFrame(()=>{ const k=[...rr.children]; if(!k.length) return; const y=k[0].offsetTop; k.forEach(b=>{ if (b.offsetTop>y+2) b.remove(); }); });
@@ -5326,8 +5345,9 @@ const S = (str) => [...str].map(ch=>({t:'sym',ch}));
 const SETLET = [['س',0x1EE4E],['ص',0x1EE51],['ع',0x1EE4F],['ح',0x1EE47],['ش',0x1EE54],['ن',0x1EE4D],['ل',0x1EE4B]].map(([l,cp])=>({t:'tpl', ch:'مجموعة{'+l+'}', ins:'مجموعة{'+l+'}', label:String.fromCodePoint(cp), name:'حرف المجموعة '+l+' (مجموعة{'+l+'})'}));
 const QOVER = ['=','≥','≤','>','<','≠'].map(r=>({t:'tpl', ch:'تحقق{'+r+'}', ins:'تحقق{'+r+'}', html:'<span style="display:inline-flex;flex-direction:column;align-items:center;line-height:.8"><small style="font-size:.6em">؟</small>'+r+'</span>', name:'للتحقق: '+r+' وفوقها ؟ (تحقق{'+r+'})'}));
 const FUNCS = FUNCWORDS.map(w=>({t:'sym',ch:w,name:'الدالة '+w}));
-const MLETS = MLET.map(([cp,n])=>({t:'sym',ch:String.fromCodePoint(cp),name:n}));
+const MLETS = MLET.filter(([cp])=>{ const c=String.fromCodePoint(cp), T=SYMTWIN[c]; if (T) T.push(c); return !T; }).map(([cp,n])=>({t:'sym',ch:String.fromCodePoint(cp),name:n}));
 const MFN_PUA = new Set([0xE065,0xE066,0xE067,0xE068,0xE069,0xE06A,0xE06B,0xE06C,0xE06D,0xE06E,0xE06F,0xE0AC,0xE0C3,0xE2AE,0xE2DD,0xE2DE]); // Mazeri math words (جا جتا ظا ظتا قا قتا نق نها لو) and limit arrows
+window.__symTwins = SYMTWIN;
 const TABS = [
   {id:'fav', icon:'html:<svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="5.5" height="5.5" rx="1.3"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1.3"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1.3"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1.3"/></svg>', name:'كل الأدوات والرموز'},
   {id:'tpl', icon:'tool:كسر{|}{}', name:'كسور وجذور وقوالب', groups:[T('كسر{|}{}','جذر{|}','جذر[٣]{|}','جذر[|]{}'), T('^{|}','_{|}',"'"), T('|‸|','مربع{|}','تسطير{|}','قبعة{|}','تمييز{|}','تكرار{|}','شطب{|}{}','شطب.تحت{|}{}','{|}↑{}'), T('قسمة{|}{}{}{}','تحليل.رأسي{|}','تحليل.شجرة{|}','شجرة.احتمالات{|}','عمودي{| ; ; }','عمودي{| ; − ; }','ضرب.رأسي{| ; ; }')]},
@@ -5368,7 +5388,7 @@ function itemButton(it){
     b.title=(it.fill?'في دائرة ملونة ':'في دائرة ')+(it.ch==='ه'?'هـ':it.ch); b.addEventListener('click',()=>insert((it.fill?'دائرة.ملونة{':'دائرة{')+it.ch+'}')); }
   else if (it.t==='tpl'){ b.className='sym'; if (it.html) b.innerHTML=it.html; else b.textContent=it.label; b.title=it.name||''; b.addEventListener('click',()=>insert(it.ins)); }
   else if (it.t==='text'){ b.className='fn'; b.textContent=it.s; b.title='الدالة '+it.s; b.addEventListener('click',()=>insert(it.s+' ')); }
-  else { b.className='sym'+(it.ch.length>1?' fn':''); b.textContent=it.ch==="'" ? '\u0635\u064E' : it.ch; if (it.ch==='Q'){ b.innerHTML='<span style="font:950 16px \'UULA Sans\',sans-serif;color:#ff0000">Q</span>'; } if (it.name) b.title=it.name; b.addEventListener('click',()=>{ if(!favEdit) noteUse(it.ch); }); b.addEventListener('click',()=>insert(it.ch===','?'، ':it.ch.length>1?it.ch+' ':it.ch)); }
+  else { b.className='sym'+(it.ch.length>1?' fn':''); b.textContent=it.ch==="'" ? '\u0635\u064E' : shownSym(it.ch); if (shownSym(it.ch)!==it.ch) b.dataset.ch=it.ch; if (it.ch==='Q'){ b.innerHTML='<span style="font:950 16px \'UULA Sans\',sans-serif;color:#ff0000">Q</span>'; } if (it.name) b.title=it.name; b.addEventListener('click',()=>{ if(!favEdit) noteUse(it.ch); }); b.addEventListener('click',()=>insert(it.ch===','?'، ':it.ch.length>1?it.ch+' ':it.ch)); }
   b.dataset.fav = isFav(it) ? '1' : '0';
   if (favEdit) b.classList.add('favedit');
   // in "edit favourites" mode a click adds/removes; a right-click always does

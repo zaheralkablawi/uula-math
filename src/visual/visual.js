@@ -689,6 +689,8 @@
   // ✎ beside «الأدوات» and «الرموز» (Zaher 2026-12-14): hide the tools / symbols never used — hidden, not deleted; ✎ again shows them all to bring one back
   (function hideEdit(){ const KEY = 'aeqv-hide', H = (() => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return {tools: new Set(o.tools || []), syms: new Set(o.syms || [])}; } catch(e){ return {tools: new Set(), syms: new Set()}; } })();
     const ED = {tools: false, syms: false}, save = () => localStorage.setItem(KEY, JSON.stringify({tools: [...H.tools], syms: [...H.syms]}));
+    // 2026-12-27: symbols that look the same became one button; it stays hidden only if all of them were hidden (once)
+    if (!localStorage.getItem('aeqv-hide-tw')){ for (const T of Object.values(window.__symTwins || {})) if (T.length > 1 && H.syms.has(T[0]) && !T.every(c => H.syms.has(c))) H.syms.delete(T[0]); save(); localStorage.setItem('aeqv-hide-tw', '1'); }
     // drag a tool / symbol to a new place while editing (Zaher 2026-12-16); the order is kept in localStorage['aeqv-order'] = {tools: [data-ins…], syms: [symbol…]}
     const OK = 'aeqv-order', O = (() => { try { return JSON.parse(localStorage.getItem(OK) || '{}') || {}; } catch(e){ return {}; } })(), saveO = () => localStorage.setItem(OK, JSON.stringify(O));
     const keyOf = (sec, b) => sec === 'tools' ? b.dataset.ins : (b.dataset.ch || b.textContent);
