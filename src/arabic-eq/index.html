@@ -1186,6 +1186,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
   var commands_default = methods2;
 
   // src/parser/tokens.js
+  var TEXT_MARK = "⁠";
   var methods3 = {
     token(end) {
       const s = this.s, c = this.peek();
@@ -1254,6 +1255,15 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
           this.i = j;
           return { t: "tally", n: k };
         }
+      }
+      if (c === TEXT_MARK) {
+        const m = /^\u2060([\u0621-\u0652\u0670-\u06D3]+|[0-9٠-٩]+|[^\s{}\p{Cc}\u2060])/u.exec(s.slice(this.i));
+        if (!m) {
+          this.i++;
+          return { t: "space", n: 0 };
+        }
+        this.i += m[0].length;
+        return { t: "txt", s: m[1], k: "word", plain: true };
       }
       {
         const cp = s.codePointAt(this.i);
@@ -2790,6 +2800,12 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
         i++;
         continue;
       }
+      if (line[i - 1] === "⁠" && (c === "-" || c === "*")) {
+        out += c;
+        map.push(i);
+        i++;
+        continue;
+      }
       if (txt[i] && (c === "*" || c === "-" && /\p{L}/u.test(line[i - 1] || "") && /\p{L}/u.test(line[i + 1] || ""))) {
         out += c;
         map.push(i);
@@ -3122,7 +3138,7 @@ input[type=color]{ width:var(--ctl-h); padding:3px; cursor:pointer }
   }
 
   // src/index.js
-  var VERSION = "0.4.6";
+  var VERSION = "0.4.7";
   var DEFAULTS = Object.freeze({ maxLength: 1e5, maxDepth: 100, meaning: "current" });
   var MEANINGS = ["current", "legacy"];
   var parse2 = (source, options) => read(source, options).ast;
@@ -4764,7 +4780,67 @@ function codeWarn(text){
     return '⚠ أمر غير معروف «'+w+'» يُرسم نصًا'+(k && k[0]<=2 ? '؛ هل تقصد «'+k[1]+'»؟' : ''); }
   return '';
 }
+// ---- no نص{…} in the writing (Zaher 2026-12-29: «أي شيء مكتوب لازم يكون نص إلا إذا أنا حددت رمز») ----
+// Whatever puts a نص{…} in the box (a slide's text box, a paste, the AI, an old picture, the history) is turned into ordinary writing.
+// A word stays as it is; what the reader would take for a symbol (a lone letter, قال, a colon) gets the invisible mark U+2060 before it,
+// so it is drawn as it was. $…$ and tools written inside the words become real math. Typed by hand, a نص{…} stays until the next tool.
+const TM='\u2060', TMWORDS=new Set(), TMSKIP=/(?:^|[^\u0621-\u064A.])(?:فن|مخطط|شبكة|شجرة|تحليل|تمثيل|خط\.أعداد|خط\.منكسر|مدرج|مضلع|منحنى|أعمدة|انتشار|صندوق|قطاعات|دوارة|قائمة|عمودي|جمع|طرح|ضرب|قسمة|بطاقات|رمز|محاذاة|مقاس)[.\u0621-\u064A]*$/;
+let typedV=null, CMDSET=null;
+const oneWord=w=>{ try { const n=parseInline(w); return n.length===1 && n[0].t==='txt' && n[0].k==='word' && n[0].s===w && w.length>1; } catch(e){ return false; } };
+function closeOf(t, o){ let d=0; for (let k=o;k<t.length;k++){ if (t[k]==='{') d++; else if (t[k]==='}' && --d===0) return k; } return -1; }
+// the pieces [text, offset in x] of the inside of one نص{…}; null = leave it wrapped. prev: the writing before it, next: the character after it
+function plainPieces(x, prev, next){
+  if (/[\\\u0001\u0002]/.test(x)) return null;
+  CMDSET=CMDSET || new Set(commandNames());
+  const out=[]; let last=prev.slice(-1), i=0;
+  const put=(t,at)=>{ out.push([t,at]); if (t) last=t.slice(-1); };
+  const AL=/[\u0621-\u0652\u0670-\u06D3]/, DG=/[0-9٠-٩]/;
+  while (i<x.length){ const c=x[i];
+    if (/\s/.test(c)){ put(c,i++); continue; }
+    if (c===TM){ put(c,i++); continue; }
+    if (c==='$'){ const e=x.indexOf('$',i+1); if (e>i+1){ const m=x.slice(i+1,e); try { parseInline(m); } catch(_){ return null; }
+        if (AL.test(last) && AL.test(m[0]) || DG.test(last) && DG.test(m[0])) return null; put(m,i+1); i=e+1; continue; } put(TM+c,i++); continue; }
+    if (c==='}') return null;
+    { const m=/^(?:[\u0621-\u064A]+(?:\.[\u0621-\u064A]+)*|[\^_])(?=[{\[])/.exec(x.slice(i)); // a tool written inside the words
+      if (m && (/[\^_]/.test(m[0]) || CMDSET.has(m[0]))){ if (AL.test(last) && AL.test(m[0])) return null; let k=i+m[0].length;
+        while (x[k]==='{' || x[k]==='['){ const e=x[k]==='{' ? closeOf(x,k) : x.indexOf(']',k); if (e<0) return null; k=e+1; }
+        put(x.slice(i,k),i); i=k; continue; } }
+    if (c==='{') return null;
+    let k=i+1; if (AL.test(c)) while (k<x.length && AL.test(x[k])) k++; else if (DG.test(c)) while (k<x.length && (DG.test(x[k]) || (/[.,،٫]/.test(x[k]) && DG.test(x[k+1]||'')))) k++;
+    const w=x.slice(i,k), nx=k<x.length ? x[k] : next;
+    if (k===x.length && (AL.test(c) && AL.test(nx||'') || DG.test(c) && DG.test(nx||''))) return null;
+    const bare = last!==TM && (/^[\u0621-\u064A]ـ$/.test(w) ? !/[لبكفو]/.test(w[0]) : AL.test(c) ? !AL.test(last) && !/[{\[.]/.test(nx||'') && !HINTW.has(w) && !TMWORDS.has(w) && oneWord(w) : DG.test(c) && !DG.test(last) && !/[\/{]/.test(nx||'') && /^\s?$/.test(last));
+    put(last===TM || bare ? w : TM+w, i); i=k; }
+  return out; }
+// the whole writing with every نص{…} opened; map: old position → new position
+function plainCode(v){
+  let out='', i=0; const map=new Array(v.length+1);
+  const st=[]; // open groups: 'w' lines may run on, 'g' cells or arguments, 's' read raw (charts, vertical sums): left as it is
+  const copy=()=>{ map[i]=out.length; out+=v[i++]; };
+  while (i<v.length){ const c=v[i];
+    if (c==='ن' && v.startsWith('نص{',i) && !/[\u0621-\u0652.\\]/.test(v[i-1]||'') && !st.includes('s')){
+      const e=closeOf(v,i+2), x=e<0 ? '' : v.slice(i+3,e);
+      if (x.trim() && !(st.includes('g') && /[&;؛\n]/.test(x))){ const P=plainPieces(x, out, v[e+1]);
+        if (P){ for (let k=i;k<=i+3;k++) map[k]=out.length;
+          for (const [t,at] of P){ const o=t[0]===TM && x[at]!==TM ? 1 : 0; for (let k=0;k<t.length-o;k++) map[i+3+at+k]=out.length+(k?o:0)+k; out+=t; map[i+3+at+t.length-o]=out.length; }
+          map[e]=map[e+1]=out.length; i=e+1; continue; } } 
+      if (e>=0){ while (i<=e) copy(); continue; } }
+    if (c==='{' && v[i-1]!=='\\') st.push(TMSKIP.test(v.slice(Math.max(0,i-40),i)) ? 's' : /(?:^|[^\u0621-\u064A.])(?:لون|سماكة|بخط|حجم)(?:\{[^{}]*\})?$/.test(v.slice(Math.max(0,i-40),i)) ? 'w' : 'g');
+    else if (c==='}' && v[i-1]!=='\\') st.pop();
+    copy(); }
+  map[v.length]=out.length; let p=0; for (let k=0;k<map.length;k++){ if (map[k]==null) map[k]=p; else p=map[k]; }
+  return {out, map}; }
+function dropWrappers(){
+  const v=src.value; if (v===typedV || !v.includes('نص{')) return;
+  let r=v, map=null; for (let k=0;k<3;k++){ const q=plainCode(r); if (q.out===r) break; map=map ? map.map(p=>q.map[p]) : q.map; r=q.out; }
+  if (!map) return; try { parse(r); } catch(e){ return; }
+  const top=hist.stack[hist.i], a=map[src.selectionStart], b=map[src.selectionEnd], f=src.selectionDirection;
+  src.value=r; src.setSelectionRange(a,b,f); if (top && top.v===v){ top.v=r; top.s=a; top.e=b; } }
+src.addEventListener('input', e => { // what is typed by hand is left alone; a mark whose letter was deleted goes with it
+  if (/^delete/.test(e.inputType||'')){ const c=src.selectionStart, v=src.value; if (c===src.selectionEnd && v[c-1]===TM && !/[^\s{}]/.test(v[c]||'')) src.setRangeText('', c-1, c, 'end'); }
+  if (/^(insertText|insertLineBreak|insertComposition|insertFromComposition|insertReplacement|delete)/.test(e.inputType||'')) typedV=src.value; }, true);
 function update(){
+  dropWrappers();
   const text = src.value;
   try {
     HITS=[]; const {W,H} = render(text.trim() ? text : ' '); st.lastW=W; st.lastH=H; st.hits=HITS; HITS=null;
@@ -4948,8 +5024,10 @@ function setList(kind){
 function insert(tpl){
   if (tpl==='Q') return insertQ();
   if (tpl==='مجموعة{|}'){ const s0=src.selectionStart, e0=src.selectionEnd, L=(src.value.slice(s0,e0).trim().match(/^[\u0621-\u064A]$/)||['س'])[0]; src.focus(); src.setRangeText('مجموعة{'+L+'}', s0, e0, 'end'); src.setSelectionRange(s0+7, s0+8); snap(true); schedule(); return; } // a set letter (Raqeem 2026-12-16): the letter is selected, typing replaces it
-  const s=src.selectionStart, e=src.selectionEnd, sel=src.value.slice(s,e);
+  { const c=src.selectionStart, d=src.selectionEnd; if (d-c===1 && src.value[c-1]===TM && isLetter(src.value[c])) src.setRangeText('', c-1, c, 'preserve'); } // a tool on a lone letter: it is a symbol again (أ under a line)
+  const s=src.selectionStart, e=src.selectionEnd; let sel=src.value.slice(s,e);
   if (HINT_TPL[tpl]){
+    if (HINTW.has(sel)) sel=''; // a grey word chosen by the tool before is empty: the new tool takes its place and its own grey word is chosen (أقواس then خط then أ, 2026-12-29)
     let txt=HINT_TPL[tpl];
     if (sel){ if (tpl==='جذر[|]{}') txt='جذر[عدد]{'+sel+'}'; else { const m=HINT_RE.exec(txt); txt=txt.slice(0,m.index)+sel+txt.slice(m.index+m[0].length); } }
     src.focus(); src.setRangeText(txt, s, e, 'end');
@@ -5010,6 +5088,7 @@ function revSeq(str, vis){ // vis: a line written as SEEN from left to right (AI
     const c=str[i];
     if (/\s/.test(c)){ i++; continue; }
     let atom;
+    if (c===TM){ const m=/^\u2060([\u0621-\u0652\u0670-\u06D3]+|[0-9٠-٩]+|\S)?/.exec(str.slice(i)); i+=m[0].length; T.push(m[0]); continue; }
     if (c==='{') atom='{'+revSeq(bal('{','}'),vis)+'}';
     else if (c==='(') atom='('+revSeq(bal('(',')'),vis)+')';
     else if (c==='['){ atom='['+revSeq(bal('[',']'),vis)+']'; }
@@ -5034,7 +5113,7 @@ function revSeq(str, vis){ // vis: a line written as SEEN from left to right (AI
   }
   // terms between operators keep their inner order when they hold words (ب د ، ميل مستقيم{هـ} ، ٢٤ π نص{سم}); others are reversed too (جذر{١} ٣ → ٣ جذر{١})
   const out=[]; let term=[];
-  const flush=()=>{ if (!term.length) return; const wordy=!vis && term.some(t=>/^[-−]?[ء-غف-يٱ-ۓـa-zA-Z]/.test(t) && !/^[-−]?(جذر|كسر|مربع|دائرة|لون)[\[{]/.test(t)); const tt=wordy?term:term.slice().reverse(); out.push(vis ? tt.reduce((acc,x,k)=>acc+(k && /^[-−]?[0-9٠-٩][0-9٠-٩,٫.]*$/.test(tt[k-1]) && /^[ء-غف-يٱ-ۓـ](?![^{\[]*[{\[])/.test(x) && !/[{\[]/.test(x) ? '' : (k?' ':''))+x,'') : tt.join(' ')); term=[]; }; // vis: a coefficient sticks to its letter (٢س)
+  const flush=()=>{ if (!term.length) return; const wordy=!vis && term.some(t=>/^[-−\u2060]?[ء-غف-يٱ-ۓـa-zA-Z]/.test(t) && !/^[-−]?(جذر|كسر|مربع|دائرة|لون)[\[{]/.test(t)); const tt=wordy?term:term.slice().reverse(); out.push(vis ? tt.reduce((acc,x,k)=>acc+(k && /^[-−]?[0-9٠-٩][0-9٠-٩,٫.]*$/.test(tt[k-1]) && /^[ء-غف-يٱ-ۓـ](?![^{\[]*[{\[])/.test(x) && !/[{\[]/.test(x) ? '' : (k?' ':''))+x,'') : tt.join(' ')); term=[]; }; // vis: a coefficient sticks to its letter (٢س)
   for (const t of T){ if (REV_OPS.has(t)){ flush(); out.push(t); } else term.push(t); } flush();
   return out.reverse().join(' ');
 }
@@ -5042,13 +5121,14 @@ function revSeq(str, vis){ // vis: a line written as SEEN from left to right (AI
 const WORDSYM=[['لا نهاية','∞'],['لانهاية','∞'],['لا ينتمي','∉'],['باي','π'],['تقاطع','∩'],['اتحاد','∪'],['إتحاد','∪'],['زائد','+'],['زايد','+'],['ناقص','−'],['ضرب','×'],['تقسيم','÷'],['أكبر','>'],['اكبر','>'],['أصغر','<'],['اصغر','<'],['ينتمي','∈'],['لا يوازي','\uE0BB'],['يوازي','∥'],['يعامد','⊥'],['درجة','°'],['دلتا','∆'],['تربيع','^٢'],['تكعيب','^٣']];
 const SYMWORD={}; for (const [w,y] of WORDSYM) if (!SYMWORD[y]) SYMWORD[y]=w;
 SYMWORD['∞']='لا نهاية'; SYMWORD['∪']='اتحاد'; SYMWORD['+']='زائد'; SYMWORD['>']='أكبر'; SYMWORD['<']='أصغر';
+for (const [w] of WORDSYM) TMWORDS.add(w.split(' ').pop());
 const inTextCmd=(v,i)=>{ let d=0; for (let k=i-1;k>=0;k--){ const c=v[k]; if(c==='}') d++; else if(c==='{'){ if(d) d--; else if(/(نص|رمز)$/.test(v.slice(Math.max(0,k-3),k))) return true; } } return false; };
 src.addEventListener('input', e => {
   if (e.inputType!=='insertText' || !e.data || !/^[\s،,:;)}\]]$/.test(e.data)) return;
   const v=src.value, end=src.selectionStart-1; if (src.selectionEnd!==src.selectionStart) return;
   for (const [w,y] of WORDSYM){
     const a=end-w.length; if (a<0 || v.slice(a,end)!==w) continue;
-    if (a>0 && /[\u0600-\u06FF.\w]/.test(v[a-1])) continue;
+    if (a>0 && /[\u0600-\u06FF.\w\u2060]/.test(v[a-1])) continue;
     if (inTextCmd(v,a)) return;
     let a2=a; if (y[0]==='^'||y==='°') while (a2>0 && v[a2-1]===' ') a2--;
     snap(true); src.setRangeText(y, a2, end, 'preserve'); const c=a2+y.length+1; src.setSelectionRange(c,c); snap(true); schedule(); return;
@@ -5060,8 +5140,10 @@ $('mathBtn').addEventListener('click', () => {
   { const one=v.slice(a,b); let y=null, p=a, q=b;
     if (a===b){ for (const k of Object.keys(SYMWORD)) if (v.slice(a-k.length,a)===k){ y=k; p=a-k.length; q=a; break; } }
     else if (SYMWORD[one.trim()]) y=one.trim();
-    if (y){ const out='نص{'+SYMWORD[y]+'}'; src.focus(); src.setRangeText(out,p,q,'end'); snap(true); schedule(); flash('رجعت كتابة.'); return; }
+    if (y){ const out=plainCode('نص{'+SYMWORD[y]+'}').out; src.focus(); src.setRangeText(out,p,q,'end'); snap(true); schedule(); flash('رجعت كتابة.'); return; }
     let m=/^نص\{(.+)\}$/.exec(one); if (!m && a===b){ const k=v.lastIndexOf('نص{',a); if(k>=0){ const e2=v.indexOf('}',k); if(e2>=a-1){ m=/^نص\{(.+)\}$/.exec(v.slice(k,e2+1)); if(m){ p=k; q=e2+1; } } } }
+    if (!m){ const t=a===b ? (/\u2060?[\u0621-\u064A]+(?: \u2060?[\u0621-\u064A]+)?$/.exec(v.slice(0,a))||[''])[0] : one; // the word drawn as writing with the mark (U+2060)
+      for (const u of a===b ? [t, t.split(' ').pop()] : [t]){ if (WORDSYM.some(([w])=>w===u.split(TM).join('')) && (u.includes(TM) || a!==b)){ m=[u,u.split(TM).join('')]; p=a===b ? a-u.length : a; q=b; if (v[p-1]===TM) p--; break; } } }
     const hit=m && WORDSYM.find(([w])=>w===m[1].trim());
     if (hit){ src.focus(); src.setRangeText(hit[1],p,q,'end'); snap(true); schedule(); flash('صارت رمزًا.'); return; } }
   if (a===b){ src.focus(); flash('حدّد الكلام أولًا.', false); return; }
@@ -5069,12 +5151,14 @@ $('mathBtn').addEventListener('click', () => {
   const grow = (cmd) => { const k=v.lastIndexOf(cmd+'{', a); if (k<0) return false; let d=0, e=k+cmd.length; for (; e<v.length; e++){ if(v[e]==='{') d++; else if(v[e]==='}'){ d--; if(!d) break; } } if (e>=b-1 && k<=a){ a=k; b=e+1; return true; } return false; };
   const sel0=v.slice(a,b);
   if (!/^(رمز|نص)\{/.test(sel0)) { grow('رمز') || grow('نص'); }
+  if (v[a-1]===TM) a--; // a letter kept as writing: its mark goes with it
   const sel=v.slice(a,b); let m, out;
   const letters = t => [...t.replace(/[ـً-ٰٟ\s]/g,'')];
-  if ((m=/^رمز\{([\s\S]*)\}$/.exec(sel))){ const x=m[1]; out = (letters(x).length===1) ? 'نص{'+x+'}' : x; flash('رجعت كتابة عادية.'); }
+  if (sel[0]===TM && letters(sel.slice(1)).length===1 && MATHLETTER[letters(sel.slice(1))[0]]){ out=sel.slice(1); flash('صارت رمزًا.'); }
+  else if ((m=/^رمز\{([\s\S]*)\}$/.exec(sel))){ const x=m[1]; out = (letters(x).length===1) ? TM+x.trim() : x; flash('رجعت كتابة عادية.'); }
   else if ((m=/^نص\{([\s\S]*)\}$/.exec(sel))){ out='رمز{'+m[1]+'}'; flash('تحوّلت إلى رموز رياضيات.'); }
-  else if (letters(sel).length===1 && MATHLETTER[letters(sel)[0]]){ out='نص{'+sel+'}'; flash('رجعت كتابة عادية.'); } // a lone letter is already a math symbol
-  else { out='رمز{'+sel+'}'; flash('تحوّلت إلى رموز رياضيات.'); }
+  else if (letters(sel).length===1 && MATHLETTER[letters(sel)[0]]){ out=sel.replace(/\S/, TM+'$&'); flash('رجعت كتابة عادية.'); } // a lone letter is already a math symbol
+  else { out='رمز{'+sel.split(TM).join('')+'}'; flash('تحوّلت إلى رموز رياضيات.'); }
   src.focus(); src.setRangeText(out, a, b, 'end'); src.setSelectionRange(a, a+out.length); snap(true); schedule();
 });
 $('redoBtn').addEventListener('click', () => { redo(); src.focus(); });
@@ -6269,7 +6353,7 @@ const TBL = (() => {
   const NUMF = 'Calibri, Carlito, "UULA Sans", sans-serif'; // bold red number (طلب زاهر 2026-12-14)
   const LET = { ar: ['أ','ب','ج','د','هـ','و'], en: ['a','b','c','d','e','f'] };
   // a suspended question or statement: only the word «معلق» is written in it → one cell over the whole row, no letters and no choices (SG 4.4)
-  const isSus = c => /^معلقة?$/.test(String(c || '').replace(/نص\{|[{}\s.\u064B-\u0652ـ]/g, ''));
+  const isSus = c => /^معلقة?$/.test(String(c || '').replace(/نص\{|[{}\s.\u2060\u064B-\u0652ـ]/g, ''));
   const MAXTF = 20, blank = k => Array.from({ length: k }, () => '');
   const def = () => ({ kind:'mcq', lay:'col', n:4, ar:true, rtl:true, num:'1', q:'', ch:blank(6), tn:1, tf:blank(MAXTF), wf:1, mark:'num', img:{}, ans:-1, tfa:{} }); // a new true/false table starts with one row (طلب زاهر)
   const fix = d => { const t = Object.assign(def(), d || {}); t.ar = true; t.rtl = true; /* Arabic Math: always right to left, always أ ب ج د (طلب زاهر) */ t.ch = (t.ch || []).concat(blank(6)).slice(0, 6); t.tf = (t.tf || []).concat(blank(MAXTF)).slice(0, MAXTF); t.img = t.img && typeof t.img === 'object' ? t.img : {}; t.tfa = t.tfa && typeof t.tfa === 'object' ? t.tfa : {}; return t; };

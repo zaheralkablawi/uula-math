@@ -69,6 +69,7 @@
       if (!h.leaf) continue;
       if (isHint(seg)){ h.hint = true; continue; }
       if (n > 1 && NUM.test(seg)) for (let k = 1; k < n; k++) put(h.o0 + k, h.x + (h.xs && h.xs.length === n + 1 ? h.xs[k] : h.w * k / n), h.y, h.h, r); // numbers read left to right; each digit's real place (xs), a narrow ٠ or ٫ too
+      else if (seg[0] === '\u2060') for (let k = 2; k < n; k++) put(h.o0 + k, h.x + h.w * (/[0-9٠-٩]/.test(seg[1]) ? (k - 1) / (n - 1) : 1 - (k - 1) / (n - 1)), h.y, h.h, r); // writing kept as writing by its invisible mark
       else if (n > 1 && WORD.test(seg)) for (let k = 1; k < n; k++) put(h.o0 + k, h.x + h.w * (1 - k / n), h.y, h.h, r);
       else { const m = /^(?:نص|رمز)\{([^{}]*)\}$/.exec(seg); // نص{…}: the caret walks through the words
         if (m){ const a = h.o0 + seg.indexOf('{') + 1, L = m[1].length;
@@ -665,9 +666,10 @@
     const v = src.value; let a = src.selectionStart, z = src.selectionEnd;
     if (a === z){ if (!/[0-9٠-٩]/.test(v[a - 1] || '')) return; a = a - 1; }
     else { if (/[0-9٠-٩]/.test(v.slice(a, z))){ while (a < z && /[\s,،٫.]/.test(v[a])) a++; while (z > a && /[\s,،٫.]/.test(v[z - 1])) z--; } // a selection that caught the decimal comma keeps the bar on the digits only (Zaher 2026-12-16)
-      if (!v.slice(a, z).trim() || /[{}]/.test(v.slice(a, z)) && !balanced(v.slice(a, z))) return; }
+      if (!v.slice(a, z).trim() || isHint(v.slice(a, z)) || /[{}]/.test(v.slice(a, z)) && !balanced(v.slice(a, z))) return; } // a grey word (inside brackets just inserted) is empty: a new bar with its own grey word (2026-12-29)
     e.preventDefault(); e.stopImmediatePropagation();
-    const t = 'خط{' + v.slice(a, z) + '}'; src.focus(); src.setRangeText(t, a, z, 'end'); src.setSelectionRange(a + t.length, a + t.length);
+    const one = v.slice(a, z).replace(/^\u2060/, ''); if (one.length === 1 && v[a - 1] === '\u2060') a--; // a letter kept as writing becomes a symbol under the bar
+    const t = 'خط{' + (one.length === 1 ? one : v.slice(a, z)) + '}'; src.focus(); src.setRangeText(t, a, z, 'end'); src.setSelectionRange(a + t.length, a + t.length);
     src.dispatchEvent(new Event('input', {bubbles: true})); dirty = true; }, true);
   function balanced(x){ let d = 0; for (const c of x){ if (c === '{') d++; else if (c === '}' && --d < 0) return false; } return !d; }
   const stb = document.createElement('span'); stb.className = 'vrcg vrcst'; stb.innerHTML = '<b>العدد الناتج</b><button data-st="up" title="فوق الشطب">↑ فوق</button><button data-st="dn" title="تحت الشطب">↓ تحت</button>'; rc.appendChild(stb);

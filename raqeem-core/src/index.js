@@ -10,7 +10,7 @@ import { annotateRoles, walk, semantic, sameMath, depthOf } from './ast.js';
 
 import { nesting } from './limits.js';
 
-const VERSION = '0.4.6';
+const VERSION = '0.4.7';
 const DEFAULTS = Object.freeze({ maxLength: 100000, maxDepth: 100, meaning: 'current' });
 const MEANINGS = ['current', 'legacy'];
 

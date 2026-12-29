@@ -1,6 +1,6 @@
 # فهرس الأوامر
 
-> **مولَّد** من raqeem-core 0.4.6 بـ `node scripts/docs-catalog.mjs`. لا تعدّله يدويًا: عدّل `scripts/docs-catalog.mjs`.
+> **مولَّد** من raqeem-core 0.4.7 بـ `node scripts/docs-catalog.mjs`. لا تعدّله يدويًا: عدّل `scripts/docs-catalog.mjs`.
 > كل مثال هنا يُحلَّل في CI (`npm run check:docs`) ويجب أن يعطي العقدة المذكورة بلا خطأ ولا تنبيه؛ وكل اسم في `commands()` يجب أن يكون هنا.
 
 95 اسمًا في جدول الأوامر (74 حاليًا و21 قديمًا)، و20 صيغة خاصة تُقرأ قبل الجدول.

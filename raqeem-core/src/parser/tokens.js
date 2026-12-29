@@ -4,6 +4,8 @@
 import { CODES } from '../errors.js';
 import { ALEFS, BIN, decimalDigits, FUNC_WORDS, HINTDOT, isDigit, isLetter, MATH_LETTERS, NAMEDSYM, REL, SET_WORDS } from '../symbols.js';
 
+const TEXT_MARK = '\u2060';
+
 const methods = {
   token(end){ const s=this.s, c=this.peek();
     if (c===' '||c==='\t'){ let k=0; while(this.peek()===' '||this.peek()==='\t'){ k++; this.i++; } return {t:'space', k}; } // k spaces typed: each extra one widens the gap
@@ -16,6 +18,10 @@ const methods = {
     if (c==='|' && end!=='|'){ const j=s.indexOf('|',this.i+1); if(j>0){ this.i++; const r=this.seq('|'); this.i++; return {t:'paren',o:'|',cl:'|',c:r}; } }
     if (c==='\u0001'||c==='\u0002'){ this.i++; return {t:'txt',s:c==='\u0001'?'{':'}',k:'sym'}; }
     { let k=0, j=this.i; for (let cp=s.codePointAt(j); cp===0x1D377||cp===0x1D378; cp=s.codePointAt(j)){ k+= cp===0x1D378?5:1; j+=2; } if (k){ this.i=j; return {t:'tally', n:k}; } } // 𝍸 𝍷 typed as characters
+    if (c===TEXT_MARK){ // U+2060 before a word, a number or one sign: ordinary writing, never a symbol (0.4.7), like نص{…} without the wrapper
+      const m=/^\u2060([\u0621-\u0652\u0670-\u06D3]+|[0-9٠-٩]+|[^\s{}\p{Cc}\u2060])/u.exec(s.slice(this.i));
+      if (!m){ this.i++; return {t:'space', n:0}; } // a mark left alone draws nothing
+      this.i+=m[0].length; return {t:'txt',s:m[1],k:'word',plain:true}; }
     { const cp=s.codePointAt(this.i); if (cp>=0x1EE00 && cp<=0x1EEFF){ this.i+=2; return {t:'txt',s:String.fromCodePoint(cp),k:'word'}; } }
     if (isDigit(c)){
       let j=this.i; while(j<s.length && (isDigit(s[j]) || (/[.,،٫]/.test(s[j]) && isDigit(s[j+1]||'')))) j++;

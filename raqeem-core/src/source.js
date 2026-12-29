@@ -16,6 +16,7 @@ function normalizeMap(line){
     if (m){ out+=m[1]; map.push(i); i+=m[0].length; continue; }
     const c=line[i];
     if (c==='\r'){ i++; continue; } // CR of Windows line ends (CRLF) is not drawn (0.2.0: it was drawn as a symbol); offsets stay those of the source
+    if (line[i-1]==='\u2060' && (c==='-' || c==='*')){ out+=c; map.push(i); i++; continue; } // marked as writing (0.4.7)
     if (txt[i] && (c==='*' || (c==='-' && /\p{L}/u.test(line[i-1]||'') && /\p{L}/u.test(line[i+1]||'')))){ out+=c; map.push(i); i++; continue; }
     out+= ONE[c] || (c>='۰'&&c<='۹' ? String.fromCharCode(c.charCodeAt(0)-0x06F0+0x0660) : c); map.push(i); i++; // Persian digits ۱۲۳ = ١٢٣
   }
